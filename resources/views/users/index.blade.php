@@ -93,6 +93,23 @@
                                 <div>
                                     <p class="font-semibold text-gray-900 text-sm leading-tight">{{ $user->name }}</p>
                                     <p class="text-xs text-gray-400">DNI: {{ $user->dni ?? '—' }}</p>
+                                    @if(in_array($rn, \App\Models\Role::INTERNOS, true))
+                                        @if($user->empleado)
+                                            <a href="{{ route('rrhh.empleados.show', $user->empleado) }}" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline" title="Ficha de personal vinculada"><i class="fas fa-id-card"></i> Ficha vinculada</a>
+                                        @else
+                                            <details class="text-[11px]">
+                                                <summary class="cursor-pointer text-amber-700 hover:underline"><i class="fas fa-id-card"></i> Sin ficha de personal</summary>
+                                                <div class="mt-1 space-y-1 bg-amber-50 border border-amber-200 rounded-lg p-2 w-56">
+                                                    <a href="{{ route('rrhh.empleados.create', ['usuario' => $user->id]) }}" class="block text-blue-700 hover:underline">Crear su ficha</a>
+                                                    @if($fichasLibres->isNotEmpty())
+                                                        <form method="POST" action="{{ route('rrhh.empleados.vincular') }}" class="flex gap-1">@csrf <input type="hidden" name="user_id" value="{{ $user->id }}">
+                                                            <select name="empleado_id" required class="flex-1 min-w-0 border border-gray-300 rounded px-1 py-0.5" aria-label="Ficha existente"><option value="">Vincular a…</option>@foreach($fichasLibres as $f)<option value="{{ $f->id }}">{{ $f->nombre_completo }}</option>@endforeach</select>
+                                                            <button class="px-1.5 border border-gray-400 rounded hover:bg-white">OK</button></form>
+                                                    @endif
+                                                </div>
+                                            </details>
+                                        @endif
+                                    @endif
                                 </div>
                             </div>
                         </td>
@@ -223,6 +240,8 @@
                                     </select>
                                 </div>
                             </div>
+                            <label class="mt-3 flex items-start gap-2 text-sm text-gray-700"><input type="hidden" name="crear_ficha" value="0"><input type="checkbox" name="crear_ficha" value="1" @checked(old('crear_ficha')) class="mt-0.5 rounded border-gray-300">
+                                <span>Crear también su ficha de personal <span class="block text-xs text-gray-400">Para que marque asistencia. Al guardar se abre la ficha con sus datos ya puestos. No aplica al rol Cliente.</span></span></label>
                         </div>
                         <hr class="border-gray-100">
 

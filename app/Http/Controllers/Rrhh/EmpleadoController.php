@@ -33,9 +33,53 @@ class EmpleadoController extends Controller
         return view('rrhh.empleados.index', compact('empleados', 'resumen'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        // Desde «Crear mi ficha» o «Crear ficha» de Usuarios: la ficha parte con los datos que ya se conocen del usuario
+        $usuario = $request->filled('usuario') ? $this->usuariosLibres(null)->firstWhere('id', (int) $request->query('usuario')) : null;
+        if ($usuario) {
+            $request->session()->now('_old_input', $this->datosDeUsuario($usuario));
+        }
+
         return view('rrhh.empleados.form', ['empleado' => null, 'usuarios' => $this->usuariosLibres(null)]);
+    }
+
+    /** Vincula un usuario del sistema (que marcará su asistencia) a una ficha de personal ya existente. */
+    public function vincular(Request $request)
+    {
+        $d = $request->validate([
+            'user_id' => ['required', Rule::exists('users', 'id')->where('estado', 'activo')],
+            'empleado_id' => 'required|exists:empleados,id',
+        ], ['user_id.required' => 'Elija el usuario a vincular.', 'empleado_id.required' => 'Elija la ficha de personal.']);
+
+        $usuario = $this->usuariosLibres(null)->firstWhere('id', (int) $d['user_id']);
+        if (!$usuario) {
+            return back()->with('error', 'Ese usuario no puede vincularse: es un cliente, está inactivo o ya tiene una ficha.');
+        }
+        $empleado = Empleado::findOrFail($d['empleado_id']);
+        if ($empleado->estado === 'cesado') {
+            return back()->with('error', 'Esa ficha figura como cesada.');
+        }
+        if ($empleado->user_id) {
+            return back()->with('error', 'Esa ficha ya está vinculada a otro usuario.');
+        }
+        $empleado->update(['user_id' => $usuario->id]);
+
+        return back()->with('success', "{$usuario->name} quedó vinculado a la ficha de {$empleado->nombre_completo}: ya puede marcar su asistencia.");
+    }
+
+    /** @return array<string, mixed> lo que ya se sabe del usuario, como valores de partida de su ficha */
+    private function datosDeUsuario(User $u): array
+    {
+        $partes = preg_split('/\s+/', trim($u->name)) ?: [];
+        $nombres = count($partes) >= 4 ? array_slice($partes, 0, 2) : array_slice($partes, 0, max(1, count($partes) - (count($partes) >= 3 ? 2 : (count($partes) === 2 ? 1 : 0))));
+        $apellidos = array_slice($partes, count($nombres));
+
+        return array_filter([
+            'user_id' => $u->id, 'nombres' => implode(' ', $nombres), 'apellidos' => implode(' ', $apellidos), 'dni' => $u->dni,
+            'fecha_nacimiento' => $u->fecha_nacimiento instanceof \DateTimeInterface ? $u->fecha_nacimiento->format('Y-m-d') : $u->fecha_nacimiento,
+            'telefono' => $u->telefono, 'direccion' => $u->direccion, 'email_personal' => $u->email, 'cargo' => $u->role?->nombre,
+        ], fn ($v) => filled($v));
     }
 
     public function store(Request $request)

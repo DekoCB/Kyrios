@@ -18,9 +18,11 @@ class UserController extends Controller
      */
     public function index()
     {
-        $users = User::with(['role', 'almacen.sucursal'])
+        $users = User::with(['role', 'almacen.sucursal', 'empleado'])
             ->orderBy('name')
             ->paginate(15);
+        // Fichas de personal sin usuario, para vincularlas desde la lista
+        $fichasLibres = \App\Models\Empleado::whereNull('user_id')->where('estado', '!=', 'cesado')->orderBy('apellidos')->orderBy('nombres')->get();
 
         $roles = Role::orderBy('nombre')->get();
         $sucursales = Sucursal::where('estado', 'activo')
@@ -28,7 +30,7 @@ class UserController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        return view('users.index', compact('users', 'roles', 'sucursales'));
+        return view('users.index', compact('users', 'roles', 'sucursales', 'fichasLibres'));
     }
 
     /**
@@ -61,16 +63,25 @@ class UserController extends Controller
             'estado' => 'required|in:activo,inactivo',
             'telefono' => 'nullable|string|max:15',
             'direccion' => 'nullable|string|max:255',
+            'crear_ficha' => 'nullable|boolean',
         ]);
+        $crearFicha = $request->boolean('crear_ficha');
+        unset($validated['crear_ficha']);
 
         try {
             DB::beginTransaction();
 
             $validated['password'] = Hash::make($validated['password']);
             
-            User::create($validated);
+            $usuario = User::create($validated);
 
             DB::commit();
+
+            // Personal del equipo (no clientes): sigue la ficha de personal, con los datos ya conocidos de partida
+            $esPersonal = in_array(Role::whereKey($validated['role_id'])->value('nombre'), Role::INTERNOS, true);
+            if ($crearFicha && $esPersonal) {
+                return redirect()->route('rrhh.empleados.create', ['usuario' => $usuario->id])->with('success', 'Usuario creado. Complete ahora su ficha de personal para que pueda marcar asistencia.');
+            }
 
             return redirect()
                 ->route('users.index')

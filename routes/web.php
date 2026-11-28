@@ -653,6 +653,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:Administración')->group(function () use ($emp, $asi, $sol, $doc) {
             Route::get('/empleados', [$emp, 'index'])->name('empleados.index');
             Route::get('/empleados/nuevo', [$emp, 'create'])->name('empleados.create');
+            Route::post('/vincular-usuario', [$emp, 'vincular'])->name('empleados.vincular');
             Route::post('/empleados', [$emp, 'store'])->name('empleados.store');
             Route::get('/empleados/{empleado}', [$emp, 'show'])->whereNumber('empleado')->name('empleados.show');
             Route::get('/empleados/{empleado}/editar', [$emp, 'edit'])->name('empleados.edit');

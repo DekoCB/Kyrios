@@ -35,7 +35,11 @@ class AsistenciaController extends Controller
         $exigir = (bool) config('kyrios.rrhh.exigir_foto_ubicacion');
         $lugares = LugarTrabajo::where('activo', true)->count();
 
-        return view('rrhh.asistencia.mi', compact('empleado', 'hoy', 'historial', 'exigir', 'lugares'));
+        // Administración sin ficha puede crearse una o vincularse a una existente desde el mismo aviso
+        $fichasLibres = !$empleado && $request->user()->role->nombre === \App\Models\Role::ADMINISTRACION
+            ? Empleado::whereNull('user_id')->where('estado', '!=', 'cesado')->orderBy('apellidos')->orderBy('nombres')->get() : collect();
+
+        return view('rrhh.asistencia.mi', compact('empleado', 'hoy', 'historial', 'exigir', 'lugares', 'fichasLibres'));
     }
 
     public function marcar(Request $request)

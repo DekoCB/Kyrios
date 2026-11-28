@@ -7,6 +7,21 @@
         <div class="max-w-xl bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-5 text-sm">
             <i class="fas fa-circle-info mr-1"></i> Tu usuario todavía no está vinculado a una ficha de personal. Pide a Administración que lo vincule para poder marcar asistencia.
         </div>
+        @if(auth()->user()->role->nombre === \App\Models\Role::ADMINISTRACION)
+            <div class="max-w-xl mt-4 bg-white rounded-xl shadow-sm p-5 space-y-4">
+                <p class="text-sm text-gray-700"><b>Como Administración puede resolverlo ahora:</b></p>
+                <a href="{{ route('rrhh.empleados.create', ['usuario' => auth()->id()]) }}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"><i class="fas fa-id-card"></i> Crear mi ficha de personal</a>
+                <p class="text-xs text-gray-500 -mt-2">Se abre la ficha con su nombre y correo ya puestos; complete el DNI, el cargo y el horario.</p>
+                @if($fichasLibres->isNotEmpty())
+                    <form method="POST" action="{{ route('rrhh.empleados.vincular') }}" class="border-t border-gray-100 pt-4 flex flex-wrap items-end gap-2">
+                        @csrf <input type="hidden" name="user_id" value="{{ auth()->id() }}">
+                        <div class="flex-1 min-w-[200px]"><label class="block text-xs font-medium text-gray-600 mb-1" for="v-ficha">…o vincularme a una ficha que ya existe</label>
+                            <select id="v-ficha" name="empleado_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"><option value="">— Elija la ficha —</option>@foreach($fichasLibres as $f)<option value="{{ $f->id }}">{{ $f->nombre_completo }} ({{ $f->cargo }})</option>@endforeach</select></div>
+                        <button class="bg-gray-900 hover:bg-black text-white text-sm font-semibold px-4 py-2 rounded-lg">Vincularme</button>
+                    </form>
+                @endif
+            </div>
+        @endif
     @else
         @php $sinMarcar = $hoy && in_array($hoy->estado, ['permiso', 'vacaciones', 'descanso_medico', 'licencia']); @endphp
         <div class="grid lg:grid-cols-3 gap-6">
