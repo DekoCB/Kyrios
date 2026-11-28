@@ -27,7 +27,6 @@
             {!! $fila('Domicilio alterno', $e->domicilio_alterno) !!}
             {!! $fila('Referencia domiciliaria', $e->referencia_domiciliaria) !!}
             {!! $fila('Contrató / V°B°', $e->jefe_contrata) !!}
-            {!! $fila('Código en el huellero', $e->codigo_huellero) !!}
         </div>
         <div>
             {!! $fila('Centro de costos', $e->centro_costos) !!}

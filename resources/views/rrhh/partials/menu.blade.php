@@ -8,7 +8,6 @@
         'trabajador'  => ['Por trabajador', 'fa-user-check', route('rrhh.asistencia.trabajador')],
         'lugares'     => ['Lugares de trabajo', 'fa-location-dot', route('rrhh.lugares.index')],
         'evaluaciones' => ['Evaluaciones', 'fa-star-half-stroke', route('rrhh.evaluaciones.index')],
-        'huellero'    => ['Huellero', 'fa-hand-pointer', route('rrhh.asistencia.huellero')],
         'solicitudes' => ['Solicitudes', 'fa-umbrella-beach', route('rrhh.solicitudes.index')],
     ];
 @endphp

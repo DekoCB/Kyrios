@@ -70,7 +70,7 @@ class Empleado extends Model
         'email_personal', 'contacto_emergencia', 'telefono_emergencia', 'parentesco_emergencia',
         'cargo', 'area', 'tipo_contrato', 'fecha_ingreso', 'fecha_fin_contrato', 'fecha_cese', 'motivo_cese', 'sueldo_basico',
         'hora_entrada', 'hora_salida', 'estado', 'sistema_pension', 'afp_nombre', 'cuspp', 'banco', 'numero_cuenta', 'notas',
-        'nacionalidad', 'grado_instruccion', 'lugar_nacimiento', 'tipo_sangre', 'domicilio_alterno', 'referencia_domiciliaria', 'jefe_contrata', 'foto', 'codigo_huellero',
+        'nacionalidad', 'grado_instruccion', 'lugar_nacimiento', 'tipo_sangre', 'domicilio_alterno', 'referencia_domiciliaria', 'jefe_contrata', 'foto',
         'centro_costos', 'periodo_prueba', 'tipo_remuneracion', 'modalidad_pago', 'modalidad_pago_otro', 'local_trabajo', 'local_otro', 'calificacion',
         'puesto_solicitado', 'fecha_disponibilidad', 'sueldo_minimo', 'viajaria_provincias', 'trabajo_antes_kyrios', 'conocidos_kyrios', 'familiares_kyrios',
         'educacion', 'profesion', 'profesion_condicion', 'idiomas', 'software', 'otros_estudios', 'experiencia', 'dependientes', 'familiares', 'referencias',

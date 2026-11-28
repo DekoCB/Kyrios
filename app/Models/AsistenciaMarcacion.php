@@ -10,14 +10,15 @@ class AsistenciaMarcacion extends Model
 {
     protected $table = 'asistencia_marcaciones';
 
-    protected $fillable = ['asistencia_id', 'empleado_id', 'tipo', 'foto', 'latitud', 'longitud', 'precision_m', 'lugar_trabajo_id', 'distancia_m', 'ubicacion', 'revision', 'revisada_por', 'revisada_at'];
+    protected $fillable = ['asistencia_id', 'empleado_id', 'tipo', 'foto', 'latitud', 'longitud', 'precision_m', 'lugar_trabajo_id', 'distancia_m', 'ubicacion', 'lugar_ocasional', 'lugar_descripcion', 'revision', 'revisada_por', 'revisada_at'];
 
-    protected $casts = ['latitud' => 'float', 'longitud' => 'float', 'revisada_at' => 'datetime'];
+    protected $casts = ['latitud' => 'float', 'longitud' => 'float', 'revisada_at' => 'datetime', 'lugar_ocasional' => 'boolean'];
 
     public const UBICACIONES = [
         'valida' => ['En su lugar de trabajo', 'bg-green-100 text-green-800', 'fa-location-dot'],
         'fuera' => ['Fuera de los lugares registrados', 'bg-amber-100 text-amber-800', 'fa-triangle-exclamation'],
         'sin_dato' => ['Sin ubicación', 'bg-gray-200 text-gray-700', 'fa-location-crosshairs'],
+        'otro' => ['Visita a otro lugar', 'bg-violet-100 text-violet-800', 'fa-route'],
     ];
 
     public function asistencia(): BelongsTo

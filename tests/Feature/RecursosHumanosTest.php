@@ -264,7 +264,7 @@ class RecursosHumanosTest extends TestCase
             'nacionalidad' => 'Peruana', 'grado_instruccion' => 'Superior completo', 'lugar_nacimiento' => 'Lima', 'tipo_sangre' => 'O+',
             'domicilio_alterno' => 'Jr. Cusco 456', 'referencia_domiciliaria' => 'Frente al parque', 'jefe_contrata' => 'Piero Rojas',
             'centro_costos' => 'CC-VENTAS', 'periodo_prueba' => '3 meses', 'tipo_remuneracion' => 'empleado', 'modalidad_pago' => 'tiempo_completo',
-            'local_trabajo' => 'san_isidro', 'calificacion' => 'control_asistencia', 'codigo_huellero' => '35',
+            'local_trabajo' => 'san_isidro', 'calificacion' => 'control_asistencia',
             'puesto_solicitado' => 'Diseñadora de iluminación', 'sueldo_minimo' => 1700, 'viajaria_provincias' => '1', 'trabajo_antes_kyrios' => '0',
             'educacion' => [
                 ['nivel' => 'Superior', 'centro' => 'PUCP', 'inicio' => '2013', 'fin' => '2018'],
@@ -293,7 +293,6 @@ class RecursosHumanosTest extends TestCase
         $e = Empleado::where('dni', '87654321')->firstOrFail();
         $this->assertSame('Peruana', $e->nacionalidad);
         $this->assertSame('O+', $e->tipo_sangre);
-        $this->assertSame('35', $e->codigo_huellero);
         $this->assertTrue($e->viajaria_provincias);
         $this->assertFalse($e->trabajo_antes_kyrios);
         $this->assertCount(2, $e->educacion, 'el nivel Técnico sin datos no se guarda');
@@ -307,14 +306,6 @@ class RecursosHumanosTest extends TestCase
         $this->assertGreaterThan(60, $e->ficha_completa);
     }
 
-    public function test_el_codigo_del_huellero_no_se_repite(): void
-    {
-        $this->actingAs($this->admin);
-        $this->empleado(['codigo_huellero' => '35']);
-
-        $this->post(route('rrhh.empleados.store'), $this->datosFicha())->assertSessionHasErrors('codigo_huellero');
-    }
-
     public function test_la_ficha_se_ve_se_edita_y_sale_en_pdf(): void
     {
         $this->actingAs($this->admin);
@@ -322,7 +313,7 @@ class RecursosHumanosTest extends TestCase
         $e = Empleado::where('dni', '87654321')->firstOrFail();
 
         $this->get(route('rrhh.empleados.show', $e))->assertOk()->assertSee('Ficha del colaborador')->assertSee('PUCP')->assertSee('Luminotecnia SAC')->assertSee('CC-VENTAS');
-        $this->get(route('rrhh.empleados.edit', $e))->assertOk()->assertSee('Declaraciones')->assertSee('Código en el huellero');
+        $this->get(route('rrhh.empleados.edit', $e))->assertOk()->assertSee('Declaraciones')->assertDontSee('huellero');
         $this->get(route('rrhh.empleados.create'))->assertOk();
 
         $r = $this->get(route('rrhh.empleados.ficha-pdf', $e))->assertOk();

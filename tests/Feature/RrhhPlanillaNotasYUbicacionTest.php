@@ -484,4 +484,127 @@ class RrhhPlanillaNotasYUbicacionTest extends TestCase
 
         $this->post(route('rrhh.empleados.store'), $datos)->assertSessionHasErrors(['horas_jornada', 'tardanza_modo', 'extra_minimo_min']);
     }
+
+    // ── «¿Tienes que ir a otro lugar?» ──
+
+    public function test_desde_otro_lugar_se_registra_la_visita_con_su_foto_ubicacion_y_descripcion(): void
+    {
+        $user = $this->usuario('Operaciones');
+        $this->empleado(['user_id' => $user->id]);
+        LugarTrabajo::create(['nombre' => 'Oficina', 'tipo' => 'oficina', 'latitud' => -12.0464, 'longitud' => -77.0428, 'radio_m' => 150]);
+        $this->actingAs($user);
+
+        $this->marcarConFoto(['otro_lugar' => 1, 'descripcion' => 'Obra casa Pérez, Surco', 'latitud' => -12.1500, 'longitud' => -76.9900])->assertSessionHas('success');
+
+        $m = AsistenciaMarcacion::firstOrFail();
+        $this->assertSame('otro', $m->ubicacion, 'no se compara con los lugares frecuentes: no queda «fuera»');
+        $this->assertTrue($m->lugar_ocasional);
+        $this->assertSame('Obra casa Pérez, Surco', $m->lugar_descripcion);
+        $this->assertNull($m->lugar_trabajo_id);
+        $this->assertNull($m->revision);
+        Storage::disk('local')->assertExists($m->foto);
+        $this->assertStringContainsString('visita a otro lugar: Obra casa Pérez, Surco', session('success'));
+    }
+
+    public function test_desde_otro_lugar_la_descripcion_es_opcional_pero_la_foto_y_la_ubicacion_no(): void
+    {
+        $user = $this->usuario('Operaciones');
+        $this->empleado(['user_id' => $user->id]);
+        $this->actingAs($user);
+
+        $this->post(route('rrhh.marcar'), ['accion' => 'entrada', 'otro_lugar' => 1, 'latitud' => -12, 'longitud' => -77])->assertSessionHasErrors('foto');
+        $this->assertStringContainsString('foto del lugar', session('errors')->first('foto'));
+        $this->post(route('rrhh.marcar'), ['accion' => 'entrada', 'otro_lugar' => 1, 'foto' => UploadedFile::fake()->image('l.jpg')])->assertSessionHasErrors(['latitud', 'longitud']);
+        $this->marcarConFoto(['otro_lugar' => 1])->assertSessionHas('success');
+        $this->assertNull(AsistenciaMarcacion::firstOrFail()->lugar_descripcion);
+    }
+
+    public function test_una_marcacion_normal_ignora_la_descripcion_de_otro_lugar(): void
+    {
+        $user = $this->usuario('Operaciones');
+        $this->empleado(['user_id' => $user->id]);
+        $this->actingAs($user);
+
+        $this->marcarConFoto(['descripcion' => 'no debería guardarse']);
+
+        $m = AsistenciaMarcacion::firstOrFail();
+        $this->assertFalse($m->lugar_ocasional);
+        $this->assertNull($m->lugar_descripcion);
+        $this->assertNotSame('otro', $m->ubicacion);
+    }
+
+    public function test_administracion_guarda_una_visita_como_lugar_de_trabajo_y_las_siguientes_se_validan_solas(): void
+    {
+        $user = $this->usuario('Operaciones');
+        $this->empleado(['user_id' => $user->id]);
+        $this->actingAs($user);
+        Carbon::setTestNow('2026-11-16 08:00:00');
+        $this->marcarConFoto(['otro_lugar' => 1, 'descripcion' => 'Obra Surco', 'latitud' => -12.1500, 'longitud' => -76.9900]);
+        $m = AsistenciaMarcacion::firstOrFail();
+
+        $this->post(route('rrhh.marcaciones.guardar-lugar', $m), ['nombre' => 'Obra Surco'])->assertForbidden();
+
+        $this->actingAs($this->admin)->post(route('rrhh.marcaciones.guardar-lugar', $m), ['nombre' => 'Obra Surco', 'radio_m' => 200])->assertSessionHas('success');
+        $lugar = LugarTrabajo::firstOrFail();
+        $this->assertSame('Obra Surco', $lugar->nombre);
+        $this->assertSame('obra', $lugar->tipo);
+        $this->assertSame(200, $lugar->radio_m);
+        $this->assertEqualsWithDelta(-12.15, $lugar->latitud, 0.0001);
+        $this->assertSame('valida', $m->fresh()->ubicacion);
+        $this->assertSame($lugar->id, $m->fresh()->lugar_trabajo_id);
+
+        // Al día siguiente, marcando normal desde ahí, ya se valida contra ese lugar
+        Carbon::setTestNow('2026-11-17 08:00:00');
+        $this->actingAs($user);
+        $this->marcarConFoto(['latitud' => -12.1501, 'longitud' => -76.9901]);
+        $this->assertSame('valida', AsistenciaMarcacion::latest('id')->firstOrFail()->ubicacion);
+    }
+
+    public function test_solo_las_visitas_a_otro_lugar_se_pueden_guardar_como_lugar(): void
+    {
+        $user = $this->usuario('Operaciones');
+        $this->empleado(['user_id' => $user->id]);
+        $this->actingAs($user);
+        $this->marcarConFoto();
+        $normal = AsistenciaMarcacion::firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('rrhh.marcaciones.guardar-lugar', $normal), ['nombre' => 'X'])->assertNotFound();
+        $this->assertSame(0, LugarTrabajo::count());
+    }
+
+    public function test_el_control_del_dia_muestra_la_visita_a_otro_lugar_con_su_descripcion(): void
+    {
+        $user = $this->usuario('Operaciones');
+        $this->empleado(['user_id' => $user->id]);
+        $this->actingAs($user);
+        Carbon::setTestNow('2026-11-16 08:00:00');
+        $this->marcarConFoto(['otro_lugar' => 1, 'descripcion' => 'Obra Surco', 'latitud' => -12.15, 'longitud' => -76.99]);
+        $this->actingAs($this->admin);
+
+        $this->get(route('rrhh.asistencia.control', ['fecha' => '2026-11-16']))->assertOk()->assertSee('Otro lugar')->assertSee('«Obra Surco»')->assertSee('Guardar como lugar')->assertSee('mapa')
+            ->assertDontSee('Rechazar');
+    }
+
+    public function test_la_pantalla_de_marcar_ofrece_otro_lugar_con_camara_de_atras_y_selfie(): void
+    {
+        $user = $this->usuario('Marketing');
+        $this->empleado(['user_id' => $user->id]);
+        $this->actingAs($user);
+
+        $this->get(route('rrhh.mi-asistencia'))->assertOk()->assertSee('¿Tienes que ir a otro lugar?')->assertSee('Cámara de atrás')->assertSee('Selfie')->assertSee('¿Dónde es?')
+            ->assertSee('facingMode', false);
+    }
+
+    // ── Sin huellero ──
+
+    public function test_el_huellero_ya_no_existe(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('rrhh.asistencia.huellero'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('api.huellero.marcaciones'));
+        $this->actingAs($this->admin);
+
+        $this->get(route('rrhh.asistencia.control'))->assertOk()->assertDontSee('Huellero');
+        $this->assertContains($this->get('/rrhh/asistencia/huellero')->getStatusCode(), [404, 405]);
+        $this->assertContains($this->post('/api/huellero/marcaciones')->getStatusCode(), [404, 405]);
+    }
 }

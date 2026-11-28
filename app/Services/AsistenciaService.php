@@ -77,12 +77,15 @@ class AsistenciaService
      */
     public function registrarMarcacion(Asistencia $a, string $tipo, array $datos): AsistenciaMarcacion
     {
-        $u = $this->ubicar($datos['latitud'] ?? null, $datos['longitud'] ?? null);
+        // «Otro lugar»: una visita puntual; no se compara con los lugares de trabajo frecuentes
+        $ocasional = !empty($datos['otro_lugar']);
+        $u = $ocasional ? ['lugar' => null, 'distancia' => null, 'ubicacion' => 'otro'] : $this->ubicar($datos['latitud'] ?? null, $datos['longitud'] ?? null);
 
         return AsistenciaMarcacion::create([
             'asistencia_id' => $a->id, 'empleado_id' => $a->empleado_id, 'tipo' => $tipo, 'foto' => $datos['foto'] ?? null,
             'latitud' => $datos['latitud'] ?? null, 'longitud' => $datos['longitud'] ?? null, 'precision_m' => isset($datos['precision']) ? (int) round($datos['precision']) : null,
             'lugar_trabajo_id' => $u['lugar']?->id, 'distancia_m' => $u['distancia'], 'ubicacion' => $u['ubicacion'],
+            'lugar_ocasional' => $ocasional, 'lugar_descripcion' => $ocasional ? ($datos['descripcion'] ?? null) : null,
         ]);
     }
 

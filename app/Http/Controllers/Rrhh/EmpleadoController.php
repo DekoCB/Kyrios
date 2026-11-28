@@ -233,7 +233,6 @@ class EmpleadoController extends Controller
             'referencia_domiciliaria' => 'nullable|string|max:255',
             'jefe_contrata'         => 'nullable|string|max:120',
             'foto'                  => 'nullable|image|max:8192',
-            'codigo_huellero'       => ['nullable', 'string', 'max:20', Rule::unique('empleados', 'codigo_huellero')->ignore($empleado?->id)],
             'centro_costos'         => 'nullable|string|max:60',
             'periodo_prueba'        => 'nullable|string|max:60',
             'tipo_remuneracion'     => ['nullable', Rule::in(array_keys(Empleado::TIPOS_REMUNERACION))],
@@ -281,7 +280,6 @@ class EmpleadoController extends Controller
             'user_id.unique'             => 'Ese usuario ya está asignado a otro empleado.',
             'hora_salida.after'          => 'La hora de salida debe ser posterior a la de entrada.',
             'fecha_fin_contrato.after'   => 'El fin de contrato debe ser posterior al ingreso.',
-            'codigo_huellero.unique'     => 'Otro empleado ya usa ese código de huellero.',
         ]);
 
         // Listas de la ficha: se guardan sin filas vacías

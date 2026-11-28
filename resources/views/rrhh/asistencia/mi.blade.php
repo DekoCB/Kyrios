@@ -39,19 +39,30 @@
                         <div class="absolute inset-0 bg-black/60" @click="cerrar()"></div>
                         <div class="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 text-left max-h-[95vh] overflow-y-auto">
                             <h3 id="marca-titulo" class="font-semibold text-gray-900 mb-1" x-text="accion === 'entrada' ? 'Marcar entrada' : 'Marcar salida'"></h3>
-                            <p class="text-xs text-gray-500 mb-3">Tómate una selfie: se guarda junto con tu ubicación para validar que estás en tu lugar de trabajo.</p>
+                            <p class="text-xs text-gray-500 mb-3" x-text="otroLugar ? 'Toma una foto del lugar donde vas a trabajar: se guarda junto con la ubicación de donde estás.' : 'Tómate una selfie: se guarda junto con tu ubicación para validar que estás en tu lugar de trabajo.'"></p>
+
+                            <label class="flex items-start gap-2 rounded-lg border px-3 py-2 mb-3 cursor-pointer text-sm" :class="otroLugar ? 'border-violet-300 bg-violet-50' : 'border-gray-200 bg-gray-50'">
+                                <input type="checkbox" :checked="otroLugar" @change="alternarOtro()" class="mt-0.5 rounded border-gray-300 text-violet-600">
+                                <span><b class="text-gray-900">¿Tienes que ir a otro lugar?</b>
+                                    <span class="block text-xs text-gray-500">Márcalo si hoy trabajas en un sitio que no es tu lugar habitual (una obra, un cliente…). Solo te pedimos la foto del lugar y dónde estás.</span></span>
+                            </label>
+
+                            <div x-show="otroLugar" x-cloak class="flex gap-2 mb-2" role="group" aria-label="Qué cámara usar">
+                                <button type="button" @click="usar('environment')" :class="facing === 'environment' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'" class="flex-1 py-1.5 rounded-lg border text-xs font-semibold"><i class="fas fa-camera-rotate mr-1"></i>Cámara de atrás</button>
+                                <button type="button" @click="usar('user')" :class="facing === 'user' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'" class="flex-1 py-1.5 rounded-lg border text-xs font-semibold"><i class="fas fa-user mr-1"></i>Selfie</button>
+                            </div>
 
                             <div class="relative bg-gray-900 rounded-xl overflow-hidden aspect-[3/4] max-h-80 mx-auto">
-                                <video x-ref="video" autoplay playsinline muted class="w-full h-full object-cover -scale-x-100" x-show="!foto && camara"></video>
-                                <img x-show="foto" :src="vista" alt="Tu selfie" class="w-full h-full object-cover -scale-x-100">
+                                <video x-ref="video" autoplay playsinline muted class="w-full h-full object-cover" :class="facing === 'user' ? '-scale-x-100' : ''" x-show="!foto && camara"></video>
+                                <img x-show="foto" :src="vista" :alt="otroLugar ? 'Foto del lugar' : 'Tu selfie'" class="w-full h-full object-cover" :class="facing === 'user' ? '-scale-x-100' : ''">
                                 <div x-show="!foto && !camara" class="absolute inset-0 grid place-items-center text-center text-gray-300 text-sm p-4" x-text="mensajeCamara || 'Abriendo la cámara…'"></div>
                             </div>
                             <canvas x-ref="lienzo" class="hidden"></canvas>
 
                             {{-- Si la cámara no se puede abrir, se usa la cámara del teléfono con un selector de archivo --}}
                             <div x-show="!camara && !foto && errorCamara" x-cloak class="mt-3">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Tomar la selfie con la cámara del teléfono</label>
-                                <input type="file" accept="image/*" capture="user" @change="elegirArchivo($event)" class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1" x-text="otroLugar ? 'Tomar la foto del lugar con la cámara del teléfono' : 'Tomar la selfie con la cámara del teléfono'"></label>
+                                <input type="file" accept="image/*" :capture="facing" @change="elegirArchivo($event)" class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
                             </div>
 
                             <div class="mt-3 text-sm flex items-start gap-2" :class="ubicacion ? 'text-emerald-700' : (errorUbicacion ? 'text-red-600' : 'text-gray-500')">
@@ -63,6 +74,11 @@
                             <form x-ref="envio" method="POST" action="{{ route('rrhh.marcar') }}" enctype="multipart/form-data" class="mt-4">
                                 @csrf
                                 <input type="hidden" name="accion" :value="accion">
+                                <input type="hidden" name="otro_lugar" :value="otroLugar ? 1 : 0">
+                                <div x-show="otroLugar" x-cloak class="mb-3">
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1" for="marca-desc">¿Dónde es? <span class="font-normal text-gray-400">(opcional)</span></label>
+                                    <input id="marca-desc" type="text" name="descripcion" x-model="descripcion" maxlength="150" :disabled="!otroLugar" placeholder="Ej. Obra casa Pérez, Surco" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                                </div>
                                 <input type="hidden" name="latitud" :value="ubicacion?.lat ?? ''">
                                 <input type="hidden" name="longitud" :value="ubicacion?.lng ?? ''">
                                 <input type="hidden" name="precision" :value="ubicacion?.precision ?? ''">
@@ -108,12 +124,14 @@
             function marcacion(cfg) {
                 return {
                     exigir: cfg.exigir, abierto: false, accion: 'entrada',
+                    otroLugar: false, facing: 'user', descripcion: '',
                     camara: false, errorCamara: false, mensajeCamara: '', flujo: null,
                     foto: null, vista: null,
                     ubicacion: null, errorUbicacion: '',
                     get puede() { return this.exigir ? !!(this.foto && this.ubicacion) : true; },
                     abrir(accion) {
                         this.accion = accion; this.abierto = true; this.foto = null; this.vista = null;
+                        this.otroLugar = false; this.facing = 'user'; this.descripcion = '';
                         if (!this.exigir) { this.$nextTick(() => this.$refs.envio.submit()); return; }
                         this.abrirCamara(); this.pedirUbicacion();
                     },
@@ -124,11 +142,17 @@
                             this.errorCamara = true; this.mensajeCamara = 'Este navegador no deja abrir la cámara aquí.'; return;
                         }
                         try {
-                            this.flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
+                            this.flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.facing, width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
                             this.$refs.video.srcObject = this.flujo; this.camara = true;
                         } catch (e) {
                             this.errorCamara = true; this.mensajeCamara = 'No se pudo abrir la cámara (¿negaste el permiso?).';
                         }
+                    },
+                    // «¿Tienes que ir a otro lugar?»: pasa a la cámara de atrás, para fotografiar el lugar; al volver, a la selfie
+                    alternarOtro() { this.otroLugar = !this.otroLugar; this.usar(this.otroLugar ? 'environment' : 'user'); },
+                    usar(cual) {
+                        this.facing = cual; this.foto = null; this.vista = null; this.$refs.archivo.value = '';
+                        this.detenerCamara(); this.abrirCamara();
                     },
                     detenerCamara() { if (this.flujo) { this.flujo.getTracks().forEach(t => t.stop()); this.flujo = null; } this.camara = false; },
                     tomar() {

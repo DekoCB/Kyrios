@@ -112,8 +112,6 @@
                     <div><label class="{{ $etq }}">Usuario del sistema</label>
                         <select name="user_id" class="{{ $caja }}"><option value="">Sin usuario</option>@foreach($usuarios as $u)<option value="{{ $u->id }}" @selected((string) $v('user_id') === (string) $u->id)>{{ $u->name }} ({{ $u->role?->nombre }})</option>@endforeach</select>
                         <p class="text-[11px] text-gray-400 mt-1">Con un usuario vinculado, la persona marca su propia asistencia.</p></div>
-                    <div><label class="{{ $etq }}">Código en el huellero</label><input name="codigo_huellero" value="{{ $v('codigo_huellero') }}" maxlength="20" inputmode="numeric" class="{{ $caja }}">
-                        <p class="text-[11px] text-gray-400 mt-1">El número con que la persona aparece en el reloj biométrico: sirve para importar su asistencia.</p></div>
                     <div><label class="{{ $etq }}">Tipo de contrato *</label>
                         <select name="tipo_contrato" class="{{ $caja }}">@foreach(\App\Models\Empleado::TIPOS_CONTRATO as $k => $t)<option value="{{ $k }}" @selected($v('tipo_contrato', 'indefinido') === $k)>{{ $t }}</option>@endforeach</select></div>
                     <div><label class="{{ $etq }}">Fecha de ingreso *</label><input type="date" name="fecha_ingreso" value="{{ $v('fecha_ingreso') }}" required max="{{ today()->toDateString() }}" class="{{ $caja }}"></div>

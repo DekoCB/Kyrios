@@ -670,6 +670,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/asistencia/reporte', [$asi, 'reporte'])->name('asistencia.reporte');
             Route::get('/asistencia/trabajador', [$asi, 'trabajador'])->name('asistencia.trabajador');
             Route::post('/marcaciones/{marcacion}/revisar', [$asi, 'revisar'])->whereNumber('marcacion')->name('marcaciones.revisar');
+            Route::post('/marcaciones/{marcacion}/guardar-lugar', [$asi, 'guardarLugar'])->whereNumber('marcacion')->name('marcaciones.guardar-lugar');
 
             // Lugares de trabajo (donde se valida la ubicación de cada marcación) y notas de desempeño de 0 a 20
             $lug = \App\Http\Controllers\Rrhh\LugarTrabajoController::class;
@@ -682,9 +683,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/evaluaciones/{empleado}', [$eva, 'show'])->whereNumber('empleado')->name('evaluaciones.show');
             Route::post('/evaluaciones/{empleado}', [$eva, 'store'])->whereNumber('empleado')->name('evaluaciones.store');
             Route::delete('/evaluaciones/{empleado}/{evaluacion}', [$eva, 'destroy'])->whereNumber(['empleado', 'evaluacion'])->name('evaluaciones.destroy');
-            Route::get('/asistencia/huellero', [\App\Http\Controllers\Rrhh\HuelleroController::class, 'index'])->name('asistencia.huellero');
-            Route::post('/asistencia/huellero/revisar', [\App\Http\Controllers\Rrhh\HuelleroController::class, 'previsualizar'])->name('asistencia.huellero.revisar');
-            Route::post('/asistencia/huellero/importar', [\App\Http\Controllers\Rrhh\HuelleroController::class, 'confirmar'])->name('asistencia.huellero.importar');
             Route::get('/asistencia/reporte/exportar', [$asi, 'exportar'])->name('asistencia.exportar');
             Route::post('/asistencia/{empleado}', [$asi, 'registrar'])->name('asistencia.registrar');
 
@@ -1100,10 +1098,3 @@ Route::prefix('api')->name('api.')->middleware(['auth', 'role:Administración,Co
     });
 });
 
-// ========================================
-// HUELLERO: recepción de marcaciones desde un puente en la red del cliente (token propio, sin sesión)
-// ========================================
-Route::post('/api/huellero/marcaciones', [\App\Http\Controllers\Rrhh\HuelleroController::class, 'api'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
-    ->middleware('throttle:60,1')
-    ->name('api.huellero.marcaciones');

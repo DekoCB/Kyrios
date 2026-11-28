@@ -48,8 +48,10 @@ class AsistenciaController extends Controller
             'latitud' => $r . '|numeric|between:-90,90',
             'longitud' => $r . '|numeric|between:-180,180',
             'precision' => 'nullable|numeric|min:0',
+            'otro_lugar' => 'nullable|boolean',
+            'descripcion' => 'nullable|string|max:150',
         ], [
-            'foto.required' => 'Para marcar necesitas tomarte una selfie.', 'latitud.required' => 'No pudimos saber dónde estás: activa la ubicación del teléfono y vuelve a intentar.',
+            'foto.required' => $request->boolean('otro_lugar') ? 'Para marcar desde otro lugar necesitas tomar una foto del lugar.' : 'Para marcar necesitas tomarte una selfie.', 'latitud.required' => 'No pudimos saber dónde estás: activa la ubicación del teléfono y vuelve a intentar.',
             'longitud.required' => 'No pudimos saber dónde estás: activa la ubicación del teléfono y vuelve a intentar.', 'foto.image' => 'La selfie debe ser una imagen.', 'foto.max' => 'La selfie pesa demasiado.',
         ]);
         $empleado = Empleado::where('user_id', $request->user()->id)->first();
@@ -58,7 +60,8 @@ class AsistenciaController extends Controller
         }
 
         $ruta = $request->hasFile('foto') ? $request->file('foto')->store('asistencia/' . $empleado->id, 'local') : null;
-        $marca = array_filter(['foto' => $ruta, 'latitud' => $datos['latitud'] ?? null, 'longitud' => $datos['longitud'] ?? null, 'precision' => $datos['precision'] ?? null], fn ($v) => $v !== null);
+        $marca = array_filter(['foto' => $ruta, 'latitud' => $datos['latitud'] ?? null, 'longitud' => $datos['longitud'] ?? null, 'precision' => $datos['precision'] ?? null,
+            'otro_lugar' => $request->boolean('otro_lugar') ?: null, 'descripcion' => $request->boolean('otro_lugar') ? ($datos['descripcion'] ?? null) : null], fn ($v) => $v !== null);
 
         try {
             $a = $datos['accion'] === 'entrada'
@@ -74,6 +77,7 @@ class AsistenciaController extends Controller
         $m = $a->marcaciones()->where('tipo', $datos['accion'])->latest('id')->first();
         $aviso = match ($m?->ubicacion) {
             'valida' => ' Ubicación validada: ' . ($m->lugar?->nombre ?? 'tu lugar de trabajo') . '.',
+            'otro' => ' Registrado como visita a otro lugar' . ($m->lugar_descripcion ? ': ' . $m->lugar_descripcion : '') . '.',
             'fuera' => ' Estás fuera de los lugares de trabajo registrados (a ' . number_format((int) $m->distancia_m) . ' m del más cercano): Administración revisará tu marcación.',
             default => '',
         };
@@ -173,6 +177,18 @@ class AsistenciaController extends Controller
         abort_unless($marcacion->foto && Storage::disk('local')->exists($marcacion->foto), 404);
 
         return Storage::disk('local')->response($marcacion->foto, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
+    /** Convierte una visita a «otro lugar» en un lugar de trabajo frecuente, para que las próximas marcaciones allí se validen solas. */
+    public function guardarLugar(Request $request, AsistenciaMarcacion $marcacion)
+    {
+        abort_unless($marcacion->lugar_ocasional && $marcacion->latitud !== null, 404);
+        $d = $request->validate(['nombre' => 'required|string|max:120', 'radio_m' => 'nullable|integer|min:20|max:5000', 'tipo' => 'nullable|in:' . implode(',', array_keys(LugarTrabajo::TIPOS))]);
+        $lugar = LugarTrabajo::create(['nombre' => $d['nombre'], 'tipo' => $d['tipo'] ?? 'obra', 'latitud' => $marcacion->latitud, 'longitud' => $marcacion->longitud,
+            'radio_m' => $d['radio_m'] ?? 150, 'activo' => true]);
+        $marcacion->update(['lugar_trabajo_id' => $lugar->id, 'ubicacion' => 'valida', 'distancia_m' => 0]);
+
+        return back()->with('success', "«{$lugar->nombre}» quedó como lugar de trabajo: las próximas marcaciones allí se validan solas.");
     }
 
     /** Administración aprueba o rechaza una marcación hecha fuera de los lugares de trabajo; al rechazarla queda como falta. */
