@@ -95,8 +95,15 @@ class CotizacionService
                 'referencia'        => filled($datos['referencia'] ?? null) ? mb_substr(trim($datos['referencia']), 0, 160) : null,
             ]);
 
+            // Lo personalizado de cada línea (especificaciones e imágenes) se conserva si el producto sigue en la cotización
+            $personalizadas = $cotizacion->detalles->filter(fn ($d) => $d->especificaciones !== null || $d->imagenes !== null)
+                ->groupBy(fn ($d) => $d->producto_id . '-' . ($d->variante_id ?? 0));
             $cotizacion->detalles()->delete();
             $this->guardarDetalles($cotizacion, $detalles);
+            foreach ($cotizacion->detalles()->get() as $nueva) {
+                $previa = $personalizadas->get($nueva->producto_id . '-' . ($nueva->variante_id ?? 0))?->shift();
+                $previa && $nueva->update(['especificaciones' => $previa->especificaciones, 'imagenes' => $previa->imagenes]);
+            }
 
             return $cotizacion->fresh(['detalles', 'cliente']);
         });
@@ -208,7 +215,7 @@ class CotizacionService
             'ambiente'        => $d->ambiente,
         ])->all();
 
-        return $this->crear([
+        $copia = $this->crear([
             'formato'       => $original->formato,
             'referencia'    => $original->referencia,
             'cliente_id'    => $original->cliente_id,
@@ -218,6 +225,14 @@ class CotizacionService
             'condiciones'   => $original->condiciones,
             'observaciones' => $original->observaciones,
         ], $detalles);
+
+        // La copia conserva lo personalizado de cada línea (las líneas salen en el mismo orden)
+        foreach ($copia->detalles()->orderBy('id')->get()->values() as $i => $nueva) {
+            $previa = $original->detalles->values()->get($i);
+            $previa && $nueva->update(['especificaciones' => $previa->especificaciones, 'imagenes' => $previa->imagenes]);
+        }
+
+        return $copia;
     }
 
     // ── Conversión a venta ────────────────────────────────────────────────

@@ -25,17 +25,17 @@ h1.titulo { font-size: 10pt; text-align: center; margin: 0 0 8mm; }
 .ref { font-size: 10pt; margin-bottom: 5mm; }
 .intro { font-weight: bold; font-size: 10pt; margin-bottom: 2mm; }
 
-table.items { width: 100%; border-collapse: collapse; border: 1px solid #000; }
-table.items th { background: #f2c80f; color: #3f3d37; font-size: 10.5pt; padding: 1.4mm 1mm; border: 1px solid #000; text-align: center; }
-table.items td { font-size: 8.7pt; padding: 1.6mm 1.2mm; border-left: 1px solid #000; border-right: 1px solid #000; border-bottom: 1px solid #d9d9d9; vertical-align: top; }
+table.items { width: 100%; border-collapse: collapse; border: 2.2px solid #000; }
+table.items th { background: #f2c80f; color: #3f3d37; font-size: 10.5pt; padding: 1.4mm 1mm; border: 1.6px solid #000; text-align: center; }
+table.items td { font-size: 8.7pt; padding: 1.6mm 1.2mm; border-left: 1.6px solid #000; border-right: 1.6px solid #000; border-bottom: 1.2px solid #8a8a8a; vertical-align: top; }
 .c { text-align: center; } .r { text-align: right; }
 table.items tr.sec td { font-weight: bold; }
 table.items tr.vacia td { padding: 0; height: 4.5mm; }
 
 table.tot { margin-left: auto; margin-top: 1mm; border-collapse: collapse; }
 table.tot td { padding: 1.4mm 2mm; font-size: 9.5pt; font-weight: bold; text-align: right; }
-table.tot td.v { width: 25mm; border: 1px solid #000; }
-table.tot td.l { width: 24mm; border: 1px solid #000; font-size: 8.5pt; }
+table.tot td.v { width: 25mm; border: 1.8px solid #000; }
+table.tot td.l { width: 24mm; border: 1.8px solid #000; font-size: 8.5pt; }
 table.tot tr.sub td { font-size: 11.5pt; border: 0; padding-bottom: 1mm; }
 
 h2.cond { font-size: 11.5pt; margin: 8mm 0 1.5mm; }
@@ -46,18 +46,16 @@ p.notas { font-size: 8.5pt; margin-top: 0; }
 
 /* Anexo de imágenes */
 .salto { page-break-before: always; }
-h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
+h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 .ax { page-break-inside: avoid; margin-bottom: 3mm; width: 100%; height: 77mm; border-collapse: collapse; }
 .ax td { vertical-align: top; }
 .ax .cod { width: 62mm; font-size: 21pt; font-weight: bold; padding: 20mm 0 0 8mm; }
 .ax .cod img { width: 6.5mm; margin-right: 1mm; vertical-align: middle; }
 .ax .fotos { width: 116mm; }
-.ax .foto { display: inline-block; width: 50mm; height: 49mm; border: 0.9mm solid #000; text-align: center; margin-right: 1.5mm; vertical-align: top; }
+.ax .foto { box-sizing: border-box; display: inline-block; width: 50mm; height: 49mm; border: 0.9mm solid #000; text-align: center; margin-right: 1.5mm; vertical-align: top; }
 .ax .foto img { max-width: 47mm; max-height: 46.5mm; margin-top: 1mm; }
 .ax .nombre { font-size: 8.5pt; margin-top: 0.8mm; }
 .ax .specs { font-size: 7pt; line-height: 1.22; margin: 1mm 0 0 1mm; }
-.ax .marca { text-align: right; margin: -13mm 1mm 0 0; }
-.ax .marca img { width: 19mm; }
 
 /* Condiciones comerciales */
 .cc { page-break-before: always; font-size: 8.5pt; line-height: 1.18; }
@@ -92,27 +90,8 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
         $nombre = $p ? \App\Support\EtiquetaProducto::documento($p, $v) : 'Producto';
         $codigoFab = $v?->codigo_fabricante;
         $descripcion = trim($nombre . ($codigoFab ? " ({$codigoFab})" : '') . ($p?->procedencia ? ' ' . mb_strtoupper($p->procedencia) : ''));
-        $datos = $p ? (\App\Support\FichaProducto::producto($p) + ($v ? \App\Support\FichaProducto::variante($v) : [])) : [];
-        $mat = collect([$datos['Material principal'] ?? null, $datos['Material secundario'] ?? null])->filter()->implode(', ');
-        $specs = array_filter([
-            'Acabado' => $datos['Acabado'] ?? ($datos['Color'] ?? null),
-            'Materiales' => $mat ?: null,
-            'Largo' => $datos['Largo'] ?? null,
-            'Alto' => $datos['Alto'] ?? null,
-            'Ancho' => $datos['Ancho'] ?? null,
-            'Profundidad' => $datos['Profundidad'] ?? null,
-            'Diámetro' => $datos['Diámetro'] ?? null,
-            'Potencia' => $datos['Potencia'] ?? null,
-            'Temperatura de color' => $datos['Temperatura de color'] ?? null,
-            'IP' => $datos['IP'] ?? null,
-        ], fn ($x) => filled($x));
-        $imagenes = collect();
-        if ($v) {
-            $imagenes = $v->imagenes()->orderByDesc('es_principal')->orderBy('orden')->limit(2)->get();
-        }
-        if ($imagenes->isEmpty() && $p) {
-            $imagenes = $p->imagenes()->limit(2)->get();
-        }
+        // Las especificaciones y las imágenes de la línea: las que se editaron en la proforma o, si no, las del producto
+        $specs = \App\Support\LineaProforma::especificaciones($d);
         return (object) [
             'seccion' => \App\Support\SeccionesProforma::titulo($formato, $d->piso ?? null, $d->ambiente ?? null),
             'cod' => 'L' . str_pad($i + 1, 2, '0', STR_PAD_LEFT),
@@ -120,7 +99,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
             'd' => $d,
             'descripcion' => $descripcion,
             'specs' => $specs,
-            'fotos' => $imagenes->map(fn ($im) => \App\Support\FichaProducto::imagenDataUri($im))->filter()->values(),
+            'fotos' => \App\Support\LineaProforma::fotos($d),
         ];
     });
 @endphp
@@ -140,7 +119,8 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
 
 <h1 class="titulo">PROFORMA {{ $numeroProforma }}</h1>
 <div class="fecha">{{ $fechaTexto }}</div>
-<div class="cli">{{ mb_strtoupper($cliente?->nombre ?? 'SIN CLIENTE') }}</div>
+<div class="cli"><b>Sres.</b> {{ mb_strtoupper($cliente?->nombre ?? 'SIN CLIENTE') }}</div>
+@if(filled($cliente?->contacto))<div class="cli"><b>Atn.</b> {{ mb_strtoupper($cliente->contacto) }}</div>@endif
 <div class="ref">Referencia: COTIZACIÓN {{ $doc->referencia }}</div>
 
 <div class="intro">De acuerdo a lo solicitado por Ud. le hacemos llegar el costo por los siguientes items</div>
@@ -149,7 +129,6 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
         <tr><th style="width:11mm">ITEM</th><th style="width:11mm">CANT</th><th>DESCRIPCION</th><th style="width:17mm">IMAGEN</th><th style="width:23mm">P.UNIT</th><th style="width:23mm">P.TOTAL</th></tr>
     </thead>
     <tbody>
-        <tr class="vacia"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
         @php $seccionActual = null; @endphp
         @foreach($items as $it)
             @if($it->seccion !== null && $it->seccion !== $seccionActual)
@@ -180,7 +159,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
 
 <h2 class="cond">CONDICIONES COMERCIALES:</h2>
 <table class="cond">
-    <tr><td colspan="2">Los precios están expresados en {{ $enDolares ? 'Dólares Americanos' : 'Soles' }} y NO INCLUYEN EL 18% I.G.V.@if($enDolares) Tipo de cambio de referencia: S/ {{ number_format($tc, 3) }} por dólar.@endif</td></tr>
+    <tr><td colspan="2">Los precios están expresados en {{ $enDolares ? 'Dólares Americanos' : 'Soles' }} y NO INCLUYEN EL 18% I.G.V.</td></tr>
     <tr><td class="e">Forma de Pago:</td><td>100% Con la orden de compra. Depósito o transferencia a Cta Cte del banco INTERBANK US$ 2003007861610 / CCI: US$ 003-200-003007861610-36 a nombre de la empresa KYRIOS LUCES Y ENTORNO S.A.C.</td></tr>
     <tr><td class="e">Tiempo de Entrega:</td><td>A coordinar / vigencia a partir del conocimiento de realizado el depósito y/o transferencia en cta.</td></tr>
 </table>
@@ -197,7 +176,6 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; }
                 @forelse($it->fotos as $f)<div class="foto"><img src="{{ $f }}" alt=""></div>@empty<div class="foto" style="color:#999;padding-top:19mm">Sin foto</div>@endforelse
                 <div class="nombre">{{ $it->descripcion }}</div>
                 <div class="specs">@foreach($it->specs as $k => $val){{ $k }}: {{ $val }}<br>@endforeach</div>
-                <div class="marca">@if($logo)<img src="{{ $logo }}" alt="">@endif</div>
             </td>
         </tr>
     </table>

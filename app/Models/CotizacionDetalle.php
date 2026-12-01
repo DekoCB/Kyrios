@@ -11,11 +11,13 @@ class CotizacionDetalle extends Model
 
     protected $fillable = [
         'cotizacion_id', 'producto_id', 'variante_id',
-        'codigo', 'descripcion', 'piso', 'ambiente',
+        'codigo', 'descripcion', 'piso', 'ambiente', 'especificaciones', 'imagenes',
         'cantidad', 'precio_unitario', 'precio_con_igv', 'subtotal', 'subtotal_con_igv',
     ];
 
     protected $casts = [
+        'especificaciones' => 'array',
+        'imagenes'         => 'array',
         'cantidad'         => 'integer',
         'precio_unitario'  => 'decimal:4',
         'precio_con_igv'   => 'decimal:4',

@@ -606,6 +606,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{cotizacion}/duplicar', [$c, 'duplicar'])->name('duplicar');
         Route::post('/{cotizacion}/convertir', [$c, 'convertir'])->name('convertir');
         Route::post('/{cotizacion}/nota-pedido', [\App\Http\Controllers\NotaPedidoController::class, 'store'])->name('nota-pedido');
+        Route::post('/{cotizacion}/lineas/{detalle}/personalizar', [$c, 'personalizarLinea'])->name('lineas.personalizar');
     });
     // Lectura: Administración, Contador y Ventas (esta, solo las propias)
     Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador,Ventas')->group(function () {

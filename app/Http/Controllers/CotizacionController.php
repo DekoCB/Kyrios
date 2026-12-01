@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Almacen;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
+use App\Models\CotizacionDetalle;
 use App\Models\Empresa;
 use App\Models\Producto;
 use App\Models\ProductoPrecio;
@@ -241,6 +242,84 @@ class CotizacionController extends Controller
             'detalles'   => $cotizacion->detalles,
             'notas'      => $notas,
         ], $enDolares, $tc)->stream('proforma-' . str_replace('/', '-', $cotizacion->proforma_numero) . ($enDolares ? '-usd' : '-pen') . '.pdf');
+    }
+
+    /**
+     * Edición individual de una línea de la proforma: sus especificaciones y sus imágenes (solo para esta proforma).
+     * Con «restablecer» vuelve a las automáticas del producto.
+     */
+    public function personalizarLinea(Request $request, Cotizacion $cotizacion, CotizacionDetalle $detalle)
+    {
+        $this->autorizar($cotizacion);
+        abort_unless($detalle->cotizacion_id === $cotizacion->id, 404);
+        if (in_array($cotizacion->estado, ['anulada'], true)) {
+            return back()->with('error', 'La cotización está anulada: ya no se puede cambiar su proforma.');
+        }
+
+        $guardadas = collect($detalle->imagenes ?? [])->pluck('ruta')->filter()->all();
+
+        if ($request->boolean('restablecer')) {
+            foreach ($guardadas as $ruta) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($ruta);
+            }
+            $detalle->update(['especificaciones' => null, 'imagenes' => null]);
+
+            return back()->with('success', 'La línea volvió a las especificaciones e imágenes del producto.');
+        }
+
+        $max = \App\Support\LineaProforma::MAX_ESPECIFICACIONES;
+        $request->validate([
+            'especificaciones' => 'nullable|array|max:' . $max,
+            'especificaciones.*.k' => 'nullable|string|max:60',
+            'especificaciones.*.v' => 'nullable|string|max:160',
+            'imagenes' => 'nullable|array|max:' . \App\Support\LineaProforma::MAX_IMAGENES,
+            'imagenes.*' => 'string|max:200',
+            'nuevas' => 'nullable|array|max:' . \App\Support\LineaProforma::MAX_IMAGENES,
+            'nuevas.*' => 'file|mimes:jpg,jpeg,png|max:3000',
+        ], ['nuevas.*.mimes' => 'Las imágenes deben ser JPG o PNG.', 'nuevas.*.max' => 'Cada imagen puede pesar hasta 3 MB.', 'imagenes.max' => 'Máximo ' . \App\Support\LineaProforma::MAX_IMAGENES . ' imágenes por producto.']);
+
+        // Cada parte se cambia solo si llega (el editor manda «con_…» aunque la lista haya quedado vacía)
+        $tocaEspecificaciones = $request->has('especificaciones') || $request->boolean('con_especificaciones');
+        $tocaImagenes = $request->has('imagenes') || $request->has('nuevas') || $request->boolean('con_imagenes');
+
+        $especificaciones = collect($request->input('especificaciones', []))
+            ->map(fn ($f) => ['k' => trim((string) ($f['k'] ?? '')), 'v' => trim((string) ($f['v'] ?? ''))])
+            ->filter(fn ($f) => $f['k'] !== '' && $f['v'] !== '')->values()->all();
+
+        // Imágenes en el orden elegido: «id:N» (del producto), «ruta:…» (ya subida a esta línea) o «nueva:N» (archivo recién subido)
+        $disponibles = \App\Support\LineaProforma::imagenesDisponibles($detalle->load(['producto', 'variante']))->pluck('id')->all();
+        $archivos = $request->file('nuevas', []);
+        $imagenes = [];
+        foreach ((array) $request->input('imagenes', []) as $token) {
+            [$tipo, $valor] = array_pad(explode(':', $token, 2), 2, null);
+            if ($tipo === 'id' && in_array((int) $valor, $disponibles, true)) {
+                $imagenes[] = ['id' => (int) $valor];
+            } elseif ($tipo === 'ruta' && in_array($valor, $guardadas, true)) {
+                $imagenes[] = ['ruta' => $valor];
+            } elseif ($tipo === 'nueva' && isset($archivos[(int) $valor])) {
+                $imagenes[] = ['ruta' => $archivos[(int) $valor]->store('cotizaciones/lineas', 'public')];
+            }
+        }
+
+        $cambios = [];
+        if ($tocaEspecificaciones) {
+            $cambios['especificaciones'] = $especificaciones;
+        }
+        if ($tocaImagenes) {
+            $cambios['imagenes'] = $imagenes;
+            // Lo subido antes que ya no se usa se borra
+            foreach (array_diff($guardadas, collect($imagenes)->pluck('ruta')->filter()->all()) as $ruta) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($ruta);
+            }
+        } else {
+            // Sin tocar las imágenes: no se guardan archivos nuevos sueltos
+            foreach (array_diff(collect($imagenes)->pluck('ruta')->filter()->all(), $guardadas) as $ruta) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($ruta);
+            }
+        }
+        $cambios && $detalle->update($cambios);
+
+        return back()->with('success', 'Se guardaron las especificaciones e imágenes de esa línea para esta proforma.');
     }
 
     /** Ficha técnica en PDF: las características de cada producto cotizado. */
