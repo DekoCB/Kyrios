@@ -244,10 +244,12 @@
                             <label class="block"><span class="text-[11px] text-gray-500">Tiempo estimado total (h)</span>
                                 <input type="number" step="0.25" min="0" x-model.number="abierta.horas_total" @change="guardar('horas_total')" :disabled="!puede(abierta)" class="w-full mt-1 px-2 py-2 border border-gray-300 rounded-lg"></label>
                             <label class="block"><span class="text-[11px] text-gray-500">Tiempo estimado diario (h)</span>
-                                <input type="number" step="0.25" min="0" max="24" x-model.number="abierta.horas_dia" @change="guardar('horas_dia')" :disabled="!puede(abierta)" class="w-full mt-1 px-2 py-2 border border-gray-300 rounded-lg"></label>
+                                <input type="number" step="0.25" min="0" max="24" x-model.number="abierta.horas_dia_manual" @change="guardar('horas_dia')" :placeholder="abierta.horas_dia_auto ? 'Auto: ' + fmt(abierta.horas_dia_auto) : ''" :disabled="!puede(abierta)" class="w-full mt-1 px-2 py-2 border border-gray-300 rounded-lg"></label>
                             <label class="block"><span class="text-[11px] text-gray-500">Tiempo empleado (h)</span>
                                 <input type="number" step="0.25" min="0" x-model.number="abierta.horas_empleadas" @change="guardar('horas_empleadas')" :disabled="!puede(abierta)" class="w-full mt-1 px-2 py-2 border border-gray-300 rounded-lg"></label>
                         </div>
+                        <p x-show="abierta.horas_dia_auto && !abierta.horas_dia_manual" class="text-[11px] text-blue-700 mt-1"><i class="fas fa-calculator mr-1"></i>Calculado: <span x-text="fmt(abierta.horas_total) + ' h ÷ ' + abierta.dias_hasta_vence + ' día(s) hasta el vencimiento = ' + fmt(abierta.horas_dia_auto) + ' h por día'"></span>. Escriba otra cifra para cambiarlo.</p>
+                        <p x-show="abierta.horas_dia_manual" class="text-[11px] text-gray-500 mt-1">Cifra escrita a mano.<template x-if="abierta.horas_dia_auto"><button type="button" @click="abierta.horas_dia_manual = null; guardar('horas_dia')" :disabled="!puede(abierta)" class="ml-1 text-blue-700 hover:underline">Usar el cálculo automático (<span x-text="fmt(abierta.horas_dia_auto)"></span> h)</button></template></p>
                         <template x-if="abierta.horas_total">
                             <div class="mt-2">
                                 <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden"><div class="h-full" :class="abierta.horas_empleadas > abierta.horas_total ? 'bg-red-500' : 'bg-blue-600'" :style="'width:' + Math.min(100, Math.round((abierta.horas_empleadas || 0) * 100 / abierta.horas_total)) + '%'"></div></div>
@@ -408,7 +410,7 @@ function tablero(datos) {
         },
         cerrar() { this.abierta = null; },
         async guardar(campo) {
-            let valor = this.abierta[campo];
+            let valor = this.abierta[campo === 'horas_dia' ? 'horas_dia_manual' : campo];
             if (['horas_total', 'horas_dia', 'horas_empleadas', 'fecha_inicio', 'vence_en', 'recordar_min', 'cronograma_evento_id'].includes(campo) && (valor === '' || valor === undefined)) valor = null;
             try {
                 const tarea = (await this.api('PATCH', this.urls.base + '/' + this.abierta.id, { [campo]: valor })).tarea;

@@ -97,6 +97,34 @@ class Tarea extends Model
         return $this->recordar_min && now()->gte($this->vence_en->copy()->subMinutes($this->recordar_min)) ? 'recordatorio' : null;
     }
 
+    /** Días de trabajo hasta el vencimiento, contando el de inicio (la fecha de inicio o el día de la tarea) y el de vencimiento. Null sin vencimiento. */
+    public function getDiasHastaVenceAttribute(): ?int
+    {
+        if (!$this->vence_en) {
+            return null;
+        }
+        $inicio = ($this->fecha_inicio ?? $this->fecha)->copy()->startOfDay();
+
+        return max(1, (int) $inicio->diffInDays($this->vence_en->copy()->startOfDay(), false) + 1);
+    }
+
+    /** Horas por día calculadas: el tiempo estimado total entre los días hasta el vencimiento. Null si falta el total o el vencimiento. */
+    public function getHorasDiaAutomaticasAttribute(): ?float
+    {
+        $dias = $this->dias_hasta_vence;
+        if (!$dias || !$this->horas_estimadas_total) {
+            return null;
+        }
+
+        return min(24, round($this->horas_estimadas_total / $dias, 2));
+    }
+
+    /** Las horas por día que cuentan: las que se escribieron a mano o, si no hay, las calculadas. */
+    public function getHorasDiaEfectivasAttribute(): ?float
+    {
+        return $this->horas_estimadas_dia > 0 ? (float) $this->horas_estimadas_dia : $this->horas_dia_automaticas;
+    }
+
     /** Formato que usa el tablero (JSON). */
     public function paraTablero(): array
     {
@@ -117,7 +145,10 @@ class Tarea extends Model
             'repetir'    => $this->repetir ?: 'nunca',
             'recordar_min' => $this->recordar_min,
             'horas_total' => $this->horas_estimadas_total,
-            'horas_dia'  => $this->horas_estimadas_dia,
+            'horas_dia'  => $this->horas_dia_efectivas,
+            'horas_dia_manual' => $this->horas_estimadas_dia > 0 ? (float) $this->horas_estimadas_dia : null,
+            'horas_dia_auto' => $this->horas_dia_automaticas,
+            'dias_hasta_vence' => $this->dias_hasta_vence,
             'horas_empleadas' => (float) $this->horas_empleadas,
             'evento'     => $this->evento ? ['id' => $this->evento->id, 'titulo' => $this->evento->titulo, 'tipo' => CronogramaEvento::TIPOS[$this->evento->tipo] ?? $this->evento->tipo, 'fecha' => $this->evento->fecha->toDateString()] : null,
             'grupos'     => $this->grupos->map(fn ($g) => ['id' => $g->id, 'titulo' => $g->titulo, 'fecha' => $g->fecha?->toDateString()])->values()->all(),

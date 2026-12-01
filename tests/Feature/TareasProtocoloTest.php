@@ -401,4 +401,58 @@ class TareasProtocoloTest extends TestCase
             ->assertSee('Armar el título según el protocolo')->assertSee('Fecha de vencimiento')->assertSee('Crear recordatorio')
             ->assertSee('Tiempo estimado total')->assertSee('Tiempo empleado')->assertSee('Checklist')->assertSee('Crear una etiqueta nueva');
     }
+
+    // ── Horas por día automáticas ─────────────────────────────────────────
+
+    public function test_las_horas_por_dia_se_calculan_con_el_total_y_los_dias_hasta_el_vencimiento(): void
+    {
+        // hoy y los 9 días siguientes: 10 días en total
+        $t = $this->crear($this->valeria, 'Propuesta', ['horas_estimadas_total' => 50, 'vence_en' => today()->addDays(9)->setTime(18, 0)]);
+        $j = $t->refresh()->paraTablero();
+
+        $this->assertSame(10, $j['dias_hasta_vence']);
+        $this->assertEquals(5.0, $j['horas_dia_auto']);
+        $this->assertEquals(5.0, $j['horas_dia']);
+        $this->assertNull($j['horas_dia_manual']);
+    }
+
+    public function test_la_cifra_escrita_a_mano_manda_y_se_puede_volver_al_calculo(): void
+    {
+        $t = $this->crear($this->valeria, 'Propuesta', ['horas_estimadas_total' => 50, 'vence_en' => today()->addDays(9)->setTime(18, 0)]);
+        $this->actingAs($this->valeria);
+
+        $r = $this->actualizar($t, ['horas_dia' => 3])->assertOk();
+        $this->assertEquals(3.0, $r->json('tarea.horas_dia'));
+        $this->assertEquals(3.0, $r->json('tarea.horas_dia_manual'));
+        $this->assertEquals(5.0, $r->json('tarea.horas_dia_auto'));
+
+        $r = $this->actualizar($t, ['horas_dia' => null])->assertOk();
+        $this->assertEquals(5.0, $r->json('tarea.horas_dia'));
+        $this->assertNull($r->json('tarea.horas_dia_manual'));
+    }
+
+    public function test_sin_vencimiento_o_sin_total_no_hay_calculo_y_el_mismo_dia_cuenta_un_dia(): void
+    {
+        $sinVence = $this->crear($this->valeria, 'A', ['horas_estimadas_total' => 8])->refresh()->paraTablero();
+        $this->assertNull($sinVence['horas_dia_auto']);
+        $this->assertNull($sinVence['horas_dia']);
+
+        $sinTotal = $this->crear($this->valeria, 'B', ['vence_en' => today()->addDays(3)])->refresh()->paraTablero();
+        $this->assertNull($sinTotal['horas_dia_auto']);
+
+        $hoy = $this->crear($this->valeria, 'C', ['horas_estimadas_total' => 6, 'vence_en' => today()->setTime(17, 0)])->refresh()->paraTablero();
+        $this->assertSame(1, $hoy['dias_hasta_vence']);
+        $this->assertEquals(6.0, $hoy['horas_dia_auto']);
+
+        $tope = $this->crear($this->valeria, 'D', ['horas_estimadas_total' => 100, 'vence_en' => today()->setTime(17, 0)])->refresh()->paraTablero();
+        $this->assertEquals(24.0, $tope['horas_dia_auto']);
+    }
+
+    public function test_la_fecha_de_inicio_ensancha_el_plazo(): void
+    {
+        $t = $this->crear($this->valeria, 'E', ['horas_estimadas_total' => 20, 'fecha_inicio' => today()->subDays(1), 'vence_en' => today()->addDays(3)->setTime(9, 0)])->refresh()->paraTablero();
+
+        $this->assertSame(5, $t['dias_hasta_vence']);
+        $this->assertEquals(4.0, $t['horas_dia_auto']);
+    }
 }
