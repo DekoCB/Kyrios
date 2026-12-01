@@ -731,7 +731,7 @@ function guiaForm() {
         buscarProducto(idx) {
             const p = this.productos[idx];
             clearTimeout(p.timer);
-            if (p.busqueda.length < 2) { p.resultados = []; return; }
+            if (p.busqueda.trim().length < 1) { p.resultados = []; return; }
             p.timer = setTimeout(async () => {
                 p.buscando = true;
                 try {

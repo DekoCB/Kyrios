@@ -519,22 +519,10 @@ class CompraController extends Controller
     {
         $termino = $request->get('q', '');
 
-        $productos = Producto::with(['marca', 'modelo', 'categoria', 'variantesActivas.color'])
-            ->where('estado', 'activo')
-            ->where(function($q) use ($termino) {
-                $q->where('nombre', 'like', "%{$termino}%")
-                  ->orWhere('nombre_fabrica', 'like', "%{$termino}%")
-                  ->orWhere('nombre_kyrios', 'like', "%{$termino}%")
-                  ->orWhere('codigo', 'like', "%{$termino}%")
-                  ->orWhereHas('marca',  fn($m) => $m->where('nombre', 'like', "%{$termino}%"))
-                  ->orWhereHas('modelo', fn($m) => $m->where('nombre', 'like', "%{$termino}%"))
-                  ->orWhereHas('variantesActivas', fn($v) => $v->where('sku', 'like', "%{$termino}%")
-                      ->orWhere('codigo_kyrios', 'like', "%{$termino}%")
-                      ->orWhere('codigo_fabricante', 'like', "%{$termino}%")
-                      ->orWhere('codigo_excel', 'like', "%{$termino}%"));
-            })
-            ->limit(20)
-            ->get();
+        $productos = \App\Support\BuscadorProductos::ordenar(
+            \App\Support\BuscadorProductos::aplicar(Producto::with(['marca', 'modelo', 'categoria', 'variantesActivas.color'])->where('estado', 'activo'), (string) $termino),
+            (string) $termino
+        )->limit(20)->get();
 
         $result = $productos->map(function($producto) {
             $variantes = $producto->variantesActivas->map(function($v) use ($producto) {

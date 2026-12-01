@@ -1939,18 +1939,25 @@ function posApp() {
         },
 
         // ── Computed: filtered products ──
+        // Búsqueda: varias palabras (todas), sin acentos; lo que empieza con lo escrito sale primero (sirve desde una letra)
         get _productosFiltrados() {
-            return this.productos.filter(p => {
+            const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const texto = norm(this.busqueda).trim();
+            const palabras = texto.split(/\s+/).filter(Boolean);
+            const lista = this.productos.filter(p => {
                 if (this.categoriaActiva !== null && p.categoria_id !== this.categoriaActiva) return false;
-                if (this.busqueda.trim()) {
-                    const s = this.busqueda.toLowerCase();
-                    return p.nombre.toLowerCase().includes(s) ||
-                           (p.texto_busqueda && p.texto_busqueda.includes(s)) ||
-                           (p.codigo && p.codigo.toLowerCase().includes(s)) ||
-                           (p.codigo_barras && String(p.codigo_barras).includes(s));
-                }
-                return true;
+                if (!palabras.length) return true;
+                const pajar = norm(p.nombre) + ' ' + norm(p.texto_busqueda) + ' ' + norm(p.codigo) + ' ' + norm(p.codigo_barras);
+                return palabras.every(w => pajar.includes(w));
             });
+            if (!palabras.length) return lista;
+            const puntos = p => {
+                const n = norm(p.nombre), c = norm(p.codigo);
+                if (c === texto) return 0;
+                if (c.startsWith(texto) || n.startsWith(texto)) return 1;
+                return n.includes(' ' + texto) ? 2 : 3;
+            };
+            return lista.map((p, i) => [puntos(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
         },
         // Stock del producto en el almacén seleccionado (0 si no hay almacén elegido = global)
         stockEnAlmacen(p) {

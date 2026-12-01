@@ -338,7 +338,7 @@ function cotizacionForm() {
             return r.ok ? r.json() : [];
         },
         async buscar() {
-            if (this.q.trim().length < 2) { this.resultados = []; return; }
+            if (this.q.trim().length < 1) { this.resultados = []; return; }
             this.resultados = await this.pedir(`${URL_PRODUCTOS}?q=${encodeURIComponent(this.q.trim())}&almacen_id=${this.almacenId || ''}`);
         },
         agregar(p) {

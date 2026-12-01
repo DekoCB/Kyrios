@@ -183,8 +183,8 @@
             },
             buscarProducto(d) {
                 const t = (d.busqueda || '').trim().toLowerCase();
-                if (t.length < 2) { d.resultados = []; return; }
-                d.resultados = this.catalogoProductos.filter(p => (p.texto_busqueda || p.nombre.toLowerCase()).includes(t)).slice(0, 8);
+                if (t.length < 1) { d.resultados = []; return; }
+                d.resultados = this.catalogoProductos.filter(p => t.split(/\s+/).every(w => (p.texto_busqueda || p.nombre.toLowerCase()).includes(w))).slice(0, 8);
             },
             seleccionarProducto(d, p) { d.producto_id = p.id; d.producto = p; d.variante_id = ''; d.busqueda = ''; d.resultados = []; },
             quitarProducto(d) { d.producto_id = ''; d.producto = null; d.variante_id = ''; },

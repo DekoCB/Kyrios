@@ -232,26 +232,7 @@ class EtiquetaProducto
     /** Búsqueda libre por nombre, nombre K, nombre de fábrica y todos los códigos (producto y variantes). */
     public static function buscar(Builder $consulta, string $termino): Builder
     {
-        $t = trim($termino);
-        if ($t === '') {
-            return $consulta;
-        }
-        $like = '%' . addcslashes($t, '%_\\') . '%';
-
-        return $consulta->where(function ($q) use ($like) {
-            $q->where('nombre', 'like', $like)
-                ->orWhere('nombre_fabrica', 'like', $like)
-                ->orWhere('nombre_kyrios', 'like', $like)
-                ->orWhere('codigo', 'like', $like)
-                ->orWhereHas('variantes', function ($v) use ($like) {
-                    $v->where('codigo_kyrios', 'like', $like)
-                        ->orWhere('nombre_kyrios', 'like', $like)
-                        ->orWhere('nombre_fabrica', 'like', $like)
-                        ->orWhere('codigo_fabricante', 'like', $like)
-                        ->orWhere('codigo_excel', 'like', $like)
-                        ->orWhere('sku', 'like', $like);
-                });
-        });
+        return BuscadorProductos::aplicar($consulta, $termino);
     }
 
     /**

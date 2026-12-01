@@ -378,7 +378,8 @@ class CotizacionesTest extends TestCase
         $this->assertSame(4, $porCodigo['KY-LU2501-0002']['stock']);
 
         $this->getJson(route('cotizaciones.productos', ['q' => 'KY-LU2501-0002']))->assertJsonCount(1);
-        $this->getJson(route('cotizaciones.productos', ['q' => 'R']))->assertExactJson([]);
+        $this->getJson(route('cotizaciones.productos', ['q' => 'R']))->assertJsonCount(2); // desde una sola letra
+        $this->getJson(route('cotizaciones.productos', ['q' => '']))->assertExactJson([]);
     }
 
     public function test_la_busqueda_de_clientes(): void

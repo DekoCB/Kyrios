@@ -39,14 +39,17 @@ class ProductoController extends Controller
     /** Lista desplegable de los buscadores de productos: sin texto, los primeros por orden alfabético. */
     public function sugerencias(Request $request)
     {
-        $consulta = Producto::activos()->with('variantes:id,producto_id,codigo_fabricante,codigo_kyrios,nombre_fabrica,nombre_kyrios');
-        \App\Support\EtiquetaProducto::buscar($consulta, (string) $request->query('q', ''));
+        $q = (string) $request->query('q', '');
+        $consulta = Producto::activos()->with(['variantes:id,producto_id,codigo_fabricante,codigo_kyrios,nombre_fabrica,nombre_kyrios', 'marca:id,nombre', 'imagenes' => fn ($i) => $i->limit(1)]);
+        \App\Support\BuscadorProductos::aplicar($consulta, $q);
 
-        return response()->json($consulta->orderBy('nombre')->limit(60)->get()->map(fn ($p) => [
+        return response()->json(\App\Support\BuscadorProductos::ordenar($consulta, $q)->limit(60)->get()->map(fn ($p) => [
             'id' => $p->id,
             'codigo' => $p->codigo,
             'nombre' => \App\Support\EtiquetaProducto::nombre($p),
             'codigos' => \App\Support\EtiquetaProducto::codigos($p),
+            'marca' => $p->marca?->nombre,
+            'imagen' => $p->imagenes->first()?->url,
         ])->values());
     }
 

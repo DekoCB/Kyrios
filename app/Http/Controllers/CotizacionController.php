@@ -429,25 +429,22 @@ class CotizacionController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $almacenId = (int) $request->query('almacen_id');
-        if (mb_strlen($q) < 2) {
+        if ($q === '') {
             return response()->json([]);
         }
 
-        $variantes = ProductoVariante::activas()
-            ->whereHas('producto', fn ($p) => $p->where('estado', 'activo'))
-            ->where(function ($w) use ($q) {
-                $w->where('codigo_kyrios', 'like', "%{$q}%")->orWhere('codigo_fabricante', 'like', "%{$q}%")->orWhere('codigo_excel', 'like', "%{$q}%")
-                    ->orWhereHas('producto', fn ($p) => $p->where('nombre', 'like', "%{$q}%")->orWhere('nombre_fabrica', 'like', "%{$q}%")
-                        ->orWhere('nombre_kyrios', 'like', "%{$q}%")->orWhere('codigo', 'like', "%{$q}%"));
-            })
-            ->with(['producto:id,codigo,nombre,nombre_fabrica,nombre_kyrios,marca_id', 'producto.marca:id,nombre', 'imagenPrincipal'])
-            ->orderBy('producto_id')->limit(20)->get();
+        // Los productos más parecidos a lo escrito primero (desde una sola letra); luego sus variantes
+        $ids = \App\Support\BuscadorProductos::ordenar(
+            \App\Support\BuscadorProductos::aplicar(Producto::where('estado', 'activo'), $q), $q
+        )->limit(25)->pluck('id');
 
-        $sinVariantes = Producto::where('estado', 'activo')
+        $variantes = $ids->isEmpty() ? collect() : \App\Support\BuscadorProductos::aplicarAVariantes(ProductoVariante::activas()->whereIn('producto_id', $ids), $q)
+            ->with(['producto:id,codigo,nombre,nombre_fabrica,nombre_kyrios,marca_id', 'producto.marca:id,nombre', 'imagenPrincipal'])
+            ->orderByRaw('FIELD(producto_id, ' . $ids->implode(',') . ')')->orderBy('id')->limit(30)->get();
+
+        $sinVariantes = $ids->isEmpty() ? collect() : Producto::whereIn('id', $ids)
             ->whereDoesntHave('variantesActivas')
-            ->where(fn ($w) => $w->where('nombre', 'like', "%{$q}%")->orWhere('nombre_fabrica', 'like', "%{$q}%")
-                ->orWhere('nombre_kyrios', 'like', "%{$q}%")->orWhere('codigo', 'like', "%{$q}%"))
-            ->with('marca:id,nombre')->limit(10)->get();
+            ->with('marca:id,nombre')->orderByRaw('FIELD(id, ' . $ids->implode(',') . ')')->limit(10)->get();
 
         $precios = ProductoPrecio::where('tipo_precio', 'venta_regular')->where('activo', true)->whereNull('almacen_id')
             ->whereIn('producto_id', $variantes->pluck('producto_id')->merge($sinVariantes->pluck('id'))->unique())

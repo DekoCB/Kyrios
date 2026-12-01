@@ -176,22 +176,10 @@ class Producto extends Model
     /**
      * Scope para búsqueda por código o nombre
      */
+    /** Búsqueda de todo el sistema (varias palabras, códigos sin guiones, marca, modelo y categoría): ver BuscadorProductos. */
     public function scopeBuscar($query, $termino)
     {
-        return $query->where(function($q) use ($termino) {
-            $q->where('codigo', 'like', "%{$termino}%")
-                ->orWhere('nombre', 'like', "%{$termino}%")
-                ->orWhere('nombre_fabrica', 'like', "%{$termino}%")
-                ->orWhere('nombre_kyrios', 'like', "%{$termino}%")
-                ->orWhere('codigo_barras', 'like', "%{$termino}%")
-                ->orWhereHas('variantes', function ($v) use ($termino) {
-                    $v->where('codigo_kyrios', 'like', "%{$termino}%")
-                        ->orWhere('codigo_fabricante', 'like', "%{$termino}%")
-                        ->orWhere('codigo_excel', 'like', "%{$termino}%")
-                        ->orWhere('nombre_kyrios', 'like', "%{$termino}%")
-                        ->orWhere('nombre_fabrica', 'like', "%{$termino}%");
-                });
-        });
+        return \App\Support\BuscadorProductos::aplicar($query, (string) $termino);
     }
     protected $appends = ['imagen_url'];
 

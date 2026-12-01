@@ -351,9 +351,9 @@
             },
             buscarProducto(detalle) {
                 const t = (detalle.busqueda || '').trim().toLowerCase();
-                if (t.length < 2) { detalle.resultados = []; return; }
+                if (t.length < 1) { detalle.resultados = []; return; }
                 detalle.resultados = this.catalogoProductos
-                    .filter(p => (p.texto_busqueda || p.nombre.toLowerCase()).includes(t))
+                    .filter(p => t.split(/\s+/).every(w => (p.texto_busqueda || p.nombre.toLowerCase()).includes(w)))
                     .slice(0, 8);
             },
             seleccionarProducto(detalle, p) {
