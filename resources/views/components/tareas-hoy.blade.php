@@ -5,6 +5,9 @@
     $mias = $hoyTareas->where('asignado_a', $usuario->id)->sortBy(fn ($t) => [$t->estado === 'hecha' ? 1 : 0, \App\Models\Tarea::PRIORIDADES[$t->prioridad][2]])->values();
     $atrasadas = \App\Models\Tarea::where('asignado_a', $usuario->id)->where('estado', '!=', 'hecha')->whereDate('fecha', '<', today())->count();
     $esAdminTareas = $usuario->role?->nombre === \App\Models\Role::ADMINISTRACION;
+    // Lo que ya venció o entró en su aviso previo (las propias; todas si es administrador)
+    $porVencer = \App\Models\Tarea::with('asignado:id,name')->where('estado', '!=', 'hecha')->whereNotNull('vence_en')
+        ->when(!$esAdminTareas, fn ($q) => $q->where('asignado_a', $usuario->id))->orderBy('vence_en')->limit(60)->get()->filter(fn ($t) => $t->vence_estado !== null)->take(5);
     $porPersona = $esAdminTareas ? $hoyTareas->groupBy('asignado_a')->map(fn ($g) => ['nombre' => $g->first()->asignado?->name, 'total' => $g->count(), 'hechas' => $g->where('estado', 'hecha')->count()])->sortByDesc('total')->take(6) : collect();
 @endphp
 <section class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6" data-tareas-hoy>
@@ -15,6 +18,18 @@
 
     @if($atrasadas > 0)
         <a href="{{ route('tareas.index') }}" class="block mb-3 text-sm bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-3 py-2"><i class="fas fa-triangle-exclamation mr-1"></i>Tienes {{ $atrasadas }} tarea(s) pendiente(s) de días anteriores.</a>
+    @endif
+
+    @if($porVencer->isNotEmpty())
+        <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2" data-tareas-por-vencer>
+            <p class="text-xs font-semibold text-red-800 mb-1"><i class="far fa-bell mr-1"></i>Vencimientos</p>
+            <ul class="space-y-0.5">
+                @foreach($porVencer as $t)
+                    <li class="text-sm flex items-center gap-2"><span class="flex-1 truncate text-gray-800">{{ $t->titulo }}@if($esAdminTareas && $t->asignado) <span class="text-gray-400">· {{ $t->asignado->name }}</span>@endif</span>
+                        <span class="text-[11px] font-semibold {{ $t->vence_estado === 'vencida' ? 'text-red-700' : 'text-amber-700' }}">{{ $t->vence_estado === 'vencida' ? 'Venció ' : 'Vence ' }}{{ $t->vence_en->format('d/m H:i') }}</span></li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     <div class="grid md:grid-cols-2 gap-5">

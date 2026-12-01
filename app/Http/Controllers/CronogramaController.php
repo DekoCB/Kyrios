@@ -59,7 +59,7 @@ class CronogramaController extends Controller
     {
         $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('mes')) ? Carbon::createFromFormat('Y-m-d', $request->query('mes') . '-01') : today()->startOfMonth();
 
-        $consulta = $this->visibles()->with(['cliente', 'responsable', 'pedido', 'venta'])->whereBetween('fecha', [$mes->copy()->startOfMonth(), $mes->copy()->endOfMonth()]);
+        $consulta = $this->visibles()->with(['cliente', 'responsable', 'pedido', 'venta', 'tareas.asignado:id,name'])->whereBetween('fecha', [$mes->copy()->startOfMonth(), $mes->copy()->endOfMonth()]);
         if (in_array($request->tipo, array_keys(CronogramaEvento::TIPOS), true)) {
             $consulta->where('tipo', $request->tipo);
         }

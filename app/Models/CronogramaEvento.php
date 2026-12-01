@@ -39,6 +39,12 @@ class CronogramaEvento extends Model
         return $this->belongsTo(User::class, 'creado_por');
     }
 
+    /** Tareas del tablero vinculadas a esta actividad. */
+    public function tareas()
+    {
+        return $this->hasMany(Tarea::class, 'cronograma_evento_id');
+    }
+
     public function scopeProgramados($q)
     {
         return $q->where('estado', 'programado');

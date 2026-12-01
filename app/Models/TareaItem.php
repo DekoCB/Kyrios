@@ -9,7 +9,7 @@ class TareaItem extends Model
 {
     protected $table = 'tarea_items';
 
-    protected $fillable = ['tarea_id', 'texto', 'hecho', 'orden'];
+    protected $fillable = ['tarea_id', 'grupo_id', 'texto', 'hecho', 'orden'];
 
     protected $casts = ['hecho' => 'boolean'];
 

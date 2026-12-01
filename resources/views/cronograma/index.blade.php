@@ -157,6 +157,13 @@
                                         @if($ev->venta && $programa) · Venta <a href="{{ route('ventas.show', $ev->venta->id) }}" class="text-blue-600 hover:underline">{{ $ev->venta->codigo }}</a>@elseif($ev->venta) · Venta {{ $ev->venta->codigo }}@endif
                                     </p>
                                     @if($ev->notas)<p class="text-xs text-gray-600 mt-1">{{ $ev->notas }}</p>@endif
+                                    @if($ev->tareas->isNotEmpty())
+                                        <ul class="mt-1.5 space-y-0.5">
+                                            @foreach($ev->tareas as $tarea)
+                                                <li class="text-xs text-violet-700"><i class="fas {{ $tarea->estado === 'hecha' ? 'fa-circle-check' : 'fa-list-check' }} mr-1"></i><a href="{{ route('tareas.index', ['fecha' => $tarea->fecha->toDateString()]) }}" class="hover:underline {{ $tarea->estado === 'hecha' ? 'line-through text-gray-400' : '' }}">{{ $tarea->titulo }}</a> <span class="text-gray-400">· {{ $tarea->asignado?->name }}</span></li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
                                 </div>
                                 <div class="flex flex-col items-end gap-2">
                                     <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full {{ $estilos[$ev->estado] }}">{{ ucfirst($ev->estado) }}@if($atras) · atrasado @endif</span>

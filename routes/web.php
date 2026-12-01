@@ -625,11 +625,19 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [$c, 'index'])->name('index');
         Route::post('/', [$c, 'store'])->name('store');
         Route::post('/arrastrar', [$c, 'arrastrar'])->name('arrastrar');
+        Route::get('/pendientes', [$c, 'pendientes'])->name('pendientes');
+        Route::get('/clientes', [$c, 'clientes'])->name('clientes');
+        Route::post('/etiquetas', [$c, 'crearEtiqueta'])->name('etiquetas.store');
+        Route::patch('/etiquetas/{etiqueta}', [$c, 'actualizarEtiqueta'])->name('etiquetas.update');
+        Route::delete('/etiquetas/{etiqueta}', [$c, 'eliminarEtiqueta'])->name('etiquetas.destroy');
+        Route::patch('/grupos/{grupo}', [$c, 'actualizarGrupo'])->name('grupos.update');
+        Route::delete('/grupos/{grupo}', [$c, 'eliminarGrupo'])->name('grupos.destroy');
         Route::patch('/items/{item}', [$c, 'actualizarItem'])->name('items.update');
         Route::delete('/items/{item}', [$c, 'eliminarItem'])->name('items.destroy');
         Route::patch('/{tarea}', [$c, 'update'])->name('update');
         Route::delete('/{tarea}', [$c, 'destroy'])->name('destroy');
         Route::post('/{tarea}/items', [$c, 'agregarItem'])->name('items.store');
+        Route::post('/{tarea}/grupos', [$c, 'agregarGrupo'])->name('grupos.store');
     });
 
     // ========================================

@@ -9,6 +9,7 @@ export default {
         './resources/**/*.blade.php',
         './resources/**/*.js',
         './resources/**/*.vue',
+        './app/Models/TareaEtiqueta.php', // colores de las etiquetas de tareas
     ],
     theme: {
         extend: {
