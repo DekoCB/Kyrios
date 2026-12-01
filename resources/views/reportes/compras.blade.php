@@ -114,12 +114,12 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-orange-500">
                     <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Total Invertido</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">S/ {{ number_format($kpis['total_invertido'], 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Moneda::fmt($kpis['total_invertido'], 2) }}</p>
                     <p class="text-xs text-gray-400 mt-1">{{ $kpis['num_compras'] }} compras en el período</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-500">
                     <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Gastos Importación</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">S/ {{ number_format($kpis['gastos_importacion'], 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Moneda::fmt($kpis['gastos_importacion'], 2) }}</p>
                     <p class="text-xs text-gray-400 mt-1">{{ $kpis['num_importaciones'] }} importaciones</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-green-500">
@@ -129,7 +129,7 @@
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-purple-500">
                     <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Promedio por Compra</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">S/ {{ number_format($kpis['promedio_por_compra'], 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Moneda::fmt($kpis['promedio_por_compra'], 2) }}</p>
                     <p class="text-xs text-gray-400 mt-1">Incluyendo gastos</p>
                 </div>
             </div>
@@ -141,7 +141,7 @@
                 <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-5">
                     <h3 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
                         <i class="fas fa-chart-bar text-orange-500"></i>
-                        Inversión diaria (S/)
+                        Inversión diaria ({{ \App\Support\Moneda::simbolo() }})
                     </h3>
                     <div class="chart-container">
                         <canvas id="chartTendencia"></canvas>
@@ -160,7 +160,7 @@
                             <div>
                                 <div class="flex justify-between text-xs mb-1">
                                     <span class="font-medium text-gray-700 truncate max-w-[60%]">{{ $prov->razon_social }}</span>
-                                    <span class="text-gray-500">S/ {{ number_format($prov->total, 0) }}</span>
+                                    <span class="text-gray-500">{{ \App\Support\Moneda::fmt($prov->total, 0) }}</span>
                                 </div>
                                 <div class="w-full bg-gray-100 rounded-full h-1.5">
                                     <div class="bg-orange-500 h-1.5 rounded-full" style="width: {{ min($pct, 100) }}%"></div>
@@ -191,9 +191,9 @@
                                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Proveedor</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Factura</th>
                                 <th class="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Tipo</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Subtotal (S/)</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Gastos Imp. (S/)</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Total c/Gastos (S/)</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Subtotal ({{ \App\Support\Moneda::simbolo() }})</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Gastos Imp. ({{ \App\Support\Moneda::simbolo() }})</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Total c/Gastos ({{ \App\Support\Moneda::simbolo() }})</th>
                                 <th class="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Estado Pago</th>
                             </tr>
                         </thead>
@@ -222,12 +222,12 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-right text-gray-800">{{ number_format($compra->total_pen, 2) }}</td>
+                                    <td class="px-4 py-3 text-sm text-right text-gray-800">{{ number_format(\App\Support\Moneda::convertir($compra->total_pen), 2) }}</td>
                                     <td class="px-4 py-3 text-sm text-right {{ $compra->gastos_importacion_pen > 0 ? 'text-orange-600 font-medium' : 'text-gray-400' }}">
-                                        {{ $compra->gastos_importacion_pen > 0 ? number_format($compra->gastos_importacion_pen, 2) : '—' }}
+                                        {{ $compra->gastos_importacion_pen > 0 ? number_format(\App\Support\Moneda::convertir($compra->gastos_importacion_pen), 2) : '—' }}
                                     </td>
                                     <td class="px-4 py-3 text-sm text-right font-bold text-gray-900">
-                                        {{ number_format($compra->total_con_gastos, 2) }}
+                                        {{ number_format(\App\Support\Moneda::convertir($compra->total_con_gastos), 2) }}
                                     </td>
                                     <td class="px-4 py-3 text-center">
                                         @php
@@ -257,9 +257,9 @@
                             <tfoot class="bg-gray-50 border-t-2 border-gray-200">
                                 <tr class="font-bold">
                                     <td colspan="5" class="px-4 py-3 text-sm text-gray-700">TOTALES</td>
-                                    <td class="px-4 py-3 text-sm text-right text-gray-900">S/ {{ number_format($tablaCompras->sum('total_pen'), 2) }}</td>
-                                    <td class="px-4 py-3 text-sm text-right text-orange-600">S/ {{ number_format($tablaCompras->sum('gastos_importacion_pen'), 2) }}</td>
-                                    <td class="px-4 py-3 text-sm text-right text-gray-900">S/ {{ number_format($tablaCompras->sum('total_con_gastos'), 2) }}</td>
+                                    <td class="px-4 py-3 text-sm text-right text-gray-900">{{ \App\Support\Moneda::fmt($tablaCompras->sum('total_pen'), 2) }}</td>
+                                    <td class="px-4 py-3 text-sm text-right text-orange-600">{{ \App\Support\Moneda::fmt($tablaCompras->sum('gastos_importacion_pen'), 2) }}</td>
+                                    <td class="px-4 py-3 text-sm text-right text-gray-900">{{ \App\Support\Moneda::fmt($tablaCompras->sum('total_con_gastos'), 2) }}</td>
                                     <td></td>
                                 </tr>
                             </tfoot>
@@ -283,8 +283,8 @@
                     return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
                 }),
                 datasets: [{
-                    label: 'Total (S/)',
-                    data: tendencia.map(r => parseFloat(r.total || 0)),
+                    label: 'Total ({{ \App\Support\Moneda::simbolo() }})',
+                    data: tendencia.map(r => parseFloat(r.total || 0) * KYR_MONEDA.factor),
                     backgroundColor: 'rgba(234, 88, 12, 0.7)',
                     borderColor: 'rgb(234, 88, 12)',
                     borderWidth: 1,
@@ -295,7 +295,7 @@
                 responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    y: { beginAtZero: true, ticks: { callback: v => 'S/ ' + v.toLocaleString('es-PE') } }
+                    y: { beginAtZero: true, ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + v.toLocaleString('es-PE') } }
                 }
             }
         });

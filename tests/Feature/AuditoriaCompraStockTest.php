@@ -106,7 +106,8 @@ class AuditoriaCompraStockTest extends TestCase
         $this->assertNotNull($cuenta);
         $cuenta->update(['estado' => 'parcial', 'monto_pagado' => 100]);
 
-        $this->get(route('finanzas.dashboard'))->assertOk()->assertSee('Por pagar')->assertSee('18.00');
+        // Finanzas se ve en dólares por defecto; el saldo se guarda en soles
+        $this->withCookie('moneda_finanzas', 'PEN')->get(route('finanzas.dashboard'))->assertOk()->assertSee('Por pagar')->assertSee('18.00');
     }
 
     public function test_las_rutas_muertas_ya_no_existen(): void

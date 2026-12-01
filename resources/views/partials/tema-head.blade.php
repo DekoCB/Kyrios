@@ -20,3 +20,4 @@
 </script>
 
 @include('partials.corrector')
+@include('partials.selector-moneda')

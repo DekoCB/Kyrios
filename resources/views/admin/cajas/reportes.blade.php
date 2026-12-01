@@ -95,18 +95,18 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total ventas</p>
-                <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($kpis['total_ventas'], 2) }}</p>
+                <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($kpis['total_ventas'], 2) }}</p>
                 <p class="text-xs text-blue-500 mt-1">{{ $kpis['total_cajas'] }} cajas</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-green-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Promedio / día</p>
-                <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($kpis['promedio_por_dia'], 2) }}</p>
+                <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($kpis['promedio_por_dia'], 2) }}</p>
                 <p class="text-xs text-gray-400 mt-1">días con movimiento</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-purple-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Mejor día</p>
                 @if($kpis['mejor_dia'])
-                    <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($kpis['mejor_dia']->total, 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($kpis['mejor_dia']->total, 2) }}</p>
                     <p class="text-xs text-purple-500 mt-1">{{ \Carbon\Carbon::parse($kpis['mejor_dia']->fecha)->format('d/m/Y') }}</p>
                 @else
                     <p class="text-2xl font-bold text-gray-400 mt-1">—</p>
@@ -115,7 +115,7 @@
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 {{ $kpis['dif_total'] < 0 ? 'border-red-500' : 'border-gray-300' }}">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Diferencia neta</p>
                 <p class="text-2xl font-bold {{ $kpis['dif_total'] < 0 ? 'text-red-600' : 'text-gray-800' }} mt-1">
-                    S/ {{ number_format($kpis['dif_total'], 2) }}
+                    {{ \App\Support\Moneda::fmt($kpis['dif_total'], 2) }}
                 </p>
                 <p class="text-xs text-gray-400 mt-1">período seleccionado</p>
             </div>
@@ -140,7 +140,7 @@
                         @foreach($ventasPorSucursal as $row)
                             <div class="flex justify-between text-xs">
                                 <span class="text-gray-600 truncate">{{ $row->nombre }}</span>
-                                <span class="font-semibold text-gray-800 ml-2">S/ {{ number_format($row->total, 2) }}</span>
+                                <span class="font-semibold text-gray-800 ml-2">{{ \App\Support\Moneda::fmt($row->total, 2) }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -208,8 +208,8 @@ new Chart(document.getElementById('chartVentasSucursal'), {
     data: {
         labels: @json($ventasPorSucursal->pluck('nombre')),
         datasets: [{
-            label: 'Ventas (S/)',
-            data: @json($ventasPorSucursal->pluck('total')),
+            label: 'Ventas ({{ \App\Support\Moneda::simbolo() }})',
+            data: @json($ventasPorSucursal->pluck('total')->map(fn ($v) => \App\Support\Moneda::convertir($v))),
             backgroundColor: coloresPaleta.slice(0, {{ $ventasPorSucursal->count() }}),
             borderRadius: 6,
         }]
@@ -218,7 +218,7 @@ new Chart(document.getElementById('chartVentasSucursal'), {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-            y: { beginAtZero: true, ticks: { callback: v => 'S/ ' + v.toLocaleString('es-PE') } }
+            y: { beginAtZero: true, ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + v.toLocaleString('es-PE') } }
         }
     }
 });
@@ -230,8 +230,8 @@ new Chart(document.getElementById('chartTendencia'), {
     data: {
         labels: @json($tendenciaDiaria->pluck('fecha')),
         datasets: [{
-            label: 'Ventas (S/)',
-            data: @json($tendenciaDiaria->pluck('total')),
+            label: 'Ventas ({{ \App\Support\Moneda::simbolo() }})',
+            data: @json($tendenciaDiaria->pluck('total')->map(fn ($v) => \App\Support\Moneda::convertir($v))),
             borderColor: '#C9A500',
             backgroundColor: 'rgba(201,165,0,0.1)',
             fill: true,
@@ -243,7 +243,7 @@ new Chart(document.getElementById('chartTendencia'), {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-            y: { beginAtZero: true, ticks: { callback: v => 'S/ ' + v.toLocaleString('es-PE') } },
+            y: { beginAtZero: true, ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + v.toLocaleString('es-PE') } },
             x: { ticks: { maxTicksLimit: 10 } }
         }
     }
@@ -251,13 +251,13 @@ new Chart(document.getElementById('chartTendencia'), {
 @endif
 
 @if($diferenciasPorSucursal->isNotEmpty())
-const difData = @json($diferenciasPorSucursal->pluck('total'));
+const difData = @json($diferenciasPorSucursal->pluck('total')->map(fn ($v) => \App\Support\Moneda::convertir($v)));
 new Chart(document.getElementById('chartDiferencias'), {
     type: 'bar',
     data: {
         labels: @json($diferenciasPorSucursal->pluck('nombre')),
         datasets: [{
-            label: 'Diferencia (S/)',
+            label: 'Diferencia ({{ \App\Support\Moneda::simbolo() }})',
             data: difData,
             backgroundColor: difData.map(v => v < 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)'),
             borderColor: difData.map(v => v < 0 ? '#ef4444' : '#10b981'),
@@ -269,7 +269,7 @@ new Chart(document.getElementById('chartDiferencias'), {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-            y: { ticks: { callback: v => 'S/ ' + v.toLocaleString('es-PE') } }
+            y: { ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + v.toLocaleString('es-PE') } }
         }
     }
 });
@@ -285,7 +285,7 @@ new Chart(document.getElementById('chartDiferencias'), {
         $data = [];
         foreach ($sucursalLabels as $suc) {
             $row = $metodoPorSucursal->get($suc)?->firstWhere('metodo_pago', $met);
-            $data[] = $row ? (float)$row->total : 0;
+            $data[] = $row ? \App\Support\Moneda::convertir((float) $row->total) : 0;
         }
         $datasets[] = [
             'label' => ucfirst($met),
@@ -306,7 +306,7 @@ new Chart(document.getElementById('chartMetodos'), {
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
         scales: {
             x: { stacked: true },
-            y: { stacked: true, beginAtZero: true, ticks: { callback: v => 'S/ ' + v.toLocaleString('es-PE') } }
+            y: { stacked: true, beginAtZero: true, ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + v.toLocaleString('es-PE') } }
         }
     }
 });

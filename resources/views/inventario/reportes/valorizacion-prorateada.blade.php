@@ -90,13 +90,13 @@
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-500">
                     <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Valor al CPP</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-1">S/ {{ number_format($totales['valor_cpp'], 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Moneda::fmt($totales['valor_cpp'], 2) }}</p>
                     <p class="text-xs text-gray-400 mt-1">Costo promedio ponderado</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-orange-500">
                     <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Valor Prorateado</p>
                     <p class="text-2xl font-bold text-gray-900 mt-1">
-                        S/ {{ $totales['valor_prorateado'] > 0 ? number_format($totales['valor_prorateado'], 2) : '—' }}
+                        {{ $totales['valor_prorateado'] > 0 ? \App\Support\Moneda::fmt($totales['valor_prorateado'], 2) : '—' }}
                     </p>
                     <p class="text-xs text-gray-400 mt-1">Costo real de importación</p>
                 </div>
@@ -120,9 +120,9 @@
                     <div>
                         <p class="font-semibold text-gray-800 text-sm">
                             @if($diferencia > 0)
-                                El inventario está subvalorado en S/ {{ number_format($diferencia, 2) }} según el costo prorateado
+                                El inventario está subvalorado en {{ \App\Support\Moneda::fmt($diferencia, 2) }} según el costo prorateado
                             @else
-                                El inventario está sobrevalorado en S/ {{ number_format(abs($diferencia), 2) }} según el costo prorateado
+                                El inventario está sobrevalorado en {{ \App\Support\Moneda::fmt(abs($diferencia), 2) }} según el costo prorateado
                             @endif
                         </p>
                         <p class="text-xs text-gray-500 mt-0.5">
@@ -148,11 +148,11 @@
                                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Producto</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Categoría</th>
                                 <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Stock</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Costo CPP (S/)</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Costo Prorateado (S/)</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Diferencia (S/)</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Valor al CPP (S/)</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Valor Prorateado (S/)</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Costo CPP ({{ \App\Support\Moneda::simbolo() }})</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Costo Prorateado ({{ \App\Support\Moneda::simbolo() }})</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Diferencia ({{ \App\Support\Moneda::simbolo() }})</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Valor al CPP ({{ \App\Support\Moneda::simbolo() }})</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Valor Prorateado ({{ \App\Support\Moneda::simbolo() }})</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -168,26 +168,26 @@
                                     <td class="px-4 py-3 text-sm text-gray-600">{{ $prod['categoria'] }}</td>
                                     <td class="px-4 py-3 text-sm text-right font-semibold text-gray-800">{{ $prod['stock'] }}</td>
                                     <td class="px-4 py-3 text-sm text-right text-gray-700">
-                                        {{ $prod['costo_cpp'] > 0 ? number_format($prod['costo_cpp'], 2) : '—' }}
+                                        {{ $prod['costo_cpp'] > 0 ? number_format(\App\Support\Moneda::convertir($prod['costo_cpp']), 2) : '—' }}
                                     </td>
                                     <td class="px-4 py-3 text-sm text-right {{ $prod['tiene_prorrateo'] ? 'font-semibold text-orange-700' : 'text-gray-400 italic' }}">
-                                        {{ $prod['tiene_prorrateo'] ? number_format($prod['costo_prorateado'], 2) : 'Sin prorrateo' }}
+                                        {{ $prod['tiene_prorrateo'] ? number_format(\App\Support\Moneda::convertir($prod['costo_prorateado']), 2) : 'Sin prorrateo' }}
                                     </td>
                                     <td class="px-4 py-3 text-sm text-right">
                                         @if($prod['tiene_prorrateo'] && $prod['costo_cpp'] > 0)
                                             @php $dif = $prod['diferencia']; @endphp
                                             <span class="{{ $dif > 0.01 ? 'text-amber-600' : ($dif < -0.01 ? 'text-green-600' : 'text-gray-400') }} font-medium">
-                                                {{ $dif > 0 ? '+' : '' }}{{ number_format($dif, 2) }}
+                                                {{ $dif > 0 ? '+' : '' }}{{ number_format(\App\Support\Moneda::convertir($dif), 2) }}
                                             </span>
                                         @else
                                             <span class="text-gray-300">—</span>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-sm text-right text-gray-800">
-                                        S/ {{ number_format($prod['valor_al_cpp'], 2) }}
+                                        {{ \App\Support\Moneda::fmt($prod['valor_al_cpp'], 2) }}
                                     </td>
                                     <td class="px-4 py-3 text-sm text-right {{ $prod['valor_prorateado'] !== null ? 'font-semibold text-gray-900' : 'text-gray-300' }}">
-                                        {{ $prod['valor_prorateado'] !== null ? 'S/ ' . number_format($prod['valor_prorateado'], 2) : '—' }}
+                                        {{ $prod['valor_prorateado'] !== null ? \App\Support\Moneda::fmt($prod['valor_prorateado'], 2) : '—' }}
                                     </td>
                                 </tr>
                             @empty
@@ -205,9 +205,9 @@
                                     <td colspan="2" class="px-4 py-3 text-gray-700">TOTALES</td>
                                     <td class="px-4 py-3 text-right text-gray-900">{{ number_format($totales['unidades']) }}</td>
                                     <td colspan="3"></td>
-                                    <td class="px-4 py-3 text-right text-gray-900">S/ {{ number_format($totales['valor_cpp'], 2) }}</td>
+                                    <td class="px-4 py-3 text-right text-gray-900">{{ \App\Support\Moneda::fmt($totales['valor_cpp'], 2) }}</td>
                                     <td class="px-4 py-3 text-right text-gray-900">
-                                        {{ $totales['valor_prorateado'] > 0 ? 'S/ ' . number_format($totales['valor_prorateado'], 2) : '—' }}
+                                        {{ $totales['valor_prorateado'] > 0 ? \App\Support\Moneda::fmt($totales['valor_prorateado'], 2) : '—' }}
                                     </td>
                                 </tr>
                             </tfoot>

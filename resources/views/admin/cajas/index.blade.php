@@ -154,16 +154,16 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right text-gray-700">S/ {{ number_format($caja->monto_inicial, 2) }}</td>
-                                <td class="px-4 py-3 text-right text-gray-700">S/ {{ number_format($caja->total_ventas, 2) }}</td>
-                                <td class="px-4 py-3 text-right text-green-700 text-xs">S/ {{ number_format($caja->arqueo['ventas_efectivo'] ?? 0, 2) }}</td>
-                                <td class="px-4 py-3 text-right text-purple-700 text-xs">S/ {{ number_format($caja->arqueo['ventas_yape'] ?? 0, 2) }}</td>
-                                <td class="px-4 py-3 text-right text-blue-700 text-xs">S/ {{ number_format($caja->arqueo['ventas_plin'] ?? 0, 2) }}</td>
-                                <td class="px-4 py-3 text-right text-teal-700 text-xs">S/ {{ number_format($caja->arqueo['ventas_transferencia'] ?? 0, 2) }}</td>
+                                <td class="px-4 py-3 text-right text-gray-700">{{ \App\Support\Moneda::fmt($caja->monto_inicial, 2) }}</td>
+                                <td class="px-4 py-3 text-right text-gray-700">{{ \App\Support\Moneda::fmt($caja->total_ventas, 2) }}</td>
+                                <td class="px-4 py-3 text-right text-green-700 text-xs">{{ \App\Support\Moneda::fmt($caja->arqueo['ventas_efectivo'] ?? 0, 2) }}</td>
+                                <td class="px-4 py-3 text-right text-purple-700 text-xs">{{ \App\Support\Moneda::fmt($caja->arqueo['ventas_yape'] ?? 0, 2) }}</td>
+                                <td class="px-4 py-3 text-right text-blue-700 text-xs">{{ \App\Support\Moneda::fmt($caja->arqueo['ventas_plin'] ?? 0, 2) }}</td>
+                                <td class="px-4 py-3 text-right text-teal-700 text-xs">{{ \App\Support\Moneda::fmt($caja->arqueo['ventas_transferencia'] ?? 0, 2) }}</td>
                                 <td class="px-4 py-3 text-right">
                                     @if($caja->diferencia_cierre !== null)
                                         <span class="{{ $caja->diferencia_cierre < 0 ? 'text-red-600 font-semibold' : ($caja->diferencia_cierre > 0 ? 'text-green-600' : 'text-gray-400') }}">
-                                            S/ {{ number_format($caja->diferencia_cierre, 2) }}
+                                            {{ \App\Support\Moneda::fmt($caja->diferencia_cierre, 2) }}
                                         </span>
                                     @else
                                         <span class="text-gray-400">—</span>
@@ -201,25 +201,25 @@
                                 {{ $cajas->total() }} registros
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold text-gray-700">
-                                S/ {{ number_format($cajas->sum('monto_inicial'), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum('monto_inicial'), 2) }}
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold text-gray-700">
-                                S/ {{ number_format($cajas->sum('total_ventas'), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum('total_ventas'), 2) }}
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold text-green-700">
-                                S/ {{ number_format($cajas->sum(fn($c) => $c->arqueo['ventas_efectivo'] ?? 0), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum(fn($c) => $c->arqueo['ventas_efectivo'] ?? 0), 2) }}
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold text-purple-700">
-                                S/ {{ number_format($cajas->sum(fn($c) => $c->arqueo['ventas_yape'] ?? 0), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum(fn($c) => $c->arqueo['ventas_yape'] ?? 0), 2) }}
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold text-blue-700">
-                                S/ {{ number_format($cajas->sum(fn($c) => $c->arqueo['ventas_plin'] ?? 0), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum(fn($c) => $c->arqueo['ventas_plin'] ?? 0), 2) }}
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold text-teal-700">
-                                S/ {{ number_format($cajas->sum(fn($c) => $c->arqueo['ventas_transferencia'] ?? 0), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum(fn($c) => $c->arqueo['ventas_transferencia'] ?? 0), 2) }}
                             </td>
                             <td class="px-4 py-2 text-right text-xs font-semibold {{ $cajas->sum('diferencia_cierre') < 0 ? 'text-red-600' : 'text-gray-700' }}">
-                                S/ {{ number_format($cajas->sum('diferencia_cierre'), 2) }}
+                                {{ \App\Support\Moneda::fmt($cajas->sum('diferencia_cierre'), 2) }}
                             </td>
                             <td colspan="2"></td>
                         </tr>

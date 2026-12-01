@@ -177,15 +177,15 @@
                         <div class="grid grid-cols-3 gap-4">
                             <div class="text-center p-4 bg-gray-50 rounded-xl">
                                 <p class="text-xs text-gray-500 mb-1">Monto Total</p>
-                                <p class="text-xl font-bold text-gray-900">S/ {{ number_format($cuenta->monto_total, 2) }}</p>
+                                <p class="text-xl font-bold text-gray-900">{{ \App\Support\Moneda::fmt($cuenta->monto_total, 2) }}</p>
                             </div>
                             <div class="text-center p-4 bg-green-50 rounded-xl">
                                 <p class="text-xs text-gray-500 mb-1">Pagado</p>
-                                <p class="text-xl font-bold text-green-600">S/ {{ number_format($cuenta->monto_pagado, 2) }}</p>
+                                <p class="text-xl font-bold text-green-600">{{ \App\Support\Moneda::fmt($cuenta->monto_pagado, 2) }}</p>
                             </div>
                             <div class="text-center p-4 bg-red-50 rounded-xl">
                                 <p class="text-xs text-gray-500 mb-1">Saldo</p>
-                                <p class="text-xl font-bold text-red-600">S/ {{ number_format($cuenta->saldo_pendiente, 2) }}</p>
+                                <p class="text-xl font-bold text-red-600">{{ \App\Support\Moneda::fmt($cuenta->saldo_pendiente, 2) }}</p>
                             </div>
                         </div>
 
@@ -291,7 +291,7 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-right font-semibold text-gray-900">
-                                        S/ {{ number_format($cuota->monto, 2) }}
+                                        {{ \App\Support\Moneda::fmt($cuota->monto, 2) }}
                                     </td>
                                     <td class="px-4 py-3 text-center">
                                         @if($cuota->estado === 'pagado')
@@ -348,7 +348,7 @@
                                         Total cuotas:
                                     </td>
                                     <td class="px-4 py-2 text-right text-sm font-bold text-gray-900">
-                                        S/ {{ number_format($cuenta->cuotas->sum('monto'), 2) }}
+                                        {{ \App\Support\Moneda::fmt($cuenta->cuotas->sum('monto'), 2) }}
                                     </td>
                                     <td colspan="4"></td>
                                 </tr>
@@ -397,7 +397,7 @@
                                 <tr class="hover:bg-gray-50">
                                     <td class="px-4 py-3">{{ $pago->fecha_pago->format('d/m/Y') }}</td>
                                     <td class="px-4 py-3 text-right font-semibold text-green-600">
-                                        S/ {{ number_format($pago->monto, 2) }}
+                                        {{ \App\Support\Moneda::fmt($pago->monto, 2) }}
                                     </td>
                                     <td class="px-4 py-3">
                                         @if($pago->numero_cuota && $pago->total_cuotas)
@@ -445,7 +445,7 @@
                                 <tr>
                                     <td class="px-4 py-2 text-right text-xs font-semibold text-gray-600">Total pagado:</td>
                                     <td class="px-4 py-2 text-right font-bold text-green-600">
-                                        S/ {{ number_format($cuenta->pagos->where('estado','procesado')->sum('monto'), 2) }}
+                                        {{ \App\Support\Moneda::fmt($cuenta->pagos->where('estado','procesado')->sum('monto'), 2) }}
                                     </td>
                                     <td colspan="6"></td>
                                 </tr>

@@ -61,13 +61,13 @@
                     <td>{{ $c->fecha }}</td>
                     <td>{{ $c->fecha_apertura?->format('H:i') ?? '—' }}</td>
                     <td>{{ $c->fecha_cierre?->format('H:i') ?? '—' }}</td>
-                    <td class="num">{{ number_format($c->monto_inicial, 2) }}</td>
-                    <td class="num">{{ number_format($c->total_ventas, 2) }}</td>
-                    <td class="num">{{ number_format($c->total_ingresos, 2) }}</td>
-                    <td class="num">{{ number_format($c->total_egresos, 2) }}</td>
-                    <td class="num">{{ number_format($c->monto_final, 2) }}</td>
+                    <td class="num">{{ number_format(\App\Support\Moneda::convertir($c->monto_inicial), 2) }}</td>
+                    <td class="num">{{ number_format(\App\Support\Moneda::convertir($c->total_ventas), 2) }}</td>
+                    <td class="num">{{ number_format(\App\Support\Moneda::convertir($c->total_ingresos), 2) }}</td>
+                    <td class="num">{{ number_format(\App\Support\Moneda::convertir($c->total_egresos), 2) }}</td>
+                    <td class="num">{{ number_format(\App\Support\Moneda::convertir($c->monto_final), 2) }}</td>
                     <td class="num {{ ($c->diferencia_cierre ?? 0) < 0 ? 'neg' : (($c->diferencia_cierre ?? 0) > 0 ? 'pos' : '') }}">
-                        {{ $c->diferencia_cierre !== null ? number_format($c->diferencia_cierre, 2) : '—' }}
+                        {{ $c->diferencia_cierre !== null ? number_format(\App\Support\Moneda::convertir($c->diferencia_cierre), 2) : '—' }}
                     </td>
                     <td class="{{ $c->estado === 'abierta' ? 'badge-open' : 'badge-closed' }}">
                         {{ ucfirst($c->estado) }}
@@ -80,13 +80,13 @@
         <tfoot>
             <tr>
                 <td colspan="6">Total ({{ $cajas->count() }} registros)</td>
-                <td class="num">{{ number_format($cajas->sum('monto_inicial'), 2) }}</td>
-                <td class="num">{{ number_format($cajas->sum('total_ventas'), 2) }}</td>
-                <td class="num">{{ number_format($cajas->sum('total_ingresos'), 2) }}</td>
-                <td class="num">{{ number_format($cajas->sum('total_egresos'), 2) }}</td>
-                <td class="num">{{ number_format($cajas->sum('monto_final'), 2) }}</td>
+                <td class="num">{{ number_format(\App\Support\Moneda::convertir($cajas->sum('monto_inicial')), 2) }}</td>
+                <td class="num">{{ number_format(\App\Support\Moneda::convertir($cajas->sum('total_ventas')), 2) }}</td>
+                <td class="num">{{ number_format(\App\Support\Moneda::convertir($cajas->sum('total_ingresos')), 2) }}</td>
+                <td class="num">{{ number_format(\App\Support\Moneda::convertir($cajas->sum('total_egresos')), 2) }}</td>
+                <td class="num">{{ number_format(\App\Support\Moneda::convertir($cajas->sum('monto_final')), 2) }}</td>
                 <td class="num {{ $cajas->sum('diferencia_cierre') < 0 ? 'neg' : '' }}">
-                    {{ number_format($cajas->sum('diferencia_cierre'), 2) }}
+                    {{ number_format(\App\Support\Moneda::convertir($cajas->sum('diferencia_cierre')), 2) }}
                 </td>
                 <td></td>
             </tr>

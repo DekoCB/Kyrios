@@ -99,23 +99,23 @@
             <div class="bg-white rounded-xl shadow-sm p-5">
                 <h2 class="text-sm font-semibold text-gray-700 mb-4">Arqueo de Caja</h2>
                 <dl class="space-y-2 text-sm">
-                    <div class="flex justify-between"><dt class="text-gray-500">Monto inicial</dt><dd class="font-medium">S/ {{ number_format($arqueo['monto_inicial'], 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Ventas efectivo</dt><dd class="font-medium text-green-600">+ S/ {{ number_format($arqueo['ventas_efectivo'], 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Ventas Yape</dt><dd class="font-medium text-purple-600">+ S/ {{ number_format($arqueo['ventas_yape'], 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Ventas Plin</dt><dd class="font-medium text-teal-600">+ S/ {{ number_format($arqueo['ventas_plin'], 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Transferencias</dt><dd class="font-medium text-blue-600">+ S/ {{ number_format($arqueo['ventas_transferencia'], 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Ingresos manuales</dt><dd class="font-medium text-green-600">+ S/ {{ number_format($arqueo['ingresos_manual'], 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-gray-500">Egresos</dt><dd class="font-medium text-red-500">- S/ {{ number_format($arqueo['total_egresos'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Monto inicial</dt><dd class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['monto_inicial'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Ventas efectivo</dt><dd class="font-medium text-green-600">+ {{ \App\Support\Moneda::fmt($arqueo['ventas_efectivo'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Ventas Yape</dt><dd class="font-medium text-purple-600">+ {{ \App\Support\Moneda::fmt($arqueo['ventas_yape'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Ventas Plin</dt><dd class="font-medium text-teal-600">+ {{ \App\Support\Moneda::fmt($arqueo['ventas_plin'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Transferencias</dt><dd class="font-medium text-blue-600">+ {{ \App\Support\Moneda::fmt($arqueo['ventas_transferencia'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Ingresos manuales</dt><dd class="font-medium text-green-600">+ {{ \App\Support\Moneda::fmt($arqueo['ingresos_manual'], 2) }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-gray-500">Egresos</dt><dd class="font-medium text-red-500">- {{ \App\Support\Moneda::fmt($arqueo['total_egresos'], 2) }}</dd></div>
                     <div class="flex justify-between pt-2 border-t font-semibold">
                         <dt class="text-gray-700">Saldo esperado (ef.)</dt>
-                        <dd>S/ {{ number_format($arqueo['saldo_esperado'], 2) }}</dd>
+                        <dd>{{ \App\Support\Moneda::fmt($arqueo['saldo_esperado'], 2) }}</dd>
                     </div>
                     @if($caja->monto_real_cierre !== null)
-                        <div class="flex justify-between"><dt class="text-gray-500">Real al cierre</dt><dd class="font-medium">S/ {{ number_format($caja->monto_real_cierre, 2) }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-gray-500">Real al cierre</dt><dd class="font-medium">{{ \App\Support\Moneda::fmt($caja->monto_real_cierre, 2) }}</dd></div>
                         <div class="flex justify-between pt-2 border-t font-bold text-base">
                             <dt class="{{ ($caja->diferencia_cierre ?? 0) < 0 ? 'text-red-600' : 'text-gray-800' }}">Diferencia</dt>
                             <dd class="{{ ($caja->diferencia_cierre ?? 0) < 0 ? 'text-red-600' : (($caja->diferencia_cierre ?? 0) > 0 ? 'text-green-600' : 'text-gray-600') }}">
-                                S/ {{ number_format($caja->diferencia_cierre ?? 0, 2) }}
+                                {{ \App\Support\Moneda::fmt($caja->diferencia_cierre ?? 0, 2) }}
                             </dd>
                         </div>
                     @endif
@@ -148,9 +148,9 @@
                                 {{ \Carbon\Carbon::parse($fecha)->translatedFormat('l d \d\e F Y') }}
                             </span>
                             <div class="flex gap-3 text-xs">
-                                <span class="text-green-700 font-semibold">+S/ {{ number_format($ingresosDia, 2) }}</span>
+                                <span class="text-green-700 font-semibold">+{{ \App\Support\Moneda::fmt($ingresosDia, 2) }}</span>
                                 @if($egresosDia > 0)
-                                    <span class="text-red-600 font-semibold">-S/ {{ number_format($egresosDia, 2) }}</span>
+                                    <span class="text-red-600 font-semibold">-{{ \App\Support\Moneda::fmt($egresosDia, 2) }}</span>
                                 @endif
                                 <span class="text-gray-500">{{ $movsDia->count() }} mov.</span>
                             </div>
@@ -184,7 +184,7 @@
                                 </div>
                                 <div class="text-right shrink-0">
                                     <span class="text-sm font-semibold {{ $mov->tipo === 'ingreso' ? 'text-green-600' : 'text-red-600' }}">
-                                        {{ $mov->tipo === 'ingreso' ? '+' : '-' }} S/ {{ number_format($mov->monto, 2) }}
+                                        {{ $mov->tipo === 'ingreso' ? '+' : '-' }} {{ \App\Support\Moneda::fmt($mov->monto, 2) }}
                                     </span>
                                 </div>
                             </div>

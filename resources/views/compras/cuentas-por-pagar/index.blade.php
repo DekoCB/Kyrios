@@ -50,7 +50,7 @@
                     <div>
                         <p class="text-xs text-gray-500 uppercase font-medium tracking-wide">Pendiente</p>
                         <p class="text-2xl font-bold text-gray-900 mt-1">
-                            S/ {{ number_format($stats['total_pendiente'] ?? 0, 2) }}
+                            {{ \App\Support\Moneda::fmt($stats['total_pendiente'] ?? 0, 2) }}
                         </p>
                     </div>
                     <div class="bg-blue-100 p-2.5 rounded-xl">
@@ -64,7 +64,7 @@
                     <div>
                         <p class="text-xs text-gray-500 uppercase font-medium tracking-wide">Vencido</p>
                         <p class="text-2xl font-bold text-red-600 mt-1">
-                            S/ {{ number_format($stats['total_vencido'] ?? 0, 2) }}
+                            {{ \App\Support\Moneda::fmt($stats['total_vencido'] ?? 0, 2) }}
                         </p>
                     </div>
                     <div class="bg-red-100 p-2.5 rounded-xl">
@@ -78,7 +78,7 @@
                     <div>
                         <p class="text-xs text-gray-500 uppercase font-medium tracking-wide">Próximos 7 días</p>
                         <p class="text-2xl font-bold text-yellow-600 mt-1">
-                            S/ {{ number_format($stats['proximos_7_dias'] ?? 0, 2) }}
+                            {{ \App\Support\Moneda::fmt($stats['proximos_7_dias'] ?? 0, 2) }}
                         </p>
                     </div>
                     <div class="bg-yellow-100 p-2.5 rounded-xl">
@@ -92,7 +92,7 @@
                     <div>
                         <p class="text-xs text-gray-500 uppercase font-medium tracking-wide">Total Pagado</p>
                         <p class="text-2xl font-bold text-green-600 mt-1">
-                            S/ {{ number_format($stats['total_pagado'] ?? 0, 2) }}
+                            {{ \App\Support\Moneda::fmt($stats['total_pagado'] ?? 0, 2) }}
                         </p>
                     </div>
                     <div class="bg-green-100 p-2.5 rounded-xl">
@@ -234,7 +234,7 @@
 
                             {{-- Total --}}
                             <td class="px-5 py-3.5 text-right font-semibold text-gray-900">
-                                S/ {{ number_format($cuenta->monto_total, 2) }}
+                                {{ \App\Support\Moneda::fmt($cuenta->monto_total, 2) }}
                             </td>
 
                             {{-- Barra de progreso --}}
@@ -250,7 +250,7 @@
 
                             {{-- Saldo --}}
                             <td class="px-5 py-3.5 text-right font-bold {{ $cuenta->saldo_pendiente > 0 ? 'text-red-600' : 'text-green-600' }}">
-                                S/ {{ number_format($cuenta->saldo_pendiente, 2) }}
+                                {{ \App\Support\Moneda::fmt($cuenta->saldo_pendiente, 2) }}
                             </td>
 
                             {{-- Badge estado --}}

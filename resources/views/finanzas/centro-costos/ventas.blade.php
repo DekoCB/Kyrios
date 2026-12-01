@@ -1,11 +1,11 @@
 @extends('layouts.modulo')
 @section('titulo', 'Centro de costos · Ventas y utilidad')
-@section('subtitulo', 'Ingresos, costo de lo vendido y utilidad, en soles y sin IGV')
+@section('subtitulo', 'Ingresos, costo de lo vendido y utilidad, en ' . (\App\Support\Moneda::mostrada() === 'USD' ? 'dólares' : 'soles') . ' y sin IGV')
 
 @section('contenido')
     @include('finanzas.centro-costos._nav', ['activo' => 'ventas'])
     @php
-        $s = fn ($n) => ($n < 0 ? '-' : '') . 'S/ ' . number_format(abs((float) $n), 2);
+        $s = fn ($n) => ($n < 0 ? '-' : '') . \App\Support\Moneda::fmt(abs((float) $n), 2);
         $t = $d['totales'];
         $c = $d['contable'];
         $pct = fn ($n) => $n === null ? '—' : number_format($n, 1) . ' %';

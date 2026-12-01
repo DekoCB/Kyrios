@@ -58,11 +58,11 @@
                     </div>
                     <div>
                         <p class="text-xs text-gray-400">Monto inicial</p>
-                        <p class="font-semibold text-gray-800">S/ {{ number_format($cajaAtrasada->monto_inicial, 2) }}</p>
+                        <p class="font-semibold text-gray-800">{{ \App\Support\Moneda::fmt($cajaAtrasada->monto_inicial, 2) }}</p>
                     </div>
                     <div>
                         <p class="text-xs text-gray-400">Saldo actual</p>
-                        <p class="font-semibold text-gray-800">S/ {{ number_format($cajaAtrasada->monto_final, 2) }}</p>
+                        <p class="font-semibold text-gray-800">{{ \App\Support\Moneda::fmt($cajaAtrasada->monto_final, 2) }}</p>
                     </div>
                 </div>
             </div>

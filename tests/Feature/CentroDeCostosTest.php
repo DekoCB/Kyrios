@@ -324,7 +324,7 @@ class CentroDeCostosTest extends TestCase
         $this->venta(200, 2, '2026-11-10');
         $this->venta(60, 1, '2026-11-11');
 
-        $this->get(route('centro-costos.ventas', ['desde' => '2026-11-01', 'hasta' => '2026-11-30']))->assertOk()->assertSee('Utilidad bruta')->assertSee('Resumen contable del período')
+        $this->withCookie('moneda_finanzas', 'PEN')->get(route('centro-costos.ventas', ['desde' => '2026-11-01', 'hasta' => '2026-11-30']))->assertOk()->assertSee('Utilidad bruta')->assertSee('Resumen contable del período')
             ->assertSee('Líneas vendidas por debajo de su costo')->assertSee('Por categoría')->assertSee('Por vendedor')->assertSee('Ring')->assertSee('S/ 460.00', false);
         $csv = $this->get(route('centro-costos.ventas.exportar', ['desde' => '2026-11-01', 'hasta' => '2026-11-30']))->assertOk()->streamedContent();
         $this->assertStringContainsString('POR PRODUCTO', $csv);

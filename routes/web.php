@@ -536,6 +536,9 @@ Route::middleware('auth')->group(function () {
         });
     });
 
+    // Moneda (dólares o soles) en que cada persona ve los montos de Finanzas
+    Route::post('/moneda-finanzas', \App\Http\Controllers\MonedaFinanzasController::class)->name('moneda-finanzas');
+
     // Dashboard financiero
     Route::get('/finanzas', [App\Http\Controllers\CuentaPorPagarController::class, 'dashboard'])->middleware('role:Administración,Contador,Logística')->name('finanzas.dashboard');
 

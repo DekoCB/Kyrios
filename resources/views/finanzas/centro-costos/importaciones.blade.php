@@ -1,11 +1,11 @@
 @extends('layouts.modulo')
 @section('titulo', 'Centro de costos · Importaciones')
-@section('subtitulo', 'Cuánto cuesta realmente traer cada producto desde su sitio de origen, en soles')
+@section('subtitulo', 'Cuánto cuesta realmente traer cada producto desde su sitio de origen, en ' . (\App\Support\Moneda::mostrada() === 'USD' ? 'dólares' : 'soles'))
 
 @section('contenido')
     @include('finanzas.centro-costos._nav', ['activo' => 'importaciones'])
     @php
-        $s = fn ($n) => 'S/ ' . number_format((float) $n, 2);
+        $s = fn ($n) => \App\Support\Moneda::fmt((float) $n, 2);
         $t = $d['totales'];
         $nombres = ['mercaderia' => ['Mercadería (precio de fábrica)', 'bg-blue-600'], 'flete' => ['Flete', 'bg-sky-500'], 'seguro' => ['Seguro', 'bg-cyan-500'], 'impuestos' => ['Impuestos y aduana', 'bg-amber-500'],
             'transporte' => ['Transporte local', 'bg-emerald-500'], 'percepcion' => ['Percepción', 'bg-purple-500'], 'otros' => ['Otros gastos', 'bg-gray-400']];

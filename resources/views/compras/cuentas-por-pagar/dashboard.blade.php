@@ -24,7 +24,7 @@
             ] as [$titulo, $valor, $icono, $borde])
                 <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 {{ $borde }}">
                     <p class="text-xs text-gray-500 uppercase tracking-wide"><i class="fas {{ $icono }} mr-1"></i>{{ $titulo }}</p>
-                    <p class="text-2xl font-bold text-gray-900">S/ {{ number_format($valor, 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ \App\Support\Moneda::fmt($valor, 2) }}</p>
                 </div>
             @endforeach
         </div>
@@ -48,7 +48,7 @@
                                 <td class="px-4 py-2">{{ $c->proveedor?->razon_social ?? '—' }}</td>
                                 <td class="px-4 py-2"><a href="{{ route('cuentas-por-pagar.show', $c) }}" class="font-mono text-blue-700 hover:underline">{{ $c->numero_factura }}</a></td>
                                 <td class="px-4 py-2 text-gray-500">{{ \Illuminate\Support\Carbon::parse($c->fecha_vencimiento)->format('d/m/Y') }}</td>
-                                <td class="px-4 py-2 text-right font-semibold">S/ {{ number_format($c->saldo_pendiente, 2) }}</td>
+                                <td class="px-4 py-2 text-right font-semibold">{{ \App\Support\Moneda::fmt($c->saldo_pendiente, 2) }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No hay cuentas por vencer esta semana</td></tr>

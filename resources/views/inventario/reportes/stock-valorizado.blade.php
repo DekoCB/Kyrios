@@ -93,12 +93,12 @@
             </div>
             <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-orange-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Valor de Mercancía (Costo)</p>
-                <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($totales['valor_compra'], 2) }}</p>
+                <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($totales['valor_compra'], 2) }}</p>
                 <p class="text-xs text-orange-500 mt-1">Capital invertido (stock × costo promedio)</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-green-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Valor a Precio de Venta</p>
-                <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($totales['valor_venta'], 2) }}</p>
+                <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($totales['valor_venta'], 2) }}</p>
                 <p class="text-xs text-green-500 mt-1">Valorización al precio de lista</p>
             </div>
         </div>
@@ -165,7 +165,7 @@
                                         <td class="px-4 py-3 text-gray-500">{{ $p['marca'] }}</td>
                                         <td class="px-4 py-3 text-right font-bold text-gray-800">{{ number_format($p['stock']) }}</td>
                                         <td class="px-4 py-3"></td>
-                                        <td class="px-4 py-3 text-right font-semibold text-orange-700">S/ {{ number_format($p['valor_compra'], 2) }}</td>
+                                        <td class="px-4 py-3 text-right font-semibold text-orange-700">{{ \App\Support\Moneda::fmt($p['valor_compra'], 2) }}</td>
                                     </tr>
 
                                     {{-- Sub-filas de variantes --}}
@@ -194,9 +194,9 @@
                                             <td colspan="2" class="px-4 py-2.5"></td>
                                             <td class="px-4 py-2.5 text-right font-bold text-indigo-700">{{ number_format($v['stock']) }}</td>
                                             <td class="px-4 py-2.5 text-right">
-                                                <span class="font-mono font-semibold text-indigo-700 text-xs">S/ {{ number_format($v['costo_cpp'], 2) }}</span>
+                                                <span class="font-mono font-semibold text-indigo-700 text-xs">{{ \App\Support\Moneda::fmt($v['costo_cpp'], 2) }}</span>
                                             </td>
-                                            <td class="px-4 py-2.5 text-right font-semibold text-orange-600 text-xs">S/ {{ number_format($v['valor_compra'], 2) }}</td>
+                                            <td class="px-4 py-2.5 text-right font-semibold text-orange-600 text-xs">{{ \App\Support\Moneda::fmt($v['valor_compra'], 2) }}</td>
                                         </tr>
                                     @endforeach
 
@@ -213,9 +213,9 @@
                                         <td class="px-4 py-3 text-gray-500">{{ $p['marca'] }}</td>
                                         <td class="px-4 py-3 text-right font-bold text-gray-800">{{ number_format($p['stock']) }}</td>
                                         <td class="px-4 py-3 text-right text-gray-600 font-mono text-xs">
-                                            {{ $p['precio_compra'] > 0 ? 'S/ '.number_format($p['precio_compra'], 2) : '—' }}
+                                            {{ $p['precio_compra'] > 0 ? \App\Support\Moneda::fmt($p['precio_compra'], 2) : '—' }}
                                         </td>
-                                        <td class="px-4 py-3 text-right font-semibold text-orange-700">S/ {{ number_format($p['valor_compra'], 2) }}</td>
+                                        <td class="px-4 py-3 text-right font-semibold text-orange-700">{{ \App\Support\Moneda::fmt($p['valor_compra'], 2) }}</td>
                                     </tr>
                                 </tbody>
                             @endif
@@ -227,7 +227,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-right font-bold text-gray-800">{{ number_format($totales['unidades']) }}</td>
                                 <td class="px-4 py-3"></td>
-                                <td class="px-4 py-3 text-right font-bold text-orange-700">S/ {{ number_format($totales['valor_compra'], 2) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-orange-700">{{ \App\Support\Moneda::fmt($totales['valor_compra'], 2) }}</td>
                             </tr>
                         </tfoot>
                     </table>

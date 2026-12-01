@@ -40,7 +40,7 @@
                         <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full {{ $c->esta_activa ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">{{ $c->esta_activa ? 'Activa' : 'Cerrada' }}</span>
                     </div>
                     <p class="text-xs text-gray-500 mt-4 uppercase tracking-wide">Saldo disponible</p>
-                    <p class="text-2xl font-bold {{ $saldo < 0 ? 'text-red-600' : 'text-gray-900' }}">S/ {{ number_format($saldo, 2) }}</p>
+                    <p class="text-2xl font-bold {{ $saldo < 0 ? 'text-red-600' : 'text-gray-900' }}">{{ \App\Support\Moneda::fmt($saldo, 2) }}</p>
                     @if($c->por_revisar > 0)
                         <p class="text-xs text-amber-700 mt-2"><i class="fas fa-hourglass-half mr-1"></i>{{ $c->por_revisar }} gasto(s) por revisar</p>
                     @endif

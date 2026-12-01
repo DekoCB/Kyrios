@@ -49,15 +49,15 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-emerald-500">
                 <p class="text-xs text-gray-500 uppercase tracking-wide">Saldo disponible</p>
-                <p class="text-2xl font-bold {{ $resumen['saldo'] < 0 ? 'text-red-600' : 'text-gray-900' }}">S/ {{ number_format($resumen['saldo'], 2) }}</p>
+                <p class="text-2xl font-bold {{ $resumen['saldo'] < 0 ? 'text-red-600' : 'text-gray-900' }}">{{ \App\Support\Moneda::fmt($resumen['saldo'], 2) }}</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500">
                 <p class="text-xs text-gray-500 uppercase tracking-wide">Dinero entregado</p>
-                <p class="text-2xl font-bold text-gray-900">S/ {{ number_format($resumen['ingresos'], 2) }}</p>
+                <p class="text-2xl font-bold text-gray-900">{{ \App\Support\Moneda::fmt($resumen['ingresos'], 2) }}</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-rose-400">
                 <p class="text-xs text-gray-500 uppercase tracking-wide">Gastado</p>
-                <p class="text-2xl font-bold text-gray-900">S/ {{ number_format($resumen['gastos'], 2) }}</p>
+                <p class="text-2xl font-bold text-gray-900">{{ \App\Support\Moneda::fmt($resumen['gastos'], 2) }}</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-amber-400">
                 <p class="text-xs text-gray-500 uppercase tracking-wide">Por revisar</p>
@@ -142,7 +142,7 @@
                                 @else — @endif
                             </td>
                             <td class="px-4 py-3 text-right font-semibold whitespace-nowrap {{ $m->tipo === 'ingreso' ? 'text-emerald-700' : 'text-gray-900' }} {{ $m->estado === 'rechazado' ? 'line-through opacity-60' : '' }}">
-                                {{ $m->tipo === 'ingreso' ? '+' : '−' }} S/ {{ number_format($m->monto, 2) }}
+                                {{ $m->tipo === 'ingreso' ? '+' : '−' }} {{ \App\Support\Moneda::fmt($m->monto, 2) }}
                             </td>
                             <td class="px-4 py-3">
                                 @if($m->tipo === 'gasto')

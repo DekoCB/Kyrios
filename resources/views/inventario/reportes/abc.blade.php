@@ -93,7 +93,7 @@
                     <p class="text-2xl font-bold text-gray-800">{{ $resumen['A']['count'] }} productos</p>
                     <p class="text-sm text-gray-500 mt-1">{{ $resumen['A']['pct_productos'] }}% del catálogo</p>
                     <div class="mt-3 pt-3 border-t border-gray-100">
-                        <p class="text-lg font-bold text-red-600">S/ {{ number_format($resumen['A']['valor'], 2) }}</p>
+                        <p class="text-lg font-bold text-red-600">{{ \App\Support\Moneda::fmt($resumen['A']['valor'], 2) }}</p>
                         <p class="text-xs text-gray-400">{{ $resumen['A']['pct_valor'] }}% del valor total</p>
                     </div>
                     <p class="text-xs text-gray-400 mt-2 italic">Control estricto — revisión continua</p>
@@ -110,7 +110,7 @@
                     <p class="text-2xl font-bold text-gray-800">{{ $resumen['B']['count'] }} productos</p>
                     <p class="text-sm text-gray-500 mt-1">{{ $resumen['B']['pct_productos'] }}% del catálogo</p>
                     <div class="mt-3 pt-3 border-t border-gray-100">
-                        <p class="text-lg font-bold text-amber-600">S/ {{ number_format($resumen['B']['valor'], 2) }}</p>
+                        <p class="text-lg font-bold text-amber-600">{{ \App\Support\Moneda::fmt($resumen['B']['valor'], 2) }}</p>
                         <p class="text-xs text-gray-400">{{ $resumen['B']['pct_valor'] }}% del valor total</p>
                     </div>
                     <p class="text-xs text-gray-400 mt-2 italic">Control moderado — revisión mensual</p>
@@ -127,7 +127,7 @@
                     <p class="text-2xl font-bold text-gray-800">{{ $resumen['C']['count'] }} productos</p>
                     <p class="text-sm text-gray-500 mt-1">{{ $resumen['C']['pct_productos'] }}% del catálogo</p>
                     <div class="mt-3 pt-3 border-t border-gray-100">
-                        <p class="text-lg font-bold text-blue-500">S/ {{ number_format($resumen['C']['valor'], 2) }}</p>
+                        <p class="text-lg font-bold text-blue-500">{{ \App\Support\Moneda::fmt($resumen['C']['valor'], 2) }}</p>
                         <p class="text-xs text-gray-400">{{ $resumen['C']['pct_valor'] }}% del valor total</p>
                     </div>
                     <p class="text-xs text-gray-400 mt-2 italic">Control simplificado — pedidos esporádicos</p>
@@ -195,9 +195,9 @@
                                     <td class="px-4 py-3 text-gray-500 text-xs">{{ $p['marca'] }}</td>
                                     <td class="px-4 py-3 text-right font-bold text-gray-700">{{ number_format($p['stock']) }}</td>
                                     <td class="px-4 py-3 text-right text-gray-600 font-mono text-xs">
-                                        {{ $p['precio_compra'] > 0 ? 'S/ '.number_format($p['precio_compra'], 2) : '—' }}
+                                        {{ $p['precio_compra'] > 0 ? \App\Support\Moneda::fmt($p['precio_compra'], 2) : '—' }}
                                     </td>
-                                    <td class="px-4 py-3 text-right font-semibold text-gray-800">S/ {{ number_format($p['valor_inventario'], 2) }}</td>
+                                    <td class="px-4 py-3 text-right font-semibold text-gray-800">{{ \App\Support\Moneda::fmt($p['valor_inventario'], 2) }}</td>
                                     <td class="px-4 py-3 text-right text-gray-600">{{ $p['pct_valor'] }}%</td>
                                     <td class="px-4 py-3 text-right">
                                         {{-- Progress bar for cumulative % --}}
@@ -223,7 +223,7 @@
                                 <td colspan="6" class="px-4 py-3 text-sm font-bold text-gray-700">
                                     TOTAL — {{ $productos->count() }} productos
                                 </td>
-                                <td class="px-4 py-3 text-right font-bold text-gray-800">S/ {{ number_format($totalValor, 2) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-gray-800">{{ \App\Support\Moneda::fmt($totalValor, 2) }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-gray-700">100%</td>
                                 <td colspan="3"></td>
                             </tr>

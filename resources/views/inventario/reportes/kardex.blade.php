@@ -115,13 +115,13 @@
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider">Costo Unit.</p>
                         <p class="text-lg font-bold text-orange-600">
-                            {{ $resumenKardex['costo_unit'] > 0 ? 'S/ '.number_format($resumenKardex['costo_unit'], 2) : '—' }}
+                            {{ $resumenKardex['costo_unit'] > 0 ? \App\Support\Moneda::fmt($resumenKardex['costo_unit'], 2) : '—' }}
                         </p>
                     </div>
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider">P. Venta</p>
                         <p class="text-lg font-bold text-green-600">
-                            {{ $resumenKardex['precio_venta'] > 0 ? 'S/ '.number_format($resumenKardex['precio_venta'], 2) : '—' }}
+                            {{ $resumenKardex['precio_venta'] > 0 ? \App\Support\Moneda::fmt($resumenKardex['precio_venta'], 2) : '—' }}
                         </p>
                     </div>
                     <div>
@@ -136,12 +136,12 @@
                 <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-green-500">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Ingresos</p>
                     <p class="text-2xl font-bold text-gray-800 mt-1">{{ number_format($resumenKardex['total_ingresos_qty']) }}</p>
-                    <p class="text-xs text-green-600 mt-1">S/ {{ number_format($resumenKardex['total_ingresos_val'], 2) }}</p>
+                    <p class="text-xs text-green-600 mt-1">{{ \App\Support\Moneda::fmt($resumenKardex['total_ingresos_val'], 2) }}</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-red-500">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Salidas</p>
                     <p class="text-2xl font-bold text-gray-800 mt-1">{{ number_format($resumenKardex['total_salidas_qty']) }}</p>
-                    <p class="text-xs text-red-600 mt-1">S/ {{ number_format($resumenKardex['total_salidas_val'], 2) }}</p>
+                    <p class="text-xs text-red-600 mt-1">{{ \App\Support\Moneda::fmt($resumenKardex['total_salidas_val'], 2) }}</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Final (Qty)</p>
@@ -150,7 +150,7 @@
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-purple-500">
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Valorizado</p>
-                    <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($resumenKardex['saldo_final_val'], 2) }}</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($resumenKardex['saldo_final_val'], 2) }}</p>
                     <p class="text-xs text-purple-500 mt-1">capital en stock</p>
                 </div>
             </div>
@@ -210,28 +210,28 @@
                                     <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ $m['doc_ref'] }}</td>
                                     <td class="px-4 py-3 text-gray-500 text-xs max-w-[180px] truncate" title="{{ $m['motivo'] }}">{{ $m['motivo'] }}</td>
                                     <td class="px-4 py-3 text-right text-gray-600 font-mono text-xs">
-                                        {{ $m['costo_unit'] > 0 ? 'S/ '.number_format($m['costo_unit'], 2) : '—' }}
+                                        {{ $m['costo_unit'] > 0 ? \App\Support\Moneda::fmt($m['costo_unit'], 2) : '—' }}
                                     </td>
                                     {{-- Ingreso --}}
                                     <td class="px-4 py-3 text-right bg-green-50/40 font-semibold text-green-700">
                                         {{ $esIngreso ? number_format($m['ingreso_qty']) : '—' }}
                                     </td>
                                     <td class="px-4 py-3 text-right bg-green-50/40 text-green-700 font-mono text-xs">
-                                        {{ $esIngreso ? 'S/ '.number_format($m['ingreso_val'], 2) : '—' }}
+                                        {{ $esIngreso ? \App\Support\Moneda::fmt($m['ingreso_val'], 2) : '—' }}
                                     </td>
                                     {{-- Salida --}}
                                     <td class="px-4 py-3 text-right bg-red-50/40 font-semibold text-red-700">
                                         {{ $esSalida ? number_format($m['salida_qty']) : '—' }}
                                     </td>
                                     <td class="px-4 py-3 text-right bg-red-50/40 text-red-700 font-mono text-xs">
-                                        {{ $esSalida ? 'S/ '.number_format($m['salida_val'], 2) : '—' }}
+                                        {{ $esSalida ? \App\Support\Moneda::fmt($m['salida_val'], 2) : '—' }}
                                     </td>
                                     {{-- Saldo --}}
                                     <td class="px-4 py-3 text-right bg-blue-50/40 font-bold text-blue-700">
                                         {{ number_format($m['saldo_qty']) }}
                                     </td>
                                     <td class="px-4 py-3 text-right bg-blue-50/40 text-blue-700 font-mono text-xs font-semibold">
-                                        S/ {{ number_format($m['saldo_val'], 2) }}
+                                        {{ \App\Support\Moneda::fmt($m['saldo_val'], 2) }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -242,11 +242,11 @@
                                     TOTALES — {{ $movimientos->count() }} movimientos
                                 </td>
                                 <td class="px-4 py-3 text-right font-bold text-green-700 bg-green-50/40">{{ number_format($resumenKardex['total_ingresos_qty']) }}</td>
-                                <td class="px-4 py-3 text-right font-bold text-green-700 bg-green-50/40 font-mono text-xs">S/ {{ number_format($resumenKardex['total_ingresos_val'], 2) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-green-700 bg-green-50/40 font-mono text-xs">{{ \App\Support\Moneda::fmt($resumenKardex['total_ingresos_val'], 2) }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-red-700 bg-red-50/40">{{ number_format($resumenKardex['total_salidas_qty']) }}</td>
-                                <td class="px-4 py-3 text-right font-bold text-red-700 bg-red-50/40 font-mono text-xs">S/ {{ number_format($resumenKardex['total_salidas_val'], 2) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-red-700 bg-red-50/40 font-mono text-xs">{{ \App\Support\Moneda::fmt($resumenKardex['total_salidas_val'], 2) }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-blue-700 bg-blue-50/40">{{ number_format($resumenKardex['saldo_final_qty']) }}</td>
-                                <td class="px-4 py-3 text-right font-bold text-blue-700 bg-blue-50/40 font-mono text-xs">S/ {{ number_format($resumenKardex['saldo_final_val'], 2) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-blue-700 bg-blue-50/40 font-mono text-xs">{{ \App\Support\Moneda::fmt($resumenKardex['saldo_final_val'], 2) }}</td>
                             </tr>
                         </tfoot>
                     </table>

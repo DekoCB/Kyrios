@@ -57,8 +57,8 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Ventas hoy</p>
-                <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($totalVentasHoy, 2) }}</p>
-                <p class="text-xs text-blue-500 mt-1">Efectivo: S/ {{ number_format($totalEfectivoHoy, 2) }}</p>
+                <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($totalVentasHoy, 2) }}</p>
+                <p class="text-xs text-blue-500 mt-1">Efectivo: {{ \App\Support\Moneda::fmt($totalEfectivoHoy, 2) }}</p>
             </div>
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-green-500">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Cajas abiertas</p>
@@ -76,7 +76,7 @@
             <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 {{ abs($diferenciasMes) > 0 ? 'border-red-500' : 'border-gray-300' }}">
                 <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Diferencias (mes)</p>
                 <p class="text-2xl font-bold {{ $diferenciasMes < 0 ? 'text-red-600' : 'text-gray-800' }} mt-1">
-                    S/ {{ number_format($diferenciasMes, 2) }}
+                    {{ \App\Support\Moneda::fmt($diferenciasMes, 2) }}
                 </p>
                 <p class="text-xs text-gray-400 mt-1">{{ now()->format('m/Y') }}</p>
             </div>
@@ -114,7 +114,7 @@
                             <div class="mt-3 pt-3 border-t border-black/5 grid grid-cols-2 gap-2 text-xs">
                                 <div>
                                     <p class="text-gray-400">Monto</p>
-                                    <p class="font-semibold text-gray-700">S/ {{ number_format($item['caja_abierta']->monto_final, 2) }}</p>
+                                    <p class="font-semibold text-gray-700">{{ \App\Support\Moneda::fmt($item['caja_abierta']->monto_final, 2) }}</p>
                                 </div>
                                 <div>
                                     <p class="text-gray-400">Abierta hace</p>
@@ -153,7 +153,7 @@
                                 <span class="text-sm text-gray-700">{{ $v->name }}</span>
                             </div>
                             <div class="text-right">
-                                <span class="text-sm font-semibold text-gray-800">S/ {{ number_format($v->total, 2) }}</span>
+                                <span class="text-sm font-semibold text-gray-800">{{ \App\Support\Moneda::fmt($v->total, 2) }}</span>
                                 <span class="text-xs text-gray-400 ml-1">({{ $v->ventas }} vtas)</span>
                             </div>
                         </div>
@@ -191,7 +191,7 @@
                             <div class="flex-1 min-w-0">
                                 <div class="flex justify-between text-xs mb-1">
                                     <span class="text-gray-600">{{ $m['label'] }}</span>
-                                    <span class="font-semibold text-gray-800">S/ {{ number_format($monto, 2) }}</span>
+                                    <span class="font-semibold text-gray-800">{{ \App\Support\Moneda::fmt($monto, 2) }}</span>
                                 </div>
                                 <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                                     <div class="{{ $m['color'] }} h-full rounded-full"

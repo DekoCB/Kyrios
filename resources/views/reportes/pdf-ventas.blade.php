@@ -79,17 +79,17 @@
     <div class="kpi-grid">
         <div class="kpi-card blue">
             <div class="kpi-label">Ventas Totales</div>
-            <div class="kpi-value">S/ {{ number_format($kpis['total_ventas'], 2) }}</div>
+            <div class="kpi-value">{{ \App\Support\Moneda::fmt($kpis['total_ventas'], 2) }}</div>
             <div class="kpi-sub">{{ $kpis['num_ventas'] }} ventas · {{ $kpis['unidades_vendidas'] }} unidades</div>
         </div>
         <div class="kpi-card orange">
             <div class="kpi-label">Costo Total</div>
-            <div class="kpi-value">S/ {{ number_format($kpis['total_costo'], 2) }}</div>
+            <div class="kpi-value">{{ \App\Support\Moneda::fmt($kpis['total_costo'], 2) }}</div>
             <div class="kpi-sub">Costo promedio de productos</div>
         </div>
         <div class="kpi-card green">
             <div class="kpi-label">Ganancia Bruta</div>
-            <div class="kpi-value">S/ {{ number_format($kpis['ganancia_bruta'], 2) }}</div>
+            <div class="kpi-value">{{ \App\Support\Moneda::fmt($kpis['ganancia_bruta'], 2) }}</div>
             <div class="kpi-sub">Ingresos − Costos</div>
         </div>
         <div class="kpi-card purple">
@@ -124,14 +124,14 @@
                         </td>
                         <td>{{ $row->categoria }}</td>
                         <td>{{ number_format($row->cantidad_vendida) }}</td>
-                        <td>S/ {{ number_format($row->precio_promedio, 2) }}</td>
-                        <td>S/ {{ number_format($row->costo_unitario, 2) }}</td>
+                        <td>{{ \App\Support\Moneda::fmt($row->precio_promedio, 2) }}</td>
+                        <td>{{ \App\Support\Moneda::fmt($row->costo_unitario, 2) }}</td>
                         <td style="{{ $row->ganancia_unitaria >= 0 ? 'color:#065f46' : 'color:#991b1b' }}">
-                            S/ {{ number_format($row->ganancia_unitaria, 2) }}
+                            {{ \App\Support\Moneda::fmt($row->ganancia_unitaria, 2) }}
                         </td>
-                        <td>S/ {{ number_format($row->total_vendido, 2) }}</td>
+                        <td>{{ \App\Support\Moneda::fmt($row->total_vendido, 2) }}</td>
                         <td style="{{ $row->total_ganancia >= 0 ? 'color:#065f46;font-weight:bold' : 'color:#991b1b;font-weight:bold' }}">
-                            S/ {{ number_format($row->total_ganancia, 2) }}
+                            {{ \App\Support\Moneda::fmt($row->total_ganancia, 2) }}
                         </td>
                     </tr>
                 @empty
@@ -153,8 +153,8 @@
                         <td colspan="2">TOTALES</td>
                         <td>{{ number_format($totCantidad) }}</td>
                         <td></td><td></td><td></td>
-                        <td>S/ {{ number_format($totVendido, 2) }}</td>
-                        <td>S/ {{ number_format($totGanancia, 2) }}</td>
+                        <td>{{ \App\Support\Moneda::fmt($totVendido, 2) }}</td>
+                        <td>{{ \App\Support\Moneda::fmt($totGanancia, 2) }}</td>
                     </tr>
                 </tfoot>
             @endif

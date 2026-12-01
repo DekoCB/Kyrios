@@ -42,19 +42,19 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div class="bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl p-5 text-white shadow-lg">
             <p class="text-blue-200 text-xs font-medium uppercase tracking-wide">Saldo en Sistema</p>
-            <p class="text-3xl font-bold mt-1">S/ {{ number_format($arqueo['saldo_esperado'], 2) }}</p>
-            <p class="text-blue-200 text-xs mt-1">Inicial: S/ {{ number_format($arqueo['monto_inicial'], 2) }}</p>
+            <p class="text-3xl font-bold mt-1">{{ \App\Support\Moneda::fmt($arqueo['saldo_esperado'], 2) }}</p>
+            <p class="text-blue-200 text-xs mt-1">Inicial: {{ \App\Support\Moneda::fmt($arqueo['monto_inicial'], 2) }}</p>
         </div>
 
         <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
             <p class="text-gray-500 text-xs font-medium uppercase tracking-wide">Ventas Totales</p>
-            <p class="text-2xl font-bold text-green-600 mt-1">S/ {{ number_format($arqueo['total_ventas'], 2) }}</p>
+            <p class="text-2xl font-bold text-green-600 mt-1">{{ \App\Support\Moneda::fmt($arqueo['total_ventas'], 2) }}</p>
             <p class="text-xs text-gray-400 mt-1">{{ $arqueo['num_ventas'] }} venta(s)</p>
         </div>
 
         <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
             <p class="text-gray-500 text-xs font-medium uppercase tracking-wide">Egresos del Día</p>
-            <p class="text-2xl font-bold text-red-600 mt-1">S/ {{ number_format($arqueo['total_egresos'], 2) }}</p>
+            <p class="text-2xl font-bold text-red-600 mt-1">{{ \App\Support\Moneda::fmt($arqueo['total_egresos'], 2) }}</p>
             <p class="text-xs text-gray-400 mt-1">{{ $caja->movimientos->where('tipo', 'egreso')->count() }} gasto(s)</p>
         </div>
 
@@ -76,22 +76,22 @@
             <div class="text-center p-3 bg-green-50 rounded-lg border border-green-100">
                 <i class="fas fa-money-bill-wave text-green-600 text-xl mb-1"></i>
                 <p class="text-xs text-gray-500">Efectivo</p>
-                <p class="text-lg font-bold text-green-700">S/ {{ number_format($arqueo['ventas_efectivo'], 2) }}</p>
+                <p class="text-lg font-bold text-green-700">{{ \App\Support\Moneda::fmt($arqueo['ventas_efectivo'], 2) }}</p>
             </div>
             <div class="text-center p-3 bg-purple-50 rounded-lg border border-purple-100">
                 <i class="fas fa-mobile-alt text-purple-600 text-xl mb-1"></i>
                 <p class="text-xs text-gray-500">Yape</p>
-                <p class="text-lg font-bold text-purple-700">S/ {{ number_format($arqueo['ventas_yape'], 2) }}</p>
+                <p class="text-lg font-bold text-purple-700">{{ \App\Support\Moneda::fmt($arqueo['ventas_yape'], 2) }}</p>
             </div>
             <div class="text-center p-3 bg-blue-50 rounded-lg border border-blue-100">
                 <i class="fas fa-mobile text-blue-600 text-xl mb-1"></i>
                 <p class="text-xs text-gray-500">Plin</p>
-                <p class="text-lg font-bold text-blue-700">S/ {{ number_format($arqueo['ventas_plin'], 2) }}</p>
+                <p class="text-lg font-bold text-blue-700">{{ \App\Support\Moneda::fmt($arqueo['ventas_plin'], 2) }}</p>
             </div>
             <div class="text-center p-3 bg-orange-50 rounded-lg border border-orange-100">
                 <i class="fas fa-university text-orange-600 text-xl mb-1"></i>
                 <p class="text-xs text-gray-500">Transferencia</p>
-                <p class="text-lg font-bold text-orange-700">S/ {{ number_format($arqueo['ventas_transferencia'], 2) }}</p>
+                <p class="text-lg font-bold text-orange-700">{{ \App\Support\Moneda::fmt($arqueo['ventas_transferencia'], 2) }}</p>
             </div>
         </div>
         @if(($arqueo['ventas_mixto'] ?? 0) > 0)
@@ -99,13 +99,13 @@
             <div class="text-center p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <i class="fas fa-layer-group text-gray-600 text-xl mb-1"></i>
                 <p class="text-xs text-gray-500">Mixto (efectivo + otro)</p>
-                <p class="text-lg font-bold text-gray-700">S/ {{ number_format($arqueo['ventas_mixto'], 2) }}</p>
+                <p class="text-lg font-bold text-gray-700">{{ \App\Support\Moneda::fmt($arqueo['ventas_mixto'], 2) }}</p>
             </div>
         </div>
         @endif
         @if($arqueo['ingresos_manual'] > 0)
             <p class="text-xs text-gray-400 mt-3 text-right">
-                + S/ {{ number_format($arqueo['ingresos_manual'], 2) }} en ingresos manuales
+                + {{ \App\Support\Moneda::fmt($arqueo['ingresos_manual'], 2) }} en ingresos manuales
             </p>
         @endif
     </div>
@@ -174,7 +174,7 @@
                     <p class="text-xs text-gray-400 mt-0.5">
                         {{ $mov->created_at->format('H:i') }}
                         @if($v->cliente)· {{ $v->cliente->nombre }}@endif
-                        · S/ {{ number_format($v->total, 2) }}
+                        · {{ \App\Support\Moneda::fmt($v->total, 2) }}
                     </p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -265,7 +265,7 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <span class="font-semibold {{ $mov->tipo === 'ingreso' ? 'text-green-600' : 'text-red-600' }}">
-                                {{ $mov->tipo === 'ingreso' ? '+' : '-' }} S/ {{ number_format($mov->monto, 2) }}
+                                {{ $mov->tipo === 'ingreso' ? '+' : '-' }} {{ \App\Support\Moneda::fmt($mov->monto, 2) }}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-center no-print">
@@ -462,39 +462,39 @@
             <div class="bg-gray-50 rounded-lg p-4 mb-5 text-sm space-y-1.5">
                 <div class="flex justify-between">
                     <span class="text-gray-600">Monto inicial:</span>
-                    <span class="font-medium">S/ {{ number_format($arqueo['monto_inicial'], 2) }}</span>
+                    <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['monto_inicial'], 2) }}</span>
                 </div>
                 <div class="flex justify-between text-green-700">
                     <span>+ Ventas efectivo:</span>
-                    <span class="font-medium">S/ {{ number_format($arqueo['ventas_efectivo'], 2) }}</span>
+                    <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['ventas_efectivo'], 2) }}</span>
                 </div>
                 @if($arqueo['ingresos_manual'] > 0)
                 <div class="flex justify-between text-green-700">
                     <span>+ Ingresos manuales:</span>
-                    <span class="font-medium">S/ {{ number_format($arqueo['ingresos_manual'], 2) }}</span>
+                    <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['ingresos_manual'], 2) }}</span>
                 </div>
                 @endif
                 @if($arqueo['total_egresos'] > 0)
                 <div class="flex justify-between text-red-600">
                     <span>- Egresos:</span>
-                    <span class="font-medium">S/ {{ number_format($arqueo['total_egresos'], 2) }}</span>
+                    <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['total_egresos'], 2) }}</span>
                 </div>
                 @endif
                 <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between font-bold text-blue-900">
                     <span>Saldo esperado (efectivo):</span>
-                    <span>S/ {{ number_format($arqueo['saldo_esperado'], 2) }}</span>
+                    <span>{{ \App\Support\Moneda::fmt($arqueo['saldo_esperado'], 2) }}</span>
                 </div>
                 @if($arqueo['ventas_yape'] + $arqueo['ventas_plin'] + $arqueo['ventas_transferencia'] > 0)
                 <div class="mt-2 pt-2 border-t border-dashed border-gray-200 text-xs text-gray-500 space-y-1">
                     <p class="font-semibold text-gray-600 mb-1">Ventas digitales (no cuentan en efectivo):</p>
                     @if($arqueo['ventas_yape'] > 0)
-                        <div class="flex justify-between"><span>Yape:</span><span>S/ {{ number_format($arqueo['ventas_yape'], 2) }}</span></div>
+                        <div class="flex justify-between"><span>Yape:</span><span>{{ \App\Support\Moneda::fmt($arqueo['ventas_yape'], 2) }}</span></div>
                     @endif
                     @if($arqueo['ventas_plin'] > 0)
-                        <div class="flex justify-between"><span>Plin:</span><span>S/ {{ number_format($arqueo['ventas_plin'], 2) }}</span></div>
+                        <div class="flex justify-between"><span>Plin:</span><span>{{ \App\Support\Moneda::fmt($arqueo['ventas_plin'], 2) }}</span></div>
                     @endif
                     @if($arqueo['ventas_transferencia'] > 0)
-                        <div class="flex justify-between"><span>Transferencia:</span><span>S/ {{ number_format($arqueo['ventas_transferencia'], 2) }}</span></div>
+                        <div class="flex justify-between"><span>Transferencia:</span><span>{{ \App\Support\Moneda::fmt($arqueo['ventas_transferencia'], 2) }}</span></div>
                     @endif
                 </div>
                 @endif
@@ -525,7 +525,7 @@
                                 <span class="font-mono text-[10px] truncate">#{{ $op->referencia }}</span>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="font-bold text-xs">S/ {{ number_format($op->monto, 2) }}</span>
+                                <span class="font-bold text-xs">{{ \App\Support\Moneda::fmt($op->monto, 2) }}</span>
                                 <span class="block text-[9px] opacity-60">{{ $op->created_at->format('H:i') }}</span>
                             </div>
                         </div>

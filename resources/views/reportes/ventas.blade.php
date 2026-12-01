@@ -155,7 +155,7 @@
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ventas Totales</p>
-                            <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($kpis['total_ventas'], 2) }}</p>
+                            <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($kpis['total_ventas'], 2) }}</p>
                             <p class="text-xs text-gray-400 mt-1">{{ $kpis['num_ventas'] }} ventas · {{ $kpis['unidades_vendidas'] }} uds.</p>
                         </div>
                         <div class="bg-blue-50 rounded-lg p-2 text-blue-500">
@@ -174,7 +174,7 @@
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Costo Total</p>
-                            <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($kpis['total_costo'], 2) }}</p>
+                            <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($kpis['total_costo'], 2) }}</p>
                             <p class="text-xs text-gray-400 mt-1">Costo promedio del producto</p>
                         </div>
                         <div class="bg-orange-50 rounded-lg p-2 text-orange-400">
@@ -193,7 +193,7 @@
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ganancia Bruta</p>
-                            <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($kpis['ganancia_bruta'], 2) }}</p>
+                            <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($kpis['ganancia_bruta'], 2) }}</p>
                             <p class="text-xs text-gray-400 mt-1">Ingresos menos costos</p>
                         </div>
                         <div class="bg-green-50 rounded-lg p-2 text-green-500">
@@ -213,7 +213,7 @@
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ticket Promedio</p>
-                            <p class="text-2xl font-bold text-gray-800 mt-1">S/ {{ number_format($ticketPromedio, 2) }}</p>
+                            <p class="text-2xl font-bold text-gray-800 mt-1">{{ \App\Support\Moneda::fmt($ticketPromedio, 2) }}</p>
                             <p class="text-xs text-gray-400 mt-1">Valor promedio por venta · {{ $kpis['num_ventas'] }} ventas</p>
                         </div>
                         <div class="bg-purple-50 rounded-lg p-2 text-purple-500">
@@ -272,7 +272,7 @@
                             @foreach($porCategoria as $i => $row)
                                 <div class="flex justify-between items-center text-xs">
                                     <span class="text-gray-600 truncate">{{ $row->categoria }}</span>
-                                    <span class="font-semibold ml-2">S/ {{ number_format($row->total_ventas, 0) }}</span>
+                                    <span class="font-semibold ml-2">{{ \App\Support\Moneda::fmt($row->total_ventas, 0) }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -364,16 +364,16 @@
                                     </td>
                                     <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ $row->categoria }}</td>
                                     <td class="px-4 py-3 text-right font-semibold text-gray-800">{{ number_format($row->cantidad_vendida) }}</td>
-                                    <td class="px-4 py-3 text-right text-gray-700">S/ {{ number_format($row->precio_promedio, 2) }}</td>
-                                    <td class="px-4 py-3 text-right text-gray-500">S/ {{ number_format($row->costo_unitario, 2) }}</td>
+                                    <td class="px-4 py-3 text-right text-gray-700">{{ \App\Support\Moneda::fmt($row->precio_promedio, 2) }}</td>
+                                    <td class="px-4 py-3 text-right text-gray-500">{{ \App\Support\Moneda::fmt($row->costo_unitario, 2) }}</td>
                                     <td class="px-4 py-3 text-right font-medium
                                         {{ $row->ganancia_unitaria >= 0 ? 'text-green-600' : 'text-red-500' }}">
-                                        S/ {{ number_format($row->ganancia_unitaria, 2) }}
+                                        {{ \App\Support\Moneda::fmt($row->ganancia_unitaria, 2) }}
                                     </td>
-                                    <td class="px-4 py-3 text-right font-semibold text-gray-800">S/ {{ number_format($row->total_vendido, 2) }}</td>
+                                    <td class="px-4 py-3 text-right font-semibold text-gray-800">{{ \App\Support\Moneda::fmt($row->total_vendido, 2) }}</td>
                                     <td class="px-4 py-3 text-right font-bold
                                         {{ $row->total_ganancia >= 0 ? 'text-green-700' : 'text-red-600' }}">
-                                        S/ {{ number_format($row->total_ganancia, 2) }}
+                                        {{ \App\Support\Moneda::fmt($row->total_ganancia, 2) }}
                                     </td>
                                 </tr>
                             @empty
@@ -398,8 +398,8 @@
                                     </td>
                                     <td class="px-4 py-3 text-right font-bold text-gray-800">{{ number_format($totalCantidad) }}</td>
                                     <td colspan="3"></td>
-                                    <td class="px-4 py-3 text-right font-bold text-gray-800">S/ {{ number_format($totalVendido, 2) }}</td>
-                                    <td class="px-4 py-3 text-right font-bold text-green-700">S/ {{ number_format($totalGanancia, 2) }}</td>
+                                    <td class="px-4 py-3 text-right font-bold text-gray-800">{{ \App\Support\Moneda::fmt($totalVendido, 2) }}</td>
+                                    <td class="px-4 py-3 text-right font-bold text-green-700">{{ \App\Support\Moneda::fmt($totalGanancia, 2) }}</td>
                                 </tr>
                             </tfoot>
                         @endif
@@ -414,7 +414,7 @@
 <script>
 const PALETTE = ['#44413A','#10b981','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16','#f97316','#14b8a6'];
 
-const fmtSoles = (v) => 'S/ ' + Number(v).toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtSoles = (v) => KYR_MONEDA.simbolo + ' ' + Number(v).toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2});
 
 @if($tendencia->isNotEmpty())
 new Chart(document.getElementById('chartTendencia'), {
@@ -423,8 +423,8 @@ new Chart(document.getElementById('chartTendencia'), {
         labels: @json($tendencia->pluck('fecha')->map(fn($d) => \Carbon\Carbon::parse($d)->format('d/m'))),
         datasets: [
             {
-                label: 'Ventas (S/)',
-                data: @json($tendencia->pluck('total_ventas')),
+                label: 'Ventas ({{ \App\Support\Moneda::simbolo() }})',
+                data: @json($tendencia->pluck('total_ventas')->map(fn ($v) => \App\Support\Moneda::convertir($v))),
                 borderColor: '#C9A500',
                 backgroundColor: 'rgba(201,165,0,0.08)',
                 fill: true,
@@ -434,8 +434,8 @@ new Chart(document.getElementById('chartTendencia'), {
                 borderWidth: 2,
             },
             {
-                label: 'Ganancia (S/)',
-                data: @json($tendencia->pluck('ganancia')),
+                label: 'Ganancia ({{ \App\Support\Moneda::simbolo() }})',
+                data: @json($tendencia->pluck('ganancia')->map(fn ($v) => \App\Support\Moneda::convertir($v))),
                 borderColor: '#10b981',
                 backgroundColor: 'rgba(16,185,129,0.08)',
                 fill: true,
@@ -456,7 +456,7 @@ new Chart(document.getElementById('chartTendencia'), {
             tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmtSoles(ctx.parsed.y) } }
         },
         scales: {
-            y: { beginAtZero: true, ticks: { callback: v => 'S/ ' + Number(v).toLocaleString('es-PE') } },
+            y: { beginAtZero: true, ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + Number(v).toLocaleString('es-PE') } },
             x: { ticks: { maxTicksLimit: 12 } }
         }
     }
@@ -469,7 +469,7 @@ new Chart(document.getElementById('chartCategoria'), {
     data: {
         labels: @json($porCategoria->pluck('categoria')),
         datasets: [{
-            data: @json($porCategoria->pluck('total_ventas')),
+            data: @json($porCategoria->pluck('total_ventas')->map(fn ($v) => \App\Support\Moneda::convertir($v))),
             backgroundColor: PALETTE.slice(0, {{ $porCategoria->count() }}),
             borderWidth: 2,
             borderColor: '#fff',
@@ -510,7 +510,7 @@ function filtrarTablaProductos(q) {
 
 @if($topProductos->isNotEmpty())
 const topNombres  = @json($topProductos->pluck('nombre'));
-const topGanancia = @json($topProductos->pluck('ganancia'));
+const topGanancia = @json($topProductos->pluck('ganancia')->map(fn ($v) => \App\Support\Moneda::convertir($v)));
 const topMargen   = @json($topProductos->pluck('margen'));
 
 new Chart(document.getElementById('chartTopProductos'), {
@@ -519,7 +519,7 @@ new Chart(document.getElementById('chartTopProductos'), {
         labels: topNombres.map(n => n.length > 25 ? n.substring(0,25)+'…' : n),
         datasets: [
             {
-                label: 'Ganancia (S/)',
+                label: 'Ganancia ({{ \App\Support\Moneda::simbolo() }})',
                 data: topGanancia,
                 backgroundColor: topGanancia.map((_, i) => PALETTE[i % PALETTE.length] + 'CC'),
                 borderColor:     topGanancia.map((_, i) => PALETTE[i % PALETTE.length]),
@@ -559,7 +559,7 @@ new Chart(document.getElementById('chartTopProductos'), {
             y: {
                 beginAtZero: true,
                 position: 'left',
-                ticks: { callback: v => 'S/ ' + Number(v).toLocaleString('es-PE') }
+                ticks: { callback: v => KYR_MONEDA.simbolo + ' ' + Number(v).toLocaleString('es-PE') }
             },
             y2: {
                 beginAtZero: true,

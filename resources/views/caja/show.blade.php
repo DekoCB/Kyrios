@@ -66,40 +66,40 @@
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between py-1">
                         <span class="text-gray-600">Monto inicial</span>
-                        <span class="font-medium">S/ {{ number_format($arqueo['monto_inicial'], 2) }}</span>
+                        <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['monto_inicial'], 2) }}</span>
                     </div>
                     <div class="flex justify-between py-1 text-green-700">
                         <span>+ Ventas efectivo</span>
-                        <span class="font-medium">S/ {{ number_format($arqueo['ventas_efectivo'], 2) }}</span>
+                        <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['ventas_efectivo'], 2) }}</span>
                     </div>
                     @if($arqueo['ingresos_manual'] > 0)
                     <div class="flex justify-between py-1 text-green-600">
                         <span>+ Ingresos manuales</span>
-                        <span class="font-medium">S/ {{ number_format($arqueo['ingresos_manual'], 2) }}</span>
+                        <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['ingresos_manual'], 2) }}</span>
                     </div>
                     @endif
                     @if($arqueo['total_egresos'] > 0)
                     <div class="flex justify-between py-1 text-red-600">
                         <span>- Egresos</span>
-                        <span class="font-medium">S/ {{ number_format($arqueo['total_egresos'], 2) }}</span>
+                        <span class="font-medium">{{ \App\Support\Moneda::fmt($arqueo['total_egresos'], 2) }}</span>
                     </div>
                     @endif
                     <div class="border-t border-gray-200 pt-2 mt-1 flex justify-between font-bold text-blue-900">
                         <span>Saldo esperado (efectivo)</span>
-                        <span>S/ {{ number_format($arqueo['saldo_esperado'], 2) }}</span>
+                        <span>{{ \App\Support\Moneda::fmt($arqueo['saldo_esperado'], 2) }}</span>
                     </div>
 
                     @if($caja->monto_real_cierre !== null)
                     <div class="border-t border-dashed border-gray-200 pt-2 mt-1">
                         <div class="flex justify-between py-1">
                             <span class="text-gray-600">Efectivo real contado</span>
-                            <span class="font-semibold">S/ {{ number_format($caja->monto_real_cierre, 2) }}</span>
+                            <span class="font-semibold">{{ \App\Support\Moneda::fmt($caja->monto_real_cierre, 2) }}</span>
                         </div>
                         @php $dif = (float) $caja->diferencia_cierre; @endphp
                         <div class="flex justify-between py-1 font-bold
                             {{ abs($dif) < 0.01 ? 'text-green-700' : ($dif > 0 ? 'text-blue-700' : 'text-red-700') }}">
                             <span>Diferencia</span>
-                            <span>{{ $dif >= 0 ? '+' : '' }}S/ {{ number_format($dif, 2) }}</span>
+                            <span>{{ $dif >= 0 ? '+' : '' }}{{ \App\Support\Moneda::fmt($dif, 2) }}</span>
                         </div>
                         @if(abs($dif) < 0.01)
                             <p class="text-xs text-green-600 text-right mt-1"><i class="fas fa-check-circle mr-1"></i>Cuadra perfectamente</p>
@@ -127,13 +127,13 @@
                     @if(($arqueo[$key] ?? 0) > 0)
                     <div class="flex items-center justify-between p-2 rounded-lg {{ $bg }}">
                         <span class="text-sm {{ $color }} font-medium">{{ $label }}</span>
-                        <span class="text-sm font-bold {{ $color }}">S/ {{ number_format($arqueo[$key], 2) }}</span>
+                        <span class="text-sm font-bold {{ $color }}">{{ \App\Support\Moneda::fmt($arqueo[$key], 2) }}</span>
                     </div>
                     @endif
                     @endforeach
                     <div class="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold text-gray-800">
                         <span>Total ventas</span>
-                        <span>S/ {{ number_format($arqueo['total_ventas'], 2) }}</span>
+                        <span>{{ \App\Support\Moneda::fmt($arqueo['total_ventas'], 2) }}</span>
                     </div>
                     <p class="text-xs text-gray-400">{{ $arqueo['num_ventas'] }} venta(s) registrada(s)</p>
                 </div>
@@ -228,7 +228,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     <span class="font-semibold {{ $mov->tipo === 'ingreso' ? 'text-green-600' : 'text-red-600' }}">
-                                        {{ $mov->tipo === 'ingreso' ? '+' : '-' }} S/ {{ number_format($mov->monto, 2) }}
+                                        {{ $mov->tipo === 'ingreso' ? '+' : '-' }} {{ \App\Support\Moneda::fmt($mov->monto, 2) }}
                                     </span>
                                 </td>
                             </tr>
@@ -246,7 +246,7 @@
                             <tr>
                                 <td colspan="4" class="px-4 py-3 text-right text-sm font-semibold text-gray-600">Saldo en sistema:</td>
                                 <td class="px-4 py-3 text-right text-sm font-bold text-blue-900">
-                                    S/ {{ number_format($caja->monto_final, 2) }}
+                                    {{ \App\Support\Moneda::fmt($caja->monto_final, 2) }}
                                 </td>
                             </tr>
                         </tfoot>
