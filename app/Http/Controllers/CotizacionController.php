@@ -323,11 +323,18 @@ class CotizacionController extends Controller
     }
 
     /** Ficha técnica en PDF: las características de cada producto cotizado. */
-    public function fichaTecnica(Cotizacion $cotizacion)
+    public function fichaTecnica(Request $request, Cotizacion $cotizacion)
     {
         $this->autorizar($cotizacion);
         $cotizacion->load(['cliente', 'detalles.producto.imagenes', 'detalles.producto.tipoProducto', 'detalles.producto.tipoLuminaria',
             'detalles.variante.color', 'detalles.variante.imagenPrincipal']);
+
+        // Con ?linea=ID solo la ficha de ese producto (el botón «Ficha técnica» de cada línea del anexo)
+        if ($request->filled('linea')) {
+            $linea = $cotizacion->detalles->where('id', (int) $request->query('linea'));
+            abort_if($linea->isEmpty(), 404);
+            $cotizacion->setRelation('detalles', $linea->values());
+        }
 
         $empresa = Empresa::first() ?? new Empresa(['razon_social' => config('app.name'), 'ruc' => '']);
 

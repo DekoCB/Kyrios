@@ -227,7 +227,27 @@ class ProformaLineasPersonalizadasTest extends TestCase
     {
         $c = $this->cotizacion();
 
-        $this->get(route('cotizaciones.show', $c))->assertOk()->assertSee('Personalizar proforma')->assertSee('lineaProforma', false);
+        $this->get(route('cotizaciones.show', $c))->assertOk()
+            ->assertSee('Anexo de imágenes de la proforma')->assertSee('Añadir más especificaciones')->assertSee('FICHA TÉCNICA')
+            ->assertSee('anexo-L01', false)->assertSee('anexoLinea', false);
+    }
+
+    public function test_la_ficha_tecnica_de_una_sola_linea_y_su_validacion(): void
+    {
+        $c = $this->cotizacion();
+        $linea = $c->detalles()->orderBy('id')->first();
+
+        $this->get(route('cotizaciones.ficha-tecnica', [$c, 'linea' => $linea->id]))->assertOk();
+        $this->get(route('cotizaciones.ficha-tecnica', [$c, 'linea' => 999999]))->assertNotFound();
+    }
+
+    public function test_la_tabla_cierra_con_una_fila_vacia_y_no_empieza_con_ella(): void
+    {
+        $html = $this->htmlProforma($this->cotizacion());
+
+        $this->assertSame(1, substr_count($html, 'class="vacia"'));
+        $this->assertGreaterThan(strpos($html, 'class="vacia"'), strpos($html, 'class="foto"') ?: PHP_INT_MAX);
+        $this->assertLessThan(strpos($html, 'class="vacia"'), strpos($html, '<td class="c">1</td>'));
     }
 
     private function htmlProforma(Cotizacion $c, bool $dolares = true): string
@@ -239,14 +259,13 @@ class ProformaLineasPersonalizadasTest extends TestCase
         return view('pdf.proforma', ['doc' => $doc, 'empresa' => $empresa, 'enDolares' => $dolares, 'tc' => 3.4])->render();
     }
 
-    public function test_la_proforma_lleva_sres_y_atn_sin_tipo_de_cambio_ni_fila_vacia_ni_logo_por_producto(): void
+    public function test_la_proforma_lleva_sres_y_atn_sin_tipo_de_cambio_ni_logo_por_producto(): void
     {
         $html = $this->htmlProforma($this->cotizacion());
 
         $this->assertStringContainsString('<b>Sres.</b> ESTUDIO TANAKA', $html);
         $this->assertStringContainsString('<b>Atn.</b> ERIK TANAKA', $html);
         $this->assertStringNotContainsString('Tipo de cambio de referencia', $html);
-        $this->assertStringNotContainsString('<tr class="vacia">', $html);
         $this->assertStringNotContainsString('class="marca"', $html);
         $this->assertStringContainsString('h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }', $html);
     }

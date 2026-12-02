@@ -15,6 +15,17 @@ class LineaProforma
     public const MAX_ESPECIFICACIONES = 30;
     public const MAX_IMAGENES = 3;
 
+    /** Nombre de la línea tal como va en la proforma: producto, código de fábrica y procedencia. */
+    public static function descripcion($detalle): string
+    {
+        $p = $detalle->producto;
+        $v = $detalle->variante;
+        $nombre = $p ? EtiquetaProducto::documento($p, $v) : 'Producto';
+        $codigoFab = $v?->codigo_fabricante;
+
+        return trim($nombre . ($codigoFab ? " ({$codigoFab})" : '') . ($p?->procedencia ? ' ' . mb_strtoupper($p->procedencia) : ''));
+    }
+
     /** Especificaciones automáticas, tal como salían antes de poder editarlas. @return array<string,string> */
     public static function especificacionesAutomaticas($detalle): array
     {

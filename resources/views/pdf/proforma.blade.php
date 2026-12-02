@@ -85,11 +85,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 
     $formato = $doc->formato ?? 'simple';
     $items = \App\Support\SeccionesProforma::ordenar($doc->detalles, $formato)->map(function ($d, $i) use ($formato) {
-        $p = $d->producto;
-        $v = $d->variante;
-        $nombre = $p ? \App\Support\EtiquetaProducto::documento($p, $v) : 'Producto';
-        $codigoFab = $v?->codigo_fabricante;
-        $descripcion = trim($nombre . ($codigoFab ? " ({$codigoFab})" : '') . ($p?->procedencia ? ' ' . mb_strtoupper($p->procedencia) : ''));
+        $descripcion = \App\Support\LineaProforma::descripcion($d);
         // Las especificaciones y las imágenes de la línea: las que se editaron en la proforma o, si no, las del producto
         $specs = \App\Support\LineaProforma::especificaciones($d);
         return (object) [
@@ -144,6 +140,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
                 <td class="r">{{ $m($it->d->cantidad * $conv($it->d->precio_unitario)) }}</td>
             </tr>
         @endforeach
+        <tr class="vacia"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
     </tbody>
 </table>
 <table class="tot">

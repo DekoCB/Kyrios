@@ -125,19 +125,9 @@
                                             <p class="font-medium text-gray-900">{{ $d->nombre_mostrar }}</p>
                                             <p class="text-xs font-mono text-gray-400">{{ $d->codigos_mostrar }}</p>
                                             @if($c->estado !== 'anulada')
-                                                @php
-                                                    $cargaLinea = [
-                                                        'url' => route('cotizaciones.lineas.personalizar', [$c, $d]),
-                                                        'nombre' => $d->nombre_mostrar,
-                                                        'personalizada' => $d->especificaciones !== null || $d->imagenes !== null,
-                                                        'especificaciones' => collect(\App\Support\LineaProforma::especificaciones($d))->map(fn ($v, $k) => ['k' => $k, 'v' => $v])->values()->all(),
-                                                        'enUso' => collect(\App\Support\LineaProforma::imagenesEnUso($d))->map(fn ($i) => ['token' => isset($i['ruta']) ? 'ruta:' . $i['ruta'] : 'id:' . $i['id'], 'url' => $i['url']])->all(),
-                                                        'disponibles' => \App\Support\LineaProforma::imagenesDisponibles($d)->map(fn ($i) => ['token' => 'id:' . $i->id, 'url' => $i->url])->all(),
-                                                    ];
-                                                @endphp
-                                                <button type="button" @click="$dispatch('abrir-linea', @js($cargaLinea))" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline" title="Cambiar las especificaciones e imágenes de este producto solo en esta proforma">
-                                                    <i class="fas fa-sliders"></i> Personalizar proforma @if($d->especificaciones !== null || $d->imagenes !== null)<span class="px-1.5 rounded bg-indigo-100 text-indigo-700">editado</span>@endif
-                                                </button>
+                                                <a href="#anexo-L{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline" title="Cambiar las especificaciones e imágenes de este producto solo en esta proforma">
+                                                    <i class="fas fa-images"></i> Editar en el anexo @if($d->especificaciones !== null || $d->imagenes !== null)<span class="px-1.5 rounded bg-indigo-100 text-indigo-700">editado</span>@endif
+                                                </a>
                                             @endif
                                         </td>
                                         <td class="px-4 py-3 text-center">{{ $d->cantidad }}</td>
@@ -163,6 +153,10 @@
                         </div>
                     @endif
                 </div>
+
+                @if($c->estado !== 'anulada')
+                    @include('cotizaciones.partials.anexo-editor')
+                @endif
 
                 @if(filled($c->condiciones))
                     <div class="bg-white rounded-xl shadow-sm p-5">
@@ -341,119 +335,6 @@
                 </div>
             </form>
         </div>
-
-        {{-- Personalizar las especificaciones e imágenes de una línea de la proforma --}}
-        <div x-data="lineaProforma()" @abrir-linea.window="abrir($event.detail)" x-show="abierto" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" @keydown.escape.window="abierto = false">
-            <div class="absolute inset-0 bg-black/50" @click="abierto = false"></div>
-            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 space-y-5">
-                <div>
-                    <h3 class="text-lg font-bold text-gray-900">Personalizar proforma</h3>
-                    <p class="text-sm text-gray-600" x-text="linea.nombre"></p>
-                    <p class="text-xs text-gray-400 mt-1">Los cambios valen solo para esta proforma: el producto y las demás cotizaciones no se modifican.</p>
-                </div>
-
-                <div x-show="errores.length" class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm p-3"><template x-for="e in errores"><p x-text="e"></p></template></div>
-
-                <section>
-                    <div class="flex items-center justify-between mb-2"><h4 class="font-semibold text-gray-800 text-sm">Especificaciones</h4>
-                        <button type="button" @click="linea.especificaciones.push({k: '', v: ''})" class="text-xs font-medium text-indigo-600 hover:underline"><i class="fas fa-plus"></i> Añadir</button></div>
-                    <div class="space-y-1.5">
-                        <template x-for="(f, i) in linea.especificaciones" :key="i">
-                            <div class="flex gap-2">
-                                <input x-model="f.k" maxlength="60" placeholder="Ej. Acabado" aria-label="Nombre de la especificación" class="w-2/5 px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
-                                <input x-model="f.v" maxlength="160" placeholder="Ej. gris" aria-label="Valor" class="flex-1 px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
-                                <button type="button" @click="linea.especificaciones.splice(i, 1)" class="px-2 text-red-500 hover:text-red-700" title="Quitar"><i class="fas fa-xmark"></i></button>
-                            </div>
-                        </template>
-                        <p x-show="!linea.especificaciones.length" class="text-xs text-gray-400">Sin especificaciones: el anexo mostrará solo la foto y el nombre.</p>
-                    </div>
-                </section>
-
-                <section>
-                    <h4 class="font-semibold text-gray-800 text-sm mb-1">Imágenes en la proforma <span class="font-normal text-gray-400">(hasta {{ \App\Support\LineaProforma::MAX_IMAGENES }}, en este orden)</span></h4>
-                    <div class="flex flex-wrap gap-3">
-                        <template x-for="(im, i) in seleccion" :key="im.token">
-                            <div class="w-24 text-center">
-                                <img :src="im.url" alt="" class="w-24 h-24 object-contain border border-gray-200 rounded-lg bg-white">
-                                <div class="flex justify-center gap-1 mt-1 text-xs">
-                                    <button type="button" @click="mover(i, -1)" :disabled="i === 0" class="px-1.5 border rounded disabled:opacity-30" title="Antes"><i class="fas fa-arrow-left"></i></button>
-                                    <button type="button" @click="seleccion.splice(i, 1)" class="px-1.5 border rounded text-red-600" title="Quitar"><i class="fas fa-xmark"></i></button>
-                                    <button type="button" @click="mover(i, 1)" :disabled="i === seleccion.length - 1" class="px-1.5 border rounded disabled:opacity-30" title="Después"><i class="fas fa-arrow-right"></i></button>
-                                </div>
-                            </div>
-                        </template>
-                        <p x-show="!seleccion.length" class="text-xs text-gray-400 self-center">Sin imágenes: saldrá el recuadro «Sin foto».</p>
-                    </div>
-
-                    <div class="mt-3" x-show="libres().length">
-                        <p class="text-xs text-gray-500 mb-1">Imágenes del producto (clic para añadir):</p>
-                        <div class="flex flex-wrap gap-2">
-                            <template x-for="im in libres()" :key="im.token">
-                                <button type="button" @click="añadir(im)" :disabled="seleccion.length >= max" class="border border-gray-200 rounded-lg p-0.5 hover:border-indigo-400 disabled:opacity-40"><img :src="im.url" alt="" class="w-14 h-14 object-contain"></button>
-                            </template>
-                        </div>
-                    </div>
-                    <div class="mt-3">
-                        <label class="text-xs text-gray-500 block mb-1" for="lp-subir">O subir otra imagen (JPG o PNG, hasta 3 MB):</label>
-                        <input id="lp-subir" type="file" accept="image/jpeg,image/png" multiple @change="subir($event)" class="text-xs">
-                    </div>
-                </section>
-
-                <div class="flex flex-wrap gap-3 pt-1">
-                    <button type="button" @click="abierto = false" class="flex-1 border border-gray-300 text-gray-700 hover:bg-gray-100 py-2.5 rounded-xl font-semibold">Cancelar</button>
-                    <button type="button" @click="guardar()" :disabled="enviando" class="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-2.5 rounded-xl font-semibold"><i class="fas fa-check mr-1"></i><span x-text="enviando ? 'Guardando…' : 'Guardar'"></span></button>
-                </div>
-                <form method="POST" :action="linea.url" x-show="linea.personalizada" data-confirm="Esta línea volverá a las especificaciones e imágenes originales del producto. ¿Continuar?" class="text-center">
-                    @csrf <input type="hidden" name="restablecer" value="1">
-                    <button class="text-xs text-gray-500 hover:text-red-600 underline">Volver a las especificaciones e imágenes del producto</button>
-                </form>
-            </div>
-        </div>
-
-        <script>
-            function lineaProforma() {
-                return {
-                    abierto: false, enviando: false, errores: [], max: {{ \App\Support\LineaProforma::MAX_IMAGENES }},
-                    linea: {url: '', nombre: '', personalizada: false, especificaciones: [], enUso: [], disponibles: []},
-                    seleccion: [], archivos: {},
-                    abrir(d) {
-                        this.linea = JSON.parse(JSON.stringify(d));
-                        this.seleccion = this.linea.enUso.slice();
-                        this.archivos = {}; this.errores = []; this.enviando = false; this.abierto = true;
-                    },
-                    libres() { return this.linea.disponibles.filter(d => !this.seleccion.some(s => s.token === d.token)); },
-                    añadir(im) { if (this.seleccion.length < this.max) { this.seleccion.push(im); } },
-                    mover(i, paso) { const j = i + paso; if (j < 0 || j >= this.seleccion.length) { return; } const t = this.seleccion[i]; this.seleccion[i] = this.seleccion[j]; this.seleccion[j] = t; this.seleccion = this.seleccion.slice(); },
-                    subir(ev) {
-                        Array.from(ev.target.files).forEach(f => {
-                            if (this.seleccion.length >= this.max) { return; }
-                            const token = 'nueva:' + Date.now() + Math.random().toString(36).slice(2, 6);
-                            this.archivos[token] = f;
-                            this.seleccion.push({token: token, url: URL.createObjectURL(f)});
-                        });
-                        ev.target.value = '';
-                    },
-                    async guardar() {
-                        this.enviando = true; this.errores = [];
-                        const fd = new FormData();
-                        fd.append('con_especificaciones', '1'); fd.append('con_imagenes', '1');
-                        fd.append('_token', document.querySelector('meta[name=csrf-token]')?.content || document.querySelector('input[name=_token]').value);
-                        this.linea.especificaciones.forEach((f, i) => { fd.append('especificaciones[' + i + '][k]', f.k); fd.append('especificaciones[' + i + '][v]', f.v); });
-                        let n = 0;
-                        this.seleccion.forEach(im => {
-                            if (im.token.startsWith('nueva:')) { fd.append('nuevas[' + n + ']', this.archivos[im.token]); fd.append('imagenes[]', 'nueva:' + n); n++; }
-                            else { fd.append('imagenes[]', im.token); }
-                        });
-                        try {
-                            const r = await fetch(this.linea.url, {method: 'POST', body: fd, headers: {'Accept': 'application/json'}, redirect: 'manual'});
-                            if (r.status === 422) { const j = await r.json(); this.errores = Object.values(j.errors || {}).flat(); this.enviando = false; return; }
-                            if (r.type === 'opaqueredirect' || r.ok) { window.location.reload(); return; }
-                            this.errores = ['No se pudo guardar (error ' + r.status + ').']; this.enviando = false;
-                        } catch (e) { this.errores = ['No se pudo guardar. Revise la conexión e intente de nuevo.']; this.enviando = false; }
-                    },
-                };
-            }
-        </script>
     </div>
 </body>
 </html>
