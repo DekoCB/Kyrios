@@ -26,68 +26,74 @@
         @include('cotizaciones.partials.mensajes')
 
         {{-- Barra de acciones --}}
-        <div class="flex flex-wrap items-center gap-2 mb-6">
-            <a href="{{ route('cotizaciones.index') }}" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
-                <i class="fas fa-arrow-left"></i> Volver
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-6">
+            {{-- Documentos --}}
+            <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('cotizaciones.index') }}" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm" title="Volver al listado" aria-label="Volver al listado">
+                <i class="fas fa-arrow-left"></i>
             </a>
-            <a href="{{ route('cotizaciones.pdf', $c) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+            <a href="{{ route('cotizaciones.pdf', $c) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                 <i class="fas fa-file-pdf text-red-500"></i> Proforma (US$)
             </a>
-            <a href="{{ route('cotizaciones.pdf', [$c, 'moneda' => 'PEN']) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+            <a href="{{ route('cotizaciones.pdf', [$c, 'moneda' => 'PEN']) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                 <i class="fas fa-file-pdf text-red-500"></i> Proforma (S/)
             </a>
-            <a href="{{ route('cotizaciones.ficha-tecnica', $c) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+            <a href="{{ route('cotizaciones.ficha-tecnica', $c) }}" target="_blank" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                 <i class="fas fa-file-lines text-teal-600"></i> Ficha técnica
             </a>
+            </div>
+            {{-- Gestión de la cotización --}}
+            <div class="flex flex-wrap items-center gap-2">
             @if(auth()->user()->role->nombre === \App\Models\Role::ADMINISTRACION)
             @if($c->puede_editarse)
-                <a href="{{ route('cotizaciones.edit', $c) }}" class="inline-flex items-center gap-2 border border-yellow-300 bg-yellow-50 text-yellow-800 hover:bg-yellow-100 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+                <a href="{{ route('cotizaciones.edit', $c) }}" class="inline-flex items-center gap-2 border border-yellow-300 bg-yellow-50 text-yellow-800 hover:bg-yellow-100 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                     <i class="fas fa-edit"></i> Editar
                 </a>
             @endif
             <form method="POST" action="{{ route('cotizaciones.duplicar', $c) }}" class="inline">@csrf
-                <button class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+                <button class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                     <i class="fas fa-copy"></i> Duplicar
                 </button>
             </form>
             @if(in_array($c->estado, ['pendiente', 'aceptada']))
-                <button type="button" @click="modal = 'renovar'" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+                <button type="button" @click="modal = 'renovar'" class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                     <i class="fas fa-calendar-plus"></i> Renovar validez
                 </button>
             @endif
             @if($c->estado === 'pendiente')
                 <form method="POST" action="{{ route('cotizaciones.estado', $c) }}" class="inline">@csrf <input type="hidden" name="estado" value="aceptada">
-                    <button class="inline-flex items-center gap-2 border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+                    <button class="inline-flex items-center gap-2 border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                         <i class="fas fa-thumbs-up"></i> Marcar aceptada
                     </button>
                 </form>
             @endif
             @if(in_array($c->estado, ['pendiente', 'aceptada']))
-                <button type="button" @click="estadoNuevo = 'rechazada'; modal = 'estado'" class="inline-flex items-center gap-2 border border-red-200 bg-white text-red-700 hover:bg-red-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+                <button type="button" @click="estadoNuevo = 'rechazada'; modal = 'estado'" class="inline-flex items-center gap-2 border border-red-200 bg-white text-red-700 hover:bg-red-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                     <i class="fas fa-thumbs-down"></i> Rechazada
                 </button>
-                <button type="button" @click="estadoNuevo = 'anulada'; modal = 'estado'" class="inline-flex items-center gap-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm">
+                <button type="button" @click="estadoNuevo = 'anulada'; modal = 'estado'" class="inline-flex items-center gap-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                     <i class="fas fa-ban"></i> Anular
                 </button>
             @endif
             @php $notaPedido = \App\Models\NotaPedido::where('cotizacion_id', $c->id)->where('estado', '!=', 'anulada')->first(); @endphp
             @if($notaPedido)
-                <a href="{{ route('notas-pedido.show', $notaPedido) }}" class="inline-flex items-center gap-2 border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 px-4 py-2 rounded-xl text-sm font-medium shadow-sm"><i class="fas fa-dolly"></i> Nota de pedido {{ $notaPedido->codigo }}</a>
+                <a href="{{ route('notas-pedido.show', $notaPedido) }}" class="inline-flex items-center gap-2 border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm"><i class="fas fa-dolly"></i> Nota de pedido {{ $notaPedido->codigo }}</a>
             @elseif($c->estado === 'aceptada' && auth()->user()->role?->nombre === 'Administración')
-                <button type="button" @click="modal = 'nota-pedido'" class="inline-flex items-center gap-2 border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 px-4 py-2 rounded-xl text-sm font-medium shadow-sm"><i class="fas fa-dolly"></i> Generar nota de pedido</button>
+                <button type="button" @click="modal = 'nota-pedido'" class="inline-flex items-center gap-2 border border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm"><i class="fas fa-dolly"></i> Generar nota de pedido</button>
             @endif
             @if($c->estado === 'rechazada')
                 <form method="POST" action="{{ route('cotizaciones.estado', $c) }}" class="inline">@csrf <input type="hidden" name="estado" value="pendiente">
-                    <button class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-medium shadow-sm"><i class="fas fa-undo"></i> Reabrir</button>
+                    <button class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm"><i class="fas fa-undo"></i> Reabrir</button>
                 </form>
             @endif
             @if(in_array($c->estado, ['pendiente', 'aceptada']))
                 <button type="button" @if($c->puede_convertirse) @click="modal = 'convertir'" @else disabled title="Renueve la validez para poder convertirla" @endif
-                        class="ml-auto inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-sm">
+                        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-2 rounded-xl text-[13px] font-semibold shadow-sm whitespace-nowrap">
                     <i class="fas fa-file-invoice"></i> Convertir en venta
                 </button>
             @endif
             @endif
+            </div>
         </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
