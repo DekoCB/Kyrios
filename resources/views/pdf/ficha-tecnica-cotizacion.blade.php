@@ -46,7 +46,7 @@ table.spec td.e { width: 30mm; font-weight: bold; }
     $web = preg_replace('#^www\.#', '', $web);
     // Una hoja por producto (y variante) cotizado, en el orden de la proforma
     $detalles = \App\Support\SeccionesProforma::ordenar($cotizacion->detalles, $cotizacion->formato)
-        ->unique(fn ($d) => $d->producto_id . '-' . ($d->variante_id ?? 0))->values();
+        ->unique(fn ($d) => $d->producto_id . '-' . ($d->variante_id ?? 0) . '-' . md5(json_encode([$d->especificaciones, $d->imagenes])))->values();
 @endphp
 
 <div class="enc"><div class="banda"></div>@if($logo)<img src="{{ $logo }}" alt="Kyrios">@endif</div>
@@ -60,6 +60,8 @@ table.spec td.e { width: 30mm; font-weight: bold; }
         if ($variante) { $fotos = $variante->imagenes()->orderByDesc('es_principal')->orderBy('orden')->limit(2)->get(); }
         if ($fotos->isEmpty() && $producto) { $fotos = $producto->imagenes->take(2); }
         $fotos = $fotos->map(fn ($im) => \App\Support\FichaProducto::imagenDataUri($im))->filter()->values();
+        // Si la línea se personalizó en la proforma, la ficha lleva las mismas imágenes
+        if (is_array($d->imagenes)) { $fotos = \App\Support\LineaProforma::fotos($d); }
 
         $datos = $producto ? (\App\Support\FichaProducto::producto($producto) + ($variante ? \App\Support\FichaProducto::variante($variante) : [])) : [];
         $mat = collect([$datos['Material principal'] ?? null, $datos['Material secundario'] ?? null])->filter()->implode(' | ');
@@ -87,6 +89,8 @@ table.spec td.e { width: 30mm; font-weight: bold; }
             'Vida útil' => $datos['Vida útil'] ?? null,
             'Garantía' => $datos['Garantía'] ?? null,
         ], fn ($x) => filled($x));
+        // ...y las mismas especificaciones que se editaron para esa línea
+        if (is_array($d->especificaciones)) { $filas = \App\Support\LineaProforma::especificaciones($d); }
         $aplicaciones = filled($producto?->descripcion) ? $producto->descripcion
             : collect([$datos['Tipo de luminaria'] ?? null, isset($datos['Uso']) ? 'para uso ' . mb_strtolower($datos['Uso']) : null, $datos['Aplicación'] ?? null])->filter()->implode(' · ');
         $sello = str_contains(mb_strtoupper(($datos['Fuente de luz'] ?? '') . ' ' . ($datos['Tipo de lámpara'] ?? '')), 'LED');

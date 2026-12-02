@@ -241,6 +241,20 @@ class ProformaLineasPersonalizadasTest extends TestCase
         $this->get(route('cotizaciones.ficha-tecnica', [$c, 'linea' => 999999]))->assertNotFound();
     }
 
+    public function test_la_ficha_tecnica_lleva_las_especificaciones_y_las_imagenes_editadas_de_la_linea(): void
+    {
+        $c = $this->cotizacion();
+        $d = $c->detalles()->orderBy('id')->first();
+        $this->post($this->url($c, $d), ['especificaciones' => [['k' => 'Acabado', 'v' => 'dorado cepillado'], ['k' => 'Garantía', 'v' => '5 años']], 'con_imagenes' => 1, 'imagenes' => []]);
+
+        $c = $c->fresh()->load(['cliente', 'detalles.producto.imagenes', 'detalles.producto.tipoProducto', 'detalles.producto.tipoLuminaria', 'detalles.variante.color', 'detalles.variante.imagenPrincipal']);
+        $html = view('pdf.ficha-tecnica-cotizacion', ['cotizacion' => $c, 'empresa' => new \App\Models\Empresa(['razon_social' => 'KYRIOS', 'ruc' => '1', 'email' => 'a@b.pe', 'web' => 'www.kyrios.com.pe'])])->render();
+
+        $this->assertStringContainsString('dorado cepillado', $html);
+        $this->assertStringContainsString('5 años', $html);
+        $this->assertStringContainsString('Sin foto', $html, 'sin imágenes elegidas la ficha no inventa fotos');
+    }
+
     public function test_la_tabla_cierra_con_una_fila_vacia_y_no_empieza_con_ella(): void
     {
         $html = $this->htmlProforma($this->cotizacion());
