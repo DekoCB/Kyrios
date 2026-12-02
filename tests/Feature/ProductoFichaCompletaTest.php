@@ -134,6 +134,37 @@ class ProductoFichaCompletaTest extends TestCase
         $this->assertEquals(120, $this->variante->fresh()->largo);
     }
 
+    public function test_actualizar_corrige_lo_descriptivo_no_borra_con_celdas_vacias_y_se_puede_deshacer(): void
+    {
+        $this->producto->update(['material_1' => 'acero', 'material_2' => 'cristal', 'uso' => 'interior', 'ip' => '20']);
+        $this->variante->update(['potencia_w' => 75, 'ancho' => 100, 'acabado_1' => 'gris']);
+
+        // Excel: material 1 distinto, material 2 vacío, uso igual, IP 44, ancho 150, potencia «2020» (fecha mal leída), acabado en mayúsculas, otra marca
+        $this->excel([[0 => '25-0573-N3-B8', 1 => 'KLU01-00003', 6 => 'LEDS-C4 (1)', 11 => 'Interior', 15 => 'GRIS', 17 => 'aluminio', 31 => 2020, 21 => 150, 45 => 44.0]]);
+
+        $this->artisan('productos:completar-desde-excel', ['archivo' => $this->excel, '--actualizar' => true])->assertSuccessful();
+        $this->assertSame('acero', $this->producto->fresh()->material_1, 'simulación: no cambia nada');
+
+        $this->artisan('productos:completar-desde-excel', ['archivo' => $this->excel, '--actualizar' => true, '--aplicar' => true])->assertSuccessful();
+
+        $p = $this->producto->fresh();
+        $v = $this->variante->fresh();
+        $this->assertSame('aluminio', $p->material_1);
+        $this->assertSame('cristal', $p->material_2, 'una celda vacía no borra el dato');
+        $this->assertSame('44', $p->ip);
+        $this->assertEquals(150, $v->ancho);
+        $this->assertEquals(75, $v->potencia_w, 'una potencia que parece fecha no se usa');
+        $this->assertSame('gris', $v->acabado_1, 'solo cambia mayúsculas: no es una corrección');
+
+        $respaldo = collect(glob(storage_path('app/private/respaldos/completar_productos_*.json') ?: []))->merge(glob(storage_path('app/respaldos/completar_productos_*.json')))->sort()->last();
+        $this->assertNotNull($respaldo, 'queda un respaldo con los valores anteriores');
+
+        $this->artisan('productos:completar-desde-excel', ['--deshacer' => $respaldo])->assertSuccessful();
+        $this->assertSame('acero', $this->producto->fresh()->material_1);
+        $this->assertEquals(100, $this->variante->fresh()->ancho);
+        @unlink($respaldo);
+    }
+
     public function test_un_excel_con_otra_estructura_se_rechaza_sin_cambiar_nada(): void
     {
         $libro = new Spreadsheet();
