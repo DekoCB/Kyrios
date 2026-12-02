@@ -31,7 +31,7 @@ class Producto extends Model
         'tipo_producto_id', 'tipo_luminaria_id', 'nombre_fabrica', 'nombre_kyrios', 'linea', 'procedencia',
         'fuente_luz', 'uso', 'aplicacion_2', 'material_1', 'material_2', 'nivel_potencia', 'voltaje',
         'ip', 'ik', 'cri', 'angulo_apertura', 'driver', 'regulable', 'protocolo_regulacion',
-        'ficha_tecnica', 'observaciones', 'estilos', 'tipos_instalacion', 'tipos_proyecto',
+        'ficha_tecnica', 'observaciones', 'estilos', 'tipos_instalacion', 'tipos_proyecto', 'ugr', 'ambientes',
     ];
 
     /**
@@ -54,6 +54,7 @@ class Producto extends Model
         'estilos'             => 'array',
         'tipos_instalacion'   => 'array',
         'tipos_proyecto'      => 'array',
+        'ambientes'           => 'array',
     ];
 
     /**

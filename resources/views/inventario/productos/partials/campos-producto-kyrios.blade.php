@@ -15,7 +15,7 @@
         ['procedencia', 'Procedencia'], ['fuente_luz', 'Fuente de luz'], ['uso', 'Uso (interior / exterior…)'],
         ['aplicacion_2', 'Aplicación 2'], ['material_1', 'Material 1'], ['material_2', 'Material 2'],
         ['nivel_potencia', 'Nivel de potencia'], ['voltaje', 'Voltaje'], ['angulo_apertura', 'Ángulo de apertura'],
-        ['ip', 'IP'], ['ik', 'IK'], ['cri', 'CRI'], ['driver', 'Driver (incluido / no incluido)'],
+        ['ip', 'IP'], ['ik', 'IK'], ['cri', 'CRI'], ['ugr', 'UGR'], ['driver', 'Driver (incluido / no incluido)'],
         ['protocolo_regulacion', 'Protocolo de regulación'], ['ficha_tecnica', 'Ficha técnica (SI / URL)'],
     ];
     $listas = [

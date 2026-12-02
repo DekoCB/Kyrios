@@ -233,7 +233,7 @@ class ProductoController extends Controller
             'nombre_fabrica' => $txt(150), 'nombre_kyrios' => $txt(150),
             'linea' => $txt(60), 'procedencia' => $txt(40), 'fuente_luz' => $txt(40), 'uso' => $txt(40),
             'aplicacion_2' => $txt(60), 'material_1' => $txt(60), 'material_2' => $txt(60),
-            'nivel_potencia' => $txt(40), 'voltaje' => $txt(40), 'ip' => $txt(10), 'ik' => $txt(10), 'cri' => $txt(10),
+            'nivel_potencia' => $txt(40), 'voltaje' => $txt(40), 'ip' => $txt(10), 'ik' => $txt(10), 'cri' => $txt(10), 'ugr' => $txt(20),
             'angulo_apertura' => $txt(60), 'driver' => $txt(30), 'regulable' => 'nullable|boolean',
             'protocolo_regulacion' => $txt(80), 'ficha_tecnica' => $txt(255), 'observaciones' => 'nullable|string',
             'estilos' => 'nullable|array', 'estilos.*' => 'string|max:60|in:' . implode(',', array_keys(config('kyrios.estilos'))),
@@ -259,6 +259,9 @@ class ProductoController extends Controller
             'diametro_agujero' => 'nullable|numeric|min:0', 'potencia_w' => 'nullable|numeric|min:0', 'lumenes' => 'nullable|numeric|min:0',
             'temperatura_color' => 'nullable|integer|min:0',
             'estado_dano' => 'nullable|in:ninguno,leve,moderado,grave', 'observacion_dano' => 'nullable|string',
+            'largo' => 'nullable|numeric|min:0', 'salida' => 'nullable|numeric|min:0', 'incluye_lampara' => 'nullable|string|max:40',
+            'lumenes_nominal' => 'nullable|string|max:60', 'estado_registro' => 'nullable|string|max:60', 'estado_imagen' => 'nullable|string|max:60',
+            'caja_lado_cm' => 'nullable|numeric|min:0', 'caja_ancho_cm' => 'nullable|numeric|min:0', 'caja_alto_cm' => 'nullable|numeric|min:0',
         ];
 
         return collect($reglas)->mapWithKeys(fn ($r, $k) => [$prefijo . $k => $r])->all();

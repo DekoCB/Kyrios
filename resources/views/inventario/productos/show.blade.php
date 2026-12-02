@@ -185,6 +185,8 @@
                 </div>
                 @endif
 
+                @include('inventario.productos.partials.ficha-completa')
+
                 <!-- Tarjeta de stock -->
                 <div class="bg-white rounded-lg shadow-md overflow-hidden">
                     <div class="bg-green-600 px-6 py-3">

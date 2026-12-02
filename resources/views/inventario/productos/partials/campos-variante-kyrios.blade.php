@@ -20,11 +20,11 @@
         'Dimensiones (mm)' => [
             ['diametro', 'Diámetro / lado', 'number'], ['alto', 'Alto', 'number'], ['ancho', 'Ancho', 'number'],
             ['profundidad', 'Profundidad', 'number'], ['alto_suspendido', 'Alto suspendido', 'number'],
-            ['diametro_agujero', 'Diám. agujero', 'number'],
+            ['diametro_agujero', 'Diám. agujero', 'number'], ['largo', 'Largo', 'number'], ['salida', 'Salida', 'number'],
         ],
         'Lámpara y luz' => [
-            ['socket', 'Socket', 'text'], ['num_lamparas', 'N° de lámparas (x1, x2…)', 'text'],
-            ['potencia_w', 'Potencia (W)', 'number'], ['lumenes', 'Lúmenes', 'number'],
+            ['socket', 'Socket', 'text'], ['num_lamparas', 'N° de lámparas (x1, x2…)', 'text'], ['incluye_lampara', 'Incluye lámpara', 'text'],
+            ['potencia_w', 'Potencia (W)', 'number'], ['lumenes', 'Lúmenes (reales)', 'number'], ['lumenes_nominal', 'Lúmenes (nominales)', 'text'],
             ['temperatura_color', 'T° color (K)', 'number'], ['tonalidad_luz', 'Tonalidad de luz', 'text'],
         ],
         'Atributos que diferencian la variante' => [
@@ -37,9 +37,14 @@
             ['ip', 'IP', 'text'], ['cri', 'CRI', 'text'],
             ['otros', 'Otros', 'textarea'],
         ],
-        'Códigos' => [
+        'Dimensiones de la caja (cm)' => [
+            ['caja_lado_cm', 'Lado', 'number'], ['caja_ancho_cm', 'Ancho', 'number'], ['caja_alto_cm', 'Alto', 'number'],
+        ],
+        'Códigos y estado' => [
             ['codigo_fabricante', 'Código del fabricante', 'text'],
             ['codigo_excel', '2° código (Excel anterior)', 'text'],
+            ['estado_registro', 'Estado de registro', 'text'],
+            ['estado_imagen', 'Estado de la imagen', 'text'],
         ],
     ];
     $clase = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500';

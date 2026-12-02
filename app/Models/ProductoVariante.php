@@ -33,6 +33,7 @@ class ProductoVariante extends Model
         'temperatura_color', 'tonalidad_luz', 'estado_dano', 'observacion_dano',
         'tipo_lampara', 'angulo_haz', 'protocolo_regulacion', 'eficiencia_luminica', 'garantia_meses', 'vida_util_horas', 'ip', 'cri', 'otros',
         'precio_fabrica', 'peso', 'volumen', 'embalado', 'medida_embalaje', 'cantidad_por_caja', 'codigos_relacionados',
+        'largo', 'salida', 'incluye_lampara', 'lumenes_nominal', 'estado_registro', 'estado_imagen', 'caja_lado_cm', 'caja_ancho_cm', 'caja_alto_cm',
     ];
 
     protected $casts = [
