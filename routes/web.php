@@ -217,7 +217,22 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{interaccion}', [$c, 'destroy'])->whereNumber('interaccion')->name('destroy');
         });
 
-        Route::get('/estadisticas', [$mk . 'EstadisticaController', 'index'])->name('estadisticas.index');
+        Route::prefix('resultados')->name('resultados.')->group(function () use ($mk) {
+            $c = $mk . 'ResultadoMensualController';
+            Route::get('/', [$c, 'index'])->name('index');
+            Route::post('/', [$c, 'store'])->name('store');
+            Route::delete('/{resultado}', [$c, 'destroy'])->whereNumber('resultado')->name('destroy');
+        });
+
+        // Manual de marca y logotipos: solo Marketing y Administración (este grupo ya lo restringe)
+        Route::prefix('marca')->name('marca.')->group(function () use ($mk) {
+            $c = $mk . 'RecursoMarcaController';
+            Route::get('/', [$c, 'index'])->name('index');
+            Route::post('/', [$c, 'store'])->name('store');
+            Route::get('/{recurso}/descargar', [$c, 'descargar'])->whereNumber('recurso')->name('descargar');
+            Route::get('/{recurso}/ver', [$c, 'ver'])->whereNumber('recurso')->name('ver');
+            Route::delete('/{recurso}', [$c, 'destroy'])->whereNumber('recurso')->name('destroy');
+        });
 
         Route::prefix('competencia')->name('competencia.')->group(function () use ($mk) {
             $c = $mk . 'CompetenciaController';

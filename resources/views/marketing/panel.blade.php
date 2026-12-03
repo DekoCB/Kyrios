@@ -32,7 +32,7 @@
     <div class="bg-white rounded-xl shadow-sm p-5 lg:col-span-2">
         <div class="flex items-center justify-between mb-3">
             <h2 class="font-bold text-gray-800">Redes: este mes</h2>
-            <a href="{{ route('marketing.estadisticas.index') }}" class="text-sm text-blue-700 hover:underline">Ver estadísticas</a>
+            <a href="{{ route('marketing.resultados.index') }}" class="text-sm text-blue-700 hover:underline">Resultados mensuales</a>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-center">
             @foreach([['Alcance', $mes['alcance']], ['Impresiones', $mes['impresiones']], ['Interacciones', $mes['interacciones']], ['Engagement', null]] as [$etq, $val])

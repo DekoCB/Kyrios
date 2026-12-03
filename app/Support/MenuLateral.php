@@ -353,10 +353,11 @@ class MenuLateral
                 self::enlace('Calendario', 'fa-calendar-days', 'marketing.publicaciones.calendario'),
                 self::enlace('Publicaciones', 'fa-pen-to-square', 'marketing.publicaciones.index', ['marketing.publicaciones.index', 'marketing.publicaciones.create', 'marketing.publicaciones.edit']),
                 self::enlace('Biblioteca multimedia', 'fa-photo-film', 'marketing.medios.index', ['marketing.medios.*']),
+                self::enlace('Manual de marca y logos', 'fa-swatchbook', 'marketing.marca.index', ['marketing.marca.*']),
             ]),
             self::enlace('Bandeja de entrada', 'fa-inbox', 'marketing.interacciones.index', ['marketing.interacciones.*'], Interaccion::where('estado', 'pendiente')->count()),
             self::grupo('mkt-analitica', 'Analítica', 'fa-chart-line', [
-                self::enlace('Estadísticas', 'fa-chart-column', 'marketing.estadisticas.index', ['marketing.estadisticas.*']),
+                self::enlace('Resultados mensuales', 'fa-table-list', 'marketing.resultados.index', ['marketing.resultados.*']),
                 self::enlace('Competencia', 'fa-binoculars', 'marketing.competencia.index', ['marketing.competencia.*']),
                 self::enlace('Campañas publicitarias', 'fa-rectangle-ad', 'marketing.campanas.index', ['marketing.campanas.*']),
                 self::enlace('Reportes', 'fa-file-lines', 'marketing.reportes.index', ['marketing.reportes.*']),

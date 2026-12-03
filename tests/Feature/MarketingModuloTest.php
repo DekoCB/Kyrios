@@ -68,7 +68,7 @@ class MarketingModuloTest extends TestCase
     public function test_marketing_y_administracion_acceden_todos_los_demas_roles_no(): void
     {
         $rutas = [route('marketing.dashboard'), route('marketing.cuentas.index'), route('marketing.publicaciones.index'), route('marketing.publicaciones.calendario'),
-            route('marketing.medios.index'), route('marketing.interacciones.index'), route('marketing.estadisticas.index'), route('marketing.competencia.index'),
+            route('marketing.medios.index'), route('marketing.interacciones.index'), route('marketing.resultados.index'), route('marketing.marca.index'), route('marketing.competencia.index'),
             route('marketing.campanas.index'), route('marketing.reportes.index')];
 
         foreach ($rutas as $r) {
@@ -250,17 +250,11 @@ class MarketingModuloTest extends TestCase
         $this->assertNull($f['engagement']);
     }
 
-    public function test_la_pantalla_de_estadisticas_con_comparacion_y_filtros(): void
+    public function test_la_pantalla_de_estadisticas_ya_no_existe(): void
     {
-        $c = $this->datosEstadisticas();
-        Metrica::create(['cuenta_id' => $c->id, 'fecha' => '2026-10-10', 'seguidores' => 950, 'alcance' => 250, 'interacciones' => 20]);
-
-        $this->get(route('marketing.estadisticas.index', ['periodo' => 'mes', 'fecha' => '2026-11-15', 'comparar' => 1]))
-            ->assertOk()->assertSee('Noviembre 2026')->assertSee('vs. período anterior')->assertSee('kyrios_lighting')->assertSee('grafico-seguidores-0');
-        $this->get(route('marketing.estadisticas.index', ['periodo' => 'rango', 'desde' => '2026-11-01', 'hasta' => '2026-11-12', 'red' => 'instagram', 'cuenta' => $c->id]))->assertOk();
-        $this->get(route('marketing.estadisticas.index', ['periodo' => 'semana', 'fecha' => '2026-11-10']))->assertOk()->assertSee('Semana del');
-        $this->get(route('marketing.estadisticas.index', ['periodo' => 'rango', 'desde' => 'basura', 'hasta' => '???']))->assertOk();
-        $this->get(route('marketing.estadisticas.index', ['periodo' => 'hack', 'fecha' => 'no-fecha']))->assertOk();
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('marketing.estadisticas.index'));
+        $this->get('/marketing/estadisticas')->assertNotFound();
+        $this->get(route('marketing.dashboard'))->assertOk()->assertDontSee('Ver estadísticas')->assertSee('Resultados mensuales');
     }
 
     public function test_las_mejores_publicaciones_salen_ordenadas_por_interacciones(): void
