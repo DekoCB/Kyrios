@@ -30,8 +30,7 @@ class HerramientaController extends Controller
             ->orderBy('nombre');
 
         if ($request->filled('q')) {
-            $q = trim($request->q);
-            $consulta->where(fn ($w) => $w->where('nombre', 'like', "%{$q}%")->orWhere('codigo', 'like', "%{$q}%")->orWhere('categoria', 'like', "%{$q}%"));
+            \App\Support\Buscador::aplicar($consulta, $request->q, ['nombre', 'categoria'], ['codigo']);
         }
         if ($request->query('estado', 'activa') !== 'todas') {
             $consulta->where('estado', 'activa');

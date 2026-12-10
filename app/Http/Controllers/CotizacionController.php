@@ -68,9 +68,7 @@ class CotizacionController extends Controller
         $query = (clone $base)->with(['cliente', 'vendedor', 'almacen'])->latest('fecha')->latest('id');
 
         if ($request->filled('q')) {
-            $q = trim($request->q);
-            $query->where(fn ($w) => $w->where('codigo', 'like', "%{$q}%")
-                ->orWhereHas('cliente', fn ($c) => $c->where('nombre', 'like', "%{$q}%")->orWhere('numero_documento', 'like', "%{$q}%")));
+            \App\Support\Buscador::aplicar($query, $request->q, ['referencia'], ['codigo'], ['cliente' => [['nombre', 'contacto'], ['numero_documento']]]);
         }
         if ($request->filled('estado')) {
             match ($request->estado) {

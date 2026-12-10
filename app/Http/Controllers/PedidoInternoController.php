@@ -50,9 +50,7 @@ class PedidoInternoController extends Controller
         $consulta = $this->visibles()->with(['solicitante', 'origen', 'destino'])->withCount('detalles')->latest('id');
 
         if ($request->filled('buscar')) {
-            $q = $request->buscar;
-            $consulta->where(fn ($w) => $w->where('codigo', 'like', "%{$q}%")->orWhere('area', 'like', "%{$q}%")
-                ->orWhereHas('solicitante', fn ($u) => $u->where('name', 'like', "%{$q}%")));
+            \App\Support\Buscador::aplicar($consulta, $request->buscar, ['area'], ['codigo'], ['solicitante' => [['name'], []]]);
         }
         if (in_array($request->estado, ['pendiente', 'atendido', 'cancelado'], true)) {
             $consulta->where('estado', $request->estado);

@@ -83,11 +83,27 @@ class ClienteController extends Controller
         return $conteo;
     }
 
+    /** Sugerencias mientras se escribe en el buscador del listado (mismas reglas y mismo alcance que el listado). */
+    public function sugerencias(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            \App\Support\Buscador::ordenar($this->consulta($request), $q, 'clientes.nombre')->orderBy('nombre')->limit(8)
+                ->get(['id', 'codigo', 'nombre', 'contacto', 'tipo_documento', 'numero_documento', 'telefono', 'email'])
+        );
+    }
+
     public function index(Request $request)
     {
         $clientes = $this->consulta($request)
             ->withCount(['ventas' => fn ($q) => $q->whereNotIn('tipo_comprobante', Cliente::TIPOS_NOTA), 'cotizaciones'])
             ->conTotalComprado()
+            // Con texto escrito, los que empiezan con él salen primero
+            ->tap(fn ($q) => \App\Support\Buscador::ordenar($q, $request->q, 'clientes.nombre'))
             // Por ID de cliente (KYR001…): del más reciente al más antiguo, o al revés con ?orden=antiguo
             ->orderByRaw('CAST(SUBSTRING(codigo, 4) AS UNSIGNED) ' . ($request->input('orden') === 'antiguo' ? 'asc' : 'desc'))
             ->orderBy('id', $request->input('orden') === 'antiguo' ? 'asc' : 'desc')

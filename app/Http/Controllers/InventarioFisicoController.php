@@ -76,15 +76,7 @@ class InventarioFisicoController extends Controller
         }
 
         if ($request->filled('buscar')) {
-            $buscar = '%' . addcslashes((string) $request->buscar, '%_\\') . '%';
-            $query->where(function ($q) use ($buscar) {
-                $q->where('productos.nombre', 'like', $buscar)
-                  ->orWhere('productos.nombre_fabrica', 'like', $buscar)
-                  ->orWhere('productos.nombre_kyrios', 'like', $buscar)
-                  ->orWhere('productos.codigo', 'like', $buscar)
-                  ->orWhereHas('variante', fn ($v) => $v->where('codigo_kyrios', 'like', $buscar)
-                      ->orWhere('codigo_fabricante', 'like', $buscar)->orWhere('codigo_excel', 'like', $buscar));
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['productos.nombre', 'productos.nombre_fabrica', 'productos.nombre_kyrios'], ['productos.codigo'], ['variante' => [[], ['codigo_kyrios', 'codigo_fabricante', 'codigo_excel']]]);
         }
 
         if ($request->boolean('solo_faltantes')) {

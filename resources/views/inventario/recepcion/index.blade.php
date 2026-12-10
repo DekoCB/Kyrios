@@ -313,7 +313,7 @@
         clearTimeout(st); var q = this.value.trim();
         st = setTimeout(function () {
             var box = $('rxSearchResults'); box.innerHTML = '';
-            if (q.length < 2) return;
+            if (q.length < 1) return;
             api(URLS.variantes + '?q=' + encodeURIComponent(q) + paramAlmacen()).then(function (list) {
                 if (!Array.isArray(list) || !list.length) { box.appendChild(el('div', 'rx-sub', 'Sin resultados.')); return; }
                 list.forEach(function (v) {

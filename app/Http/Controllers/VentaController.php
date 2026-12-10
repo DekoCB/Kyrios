@@ -48,12 +48,7 @@ class VentaController extends Controller
         $query = (clone $base)->with('vendedor', 'cliente', 'almacen');
 
         if ($request->filled('buscar')) {
-            $q = $request->buscar;
-            $query->where(function ($w) use ($q) {
-                $w->where('codigo', 'like', "%{$q}%")
-                  ->orWhereHas('cliente', fn($c) => $c->where('nombre', 'like', "%{$q}%")
-                      ->orWhere('numero_documento', 'like', "%{$q}%"));
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, [], ['codigo'], ['cliente' => [['nombre', 'contacto'], ['numero_documento']]]);
         }
 
         if ($request->filled('estado_pago')) {

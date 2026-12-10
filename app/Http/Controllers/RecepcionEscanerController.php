@@ -73,17 +73,12 @@ class RecepcionEscanerController extends Controller
     public function variantes(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
-        if (mb_strlen($q) < 2) {
+        if ($q === '') {
             return response()->json([]);
         }
 
-        $variantes = ProductoVariante::activas()
-            ->where(function ($w) use ($q) {
-                $w->where('codigo_kyrios', 'like', "%{$q}%")->orWhere('codigo_fabricante', 'like', "%{$q}%")
-                    ->orWhere('codigo_excel', 'like', "%{$q}%")
-                    ->orWhereHas('producto', fn ($p) => $p->where('nombre', 'like', "%{$q}%")->orWhere('nombre_fabrica', 'like', "%{$q}%")
-                        ->orWhere('nombre_kyrios', 'like', "%{$q}%")->orWhere('codigo', 'like', "%{$q}%"));
-            })
+        // Desde una letra y con varias palabras, igual que el buscador de productos
+        $variantes = \App\Support\BuscadorProductos::aplicarAVariantes(ProductoVariante::activas(), $q)
             ->with(['producto:id,codigo,nombre,nombre_fabrica,nombre_kyrios,marca_id', 'producto.marca:id,nombre', 'imagenPrincipal'])
             ->limit(15)->get();
 

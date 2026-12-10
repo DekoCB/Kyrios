@@ -431,6 +431,7 @@ Route::middleware('auth')->group(function () {
     // Lectura: Administración, Contador, Marketing y Ventas (el listado y la ficha)
     Route::prefix('clientes')->name('clientes.')->middleware('role:Administración,Contador,Marketing,Ventas')->group(function () {
         Route::get('/', [ClienteController::class, 'index'])->name('index');
+        Route::get('/sugerencias', [ClienteController::class, 'sugerencias'])->name('sugerencias');
         Route::get('/{cliente}', [ClienteController::class, 'show'])->whereNumber('cliente')->name('show');
     });
     // Exportar y eliminar: Administración y Contador

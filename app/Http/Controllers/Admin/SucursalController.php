@@ -307,12 +307,7 @@ class SucursalController extends Controller
             $query->where('estado_pago', $request->estado);
         }
         if ($request->filled('q')) {
-            $q = $request->q;
-            $query->where(function ($sub) use ($q) {
-                $sub->where('codigo', 'like', "%{$q}%")
-                    ->orWhereHas('cliente', fn($c) => $c->where('nombre', 'like', "%{$q}%")
-                        ->orWhere('numero_documento', 'like', "%{$q}%"));
-            });
+            \App\Support\Buscador::aplicar($query, $request->q, [], ['codigo'], ['cliente' => [['nombre', 'contacto'], ['numero_documento']]]);
         }
 
         $ventas = $query->paginate(30)->withQueryString();

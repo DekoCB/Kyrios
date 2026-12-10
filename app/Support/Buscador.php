@@ -35,23 +35,34 @@ class Buscador
      *
      * @param  array<int,string>  $columnas  columnas de texto (nombre, correo…)
      * @param  array<int,string>  $codigos   columnas de documento o código: también se comparan sin guiones, puntos ni espacios
+     * @param  array<string,array{0?:array<int,string>,1?:array<int,string>}>  $relaciones  relación => [columnas de texto, columnas de código]:
+     *         cada palabra también puede estar en la tabla relacionada (p. ej. 'cliente' => [['nombre'], ['numero_documento']])
      */
-    public static function aplicar(Builder|QueryBuilder $consulta, ?string $texto, array $columnas, array $codigos = []): Builder|QueryBuilder
+    public static function aplicar(Builder|QueryBuilder $consulta, ?string $texto, array $columnas, array $codigos = [], array $relaciones = []): Builder|QueryBuilder
     {
         foreach (self::palabras($texto) as $palabra) {
             $like = self::like($palabra);
             $plano = self::like(self::sinSeparadores($palabra));
-            $consulta->where(function ($w) use ($columnas, $codigos, $like, $plano) {
-                foreach (array_merge($columnas, $codigos) as $c) {
-                    $w->orWhere($c, 'like', $like);
-                }
-                foreach ($codigos as $c) {
-                    $w->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE({$c}, '-', ''), '.', ''), ' ', ''), '/', '') like ?", [$plano]);
+            $consulta->where(function ($w) use ($columnas, $codigos, $relaciones, $like, $plano) {
+                self::condicion($w, $columnas, $codigos, $like, $plano);
+                foreach ($relaciones as $relacion => [$cols, $cods]) {
+                    $w->orWhereHas($relacion, fn ($r) => $r->where(fn ($x) => self::condicion($x, $cols ?? [], $cods ?? [], $like, $plano)));
                 }
             });
         }
 
         return $consulta;
+    }
+
+    /** Una palabra contra columnas de texto y de código (todas unidas con OR). */
+    private static function condicion($w, array $columnas, array $codigos, string $like, string $plano): void
+    {
+        foreach (array_merge($columnas, $codigos) as $c) {
+            $w->orWhere($c, 'like', $like);
+        }
+        foreach ($codigos as $c) {
+            $w->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE({$c}, '-', ''), '.', ''), ' ', ''), '/', '') like ?", [$plano]);
+        }
     }
 
     /** Los que empiezan con lo escrito, luego los que tienen una palabra que empieza así, y al final el resto. */

@@ -18,11 +18,7 @@ class PedidoController extends Controller
             ->orderBy('created_at', 'desc');
 
         if ($request->filled('buscar')) {
-            $q = $request->buscar;
-            $query->where(function ($w) use ($q) {
-                $w->where('codigo', 'like', "%{$q}%")
-                  ->orWhereHas('proveedor', fn($p) => $p->where('razon_social', 'like', "%{$q}%"));
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, [], ['codigo'], ['proveedor' => [['razon_social', 'nombre_comercial'], ['ruc']]]);
         }
 
         if ($request->filled('estado')) {

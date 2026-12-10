@@ -41,7 +41,7 @@ class GuiaRemisionController extends Controller
             $query->whereDate('fecha_traslado', '<=', $request->fecha_hasta);
         }
         if ($request->filled('buscar')) {
-            $query->where('numero_guia', 'like', '%' . $request->buscar . '%');
+            \App\Support\Buscador::aplicar($query, $request->buscar, [], ['numero_guia']);
         }
 
         $guias = $query->latest()->paginate(20)->withQueryString();

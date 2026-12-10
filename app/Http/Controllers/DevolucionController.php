@@ -37,13 +37,7 @@ class DevolucionController extends Controller
             ->groupBy('numero_guia');
 
         if ($request->filled('buscar')) {
-            $q = $request->buscar;
-            $query->where(function ($w) use ($q) {
-                $w->where('numero_guia', 'like', "%{$q}%")
-                  ->orWhere('documento_referencia', 'like', "%{$q}%")
-                  ->orWhere('observaciones', 'like', "%{$q}%")
-                  ->orWhereHas('producto', fn($p) => $p->where('nombre', 'like', "%{$q}%"));
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['observaciones'], ['numero_guia', 'documento_referencia'], ['producto' => [['nombre', 'nombre_kyrios', 'nombre_fabrica'], ['codigo']]]);
         }
 
         if ($request->filled('almacen_id')) {

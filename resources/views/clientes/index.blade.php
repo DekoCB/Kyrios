@@ -51,10 +51,50 @@
 
         {{-- Filtros --}}
         <form method="GET" class="bg-white rounded-xl shadow-sm p-4 mb-6 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-            <div class="md:col-span-2">
+            <div class="md:col-span-2 relative" x-data="sugerenciasClientes()" @click.outside="abierto = false">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Buscar</label>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="ID (KYR), nombre, documento, teléfono, correo o contacto"
+                <input type="text" name="q" x-model="q" @input.debounce.250ms="buscar()" @focus="abierto = lista.length > 0" @keydown.escape="abierto = false"
+                       @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="if (activo >= 0 && abierto) { $event.preventDefault(); ir(lista[activo]); }"
+                       value="{{ request('q') }}" autocomplete="off" role="combobox" aria-expanded="false" :aria-expanded="abierto"
+                       placeholder="ID (KYR), nombre, documento, teléfono, correo o contacto"
                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                <div x-show="abierto && lista.length" x-cloak class="absolute z-30 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-80 overflow-y-auto" role="listbox">
+                    <template x-for="(c, i) in lista" :key="c.id">
+                        <a :href="'{{ url('clientes') }}/' + c.id" role="option" @mouseenter="activo = i"
+                           :class="activo === i ? 'bg-blue-50 kyr-activo' : ''" class="block px-3 py-2 border-b border-gray-50 last:border-0 hover:bg-blue-50">
+                            <span class="block text-sm font-medium text-gray-900 truncate" x-html="resaltar(c.nombre)"></span>
+                            <span class="block text-xs text-gray-500 truncate">
+                                <span class="font-mono" x-html="resaltar(c.codigo || '')"></span>
+                                <span x-show="c.contacto"> · <span x-html="resaltar(c.contacto || '')"></span></span>
+                                <span x-show="c.numero_documento"> · <span x-text="c.tipo_documento"></span> <span x-html="resaltar(c.numero_documento || '')"></span></span>
+                            </span>
+                        </a>
+                    </template>
+                </div>
+                <script>
+                    function sugerenciasClientes() {
+                        return {
+                            q: @json((string) request('q')), lista: [], abierto: false, activo: -1,
+                            async buscar() {
+                                const t = this.q.trim();
+                                if (!t) { this.lista = []; this.abierto = false; return; }
+                                try {
+                                    const r = await fetch('{{ route('clientes.sugerencias') }}?q=' + encodeURIComponent(t) + '&base={{ request('base') }}', { headers: { 'Accept': 'application/json' } });
+                                    this.lista = r.ok ? await r.json() : [];
+                                } catch (e) { this.lista = []; }
+                                this.activo = -1; this.abierto = this.lista.length > 0;
+                            },
+                            mover(p) { if (!this.lista.length) { return; } this.abierto = true; this.activo = (this.activo + p + this.lista.length) % this.lista.length; },
+                            ir(c) { window.location = '{{ url('clientes') }}/' + c.id; },
+                            resaltar(texto) {
+                                const esc = s => s.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+                                const palabras = this.q.trim().split(/\s+/).filter(Boolean).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+                                const base = esc(String(texto || ''));
+                                return palabras.length ? base.replace(new RegExp('(' + palabras.join('|') + ')', 'gi'), '<mark class="kyr-mark">$1</mark>') : base;
+                            },
+                        };
+                    }
+                </script>
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Documento</label>

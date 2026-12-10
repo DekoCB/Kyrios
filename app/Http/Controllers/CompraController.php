@@ -38,11 +38,7 @@ class CompraController extends Controller
             ->orderBy('created_at', 'desc');
 
         if ($request->filled('buscar')) {
-            $q = $request->buscar;
-            $query->where(function ($w) use ($q) {
-                $w->where('numero_factura', 'like', "%{$q}%")
-                  ->orWhere('codigo', 'like', "%{$q}%");
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, [], ['numero_factura', 'codigo'], ['proveedor' => [['razon_social', 'nombre_comercial'], ['ruc']]]);
         }
 
         if ($request->filled('proveedor_id')) {

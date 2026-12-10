@@ -324,7 +324,7 @@ class CajaChicaController extends Controller
         $q = trim((string) $request->query('q', ''));
         $gastos = CajaChicaMovimiento::where('tipo', 'gasto')->where('estado', '!=', 'rechazado')
             ->when(!$this->esAdmin(), fn ($c) => $c->whereHas('caja', fn ($w) => $w->where('responsable_id', auth()->id())))
-            ->when($q !== '', fn ($c) => $c->where(fn ($w) => $w->where('concepto', 'like', "%{$q}%")->orWhere('emisor', 'like', "%{$q}%")))
+            ->when($q !== '', fn ($c) => \App\Support\Buscador::aplicar($c, $q, ['concepto', 'emisor']))
             ->orderByDesc('fecha')->orderByDesc('id')->limit(80)->get();
 
         // Un comprobante repartido aparece una sola vez, con todos sus conceptos

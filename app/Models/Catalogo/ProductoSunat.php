@@ -20,9 +20,9 @@ class ProductoSunat extends Model
     {
         $termino = trim($termino);
 
-        return $query->where(function ($q) use ($termino) {
-            $q->where('codigo', 'like', "{$termino}%")
-              ->orWhere('producto', 'like', "%{$termino}%");
-        })->orderByRaw("CASE WHEN codigo = ? THEN 0 WHEN codigo LIKE ? THEN 1 ELSE 2 END", [$termino, "{$termino}%"]);
+        // Varias palabras («lampara led») exigen todas, en cualquier orden; el código también se encuentra escrito sin separadores
+        \App\Support\Buscador::aplicar($query, $termino, ['producto', 'clase', 'familia'], ['codigo']);
+
+        return $query->orderByRaw("CASE WHEN codigo = ? THEN 0 WHEN codigo LIKE ? THEN 1 ELSE 2 END", [$termino, "{$termino}%"]);
     }
 }

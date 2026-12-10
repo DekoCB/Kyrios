@@ -55,12 +55,7 @@ class FacturacionElectronicaController extends Controller
         }
 
         if ($request->filled('buscar')) {
-            $buscar = $request->buscar;
-            $query->where(function ($q) use ($buscar) {
-                $q->whereHas('cliente', fn($c) => $c->where('nombre', 'like', "%$buscar%")
-                    ->orWhere('documento', 'like', "%$buscar%"))
-                  ->orWhereHas('serieComprobante', fn($s) => $s->where('serie', 'like', "%$buscar%"));
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, [], ['codigo'], ['cliente' => [['nombre'], ['documento']], 'serieComprobante' => [[], ['serie']]]);
         }
 
         $comprobantes = $query->paginate(20)->withQueryString();

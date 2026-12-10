@@ -53,7 +53,7 @@ class PublicacionController extends Controller
         $consulta = Publicacion::with(['creador', 'campana'])
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
             ->when($request->filled('red'), fn ($q) => $q->where('red', $request->red))
-            ->when($request->filled('q'), fn ($q) => $q->where('titulo', 'like', '%' . $request->q . '%'));
+            ->when($request->filled('q'), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['titulo']));
 
         return view('marketing.publicaciones.index', [
             'publicaciones' => $consulta->orderByRaw('COALESCE(publicada_en, programada_para, created_at) DESC')->paginate(20)->withQueryString(),

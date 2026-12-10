@@ -111,9 +111,10 @@ class RecepcionEscanerTest extends TestCase
         $this->buscar('KY-LU2501-0002')->assertJsonCount(0, 'resultados');
     }
 
-    public function test_la_busqueda_manual_necesita_al_menos_dos_letras(): void
+    public function test_la_busqueda_manual_sirve_desde_una_letra(): void
     {
-        $this->getJson(route('inventario.recepcion.variantes', ['q' => 'r']))->assertOk()->assertExactJson([]);
+        $this->getJson(route('inventario.recepcion.variantes', ['q' => '']))->assertOk()->assertExactJson([]);
+        $this->getJson(route('inventario.recepcion.variantes', ['q' => 'r']))->assertOk()->assertJsonCount(2);
         $this->getJson(route('inventario.recepcion.variantes', ['q' => 'Ring']))->assertOk()->assertJsonCount(2);
     }
 

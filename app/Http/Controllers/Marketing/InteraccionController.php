@@ -28,7 +28,7 @@ class InteraccionController extends Controller
             ->when($request->filled('tipo'), fn ($q) => $q->where('tipo', $request->tipo))
             ->when($request->asignado === 'yo', fn ($q) => $q->where('asignado_a', auth()->id()))
             ->when($request->asignado === 'nadie', fn ($q) => $q->whereNull('asignado_a'))
-            ->when($request->filled('q'), fn ($q) => $q->where(fn ($s) => $s->where('autor', 'like', '%' . $request->q . '%')->orWhere('texto', 'like', '%' . $request->q . '%')));
+            ->when($request->filled('q'), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['autor', 'texto']));
 
         return view('marketing.interacciones.index', [
             'interacciones' => $consulta->orderByRaw("estado = 'pendiente' DESC")->orderByDesc('recibida_en')->paginate(20)->withQueryString(),
