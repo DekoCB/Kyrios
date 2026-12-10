@@ -29,9 +29,7 @@ class CostoController extends Controller
             ->select('id', 'codigo', 'nombre', 'nombre_kyrios', 'nombre_fabrica', 'categoria_id', 'costo_promedio', 'ultimo_costo_compra', 'margen_minimo')
             ->with('categoria:id,nombre')
             ->when($request->filled('categoria_id'), fn ($q) => $q->where('categoria_id', $request->categoria_id))
-            ->when($request->filled('buscar'), fn ($q) => $q->where(fn ($w) => $w
-                ->where('nombre', 'like', "%{$request->buscar}%")->orWhere('nombre_kyrios', 'like', "%{$request->buscar}%")
-                ->orWhere('nombre_fabrica', 'like', "%{$request->buscar}%")->orWhere('codigo', 'like', "%{$request->buscar}%")))
+            ->when($request->filled('buscar'), fn ($q) => \App\Support\BuscadorProductos::aplicar($q, (string) $request->buscar))
             ->orderBy('nombre')->get();
 
         $general = CostoService::minimoGeneral();

@@ -41,4 +41,10 @@ class Proveedor extends Model
         return $query->where('estado', 'activo');
     }
     
+
+    /** Busca por razón social, nombre comercial, RUC, correo o teléfono; varias palabras exigen todas. */
+    public function scopeBuscar($query, ?string $texto)
+    {
+        return \App\Support\Buscador::aplicar($query, $texto, ['razon_social', 'nombre_comercial', 'email'], ['ruc', 'telefono']);
+    }
 }

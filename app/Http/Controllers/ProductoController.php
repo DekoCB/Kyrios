@@ -30,7 +30,7 @@ class ProductoController extends Controller
     {
         // Solo Administración y Logística pueden crear/editar
         $this->middleware('role:Administración,Logística')
-                ->except(['index', 'show', 'consultaTienda', 'buscarAjax']);
+                ->except(['index', 'show', 'consultaTienda', 'buscarAjax', 'sugerencias', 'fichaVer', 'fichaDescargar']);
 
         
         // Solo Admin puede eliminar
@@ -213,7 +213,7 @@ class ProductoController extends Controller
             'fuentes_luz'   => $plano($distinto('productos', 'fuente_luz')->merge($distinto('producto_variantes', 'tipo_lampara'))->unique()->sort()->values()),
             'usos'          => $plano($distinto('productos', 'uso')),
             'lineas'        => $plano($distinto('productos', 'linea')),
-            'estilos'       => $json('estilos', 'estilos'),
+            'estilos'       => \App\Models\Catalogo\Estilo::opciones(Producto::whereNotNull('estilos')->pluck('estilos')->flatten()->unique()->all()),
             'instalaciones' => $json('tipos_instalacion', 'tipos_instalacion'),
             'proyectos'     => $json('tipos_proyecto', 'tipos_proyecto'),
             'acabados'      => $plano($distinto('producto_variantes', 'acabado_1')),
@@ -221,6 +221,136 @@ class ProductoController extends Controller
             'sockets'       => $plano($distinto('producto_variantes', 'socket')),
             'danos'         => ['leve' => 'Daño leve', 'moderado' => 'Daño moderado', 'grave' => 'Daño grave', 'ninguno' => 'Sin daño'],
         ];
+    }
+
+    // ── Ficha técnica del producto ────────────────────────────────────────
+
+    /** La ficha en PDF: la de una variante (?variante=ID) o una hoja por cada variante activa del producto. */
+    private function fichaPdf(Request $request, Producto $producto)
+    {
+        $producto->load(['imagenes', 'tipoProducto', 'tipoLuminaria', 'marca', 'variantesActivas.color', 'variantesActivas.imagenes']);
+        $variantes = $request->filled('variante')
+            ? $producto->variantesActivas->where('id', (int) $request->query('variante'))->values()
+            : $producto->variantesActivas;
+        abort_if($request->filled('variante') && $variantes->isEmpty(), 404);
+
+        $fichas = $variantes->isEmpty()
+            ? [\App\Support\FichaTecnica::para($producto, null)]
+            : $variantes->map(fn ($v) => \App\Support\FichaTecnica::para($producto, $v))->all();
+        $empresa = \App\Models\Empresa::first() ?? new \App\Models\Empresa(['razon_social' => config('app.name'), 'ruc' => '']);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions(['isHtml5ParserEnabled' => true, 'defaultFont' => 'sans-serif', 'chroot' => public_path()]);
+        \App\Support\FuentesPdf::carlito($pdf->getDomPDF());
+
+        return $pdf->loadView('pdf.ficha-tecnica-cotizacion', compact('fichas', 'empresa'))->setPaper('A4', 'portrait');
+    }
+
+    private function nombreFicha(Producto $producto, Request $request): string
+    {
+        return 'ficha-tecnica-' . \Illuminate\Support\Str::slug($producto->codigo ?: $producto->nombre) . ($request->filled('variante') ? '-' . (int) $request->query('variante') : '') . '.pdf';
+    }
+
+    /** Ver la ficha en el navegador. */
+    public function fichaVer(Request $request, Producto $producto)
+    {
+        return $this->fichaPdf($request, $producto)->stream($this->nombreFicha($producto, $request));
+    }
+
+    /** Descargar la ficha. */
+    public function fichaDescargar(Request $request, Producto $producto)
+    {
+        return $this->fichaPdf($request, $producto)->download($this->nombreFicha($producto, $request));
+    }
+
+    /** Pantalla para editar la ficha de una variante: aplicaciones, especificaciones e imágenes. */
+    public function fichaEditar(Request $request, Producto $producto)
+    {
+        $producto->load(['imagenes', 'variantesActivas.imagenes', 'variantesActivas.color']);
+        $variante = $producto->variantesActivas->firstWhere('id', (int) $request->query('variante')) ?? $producto->variantesActivas->first();
+
+        $actual = \App\Support\FichaTecnica::para($producto, $variante);
+        $propia = \App\Support\FichaTecnica::personalizada($producto, $variante);
+        $automatica = \App\Support\FichaTecnica::automatica($producto, $variante);
+        $disponibles = \App\Support\FichaTecnica::imagenesDisponibles($producto, $variante);
+        $enUso = $propia && isset($propia['imagenes']) ? $propia['imagenes'] : $automatica['imagenes'];
+
+        return view('inventario.productos.ficha-editar', [
+            'producto' => $producto, 'variante' => $variante, 'personalizada' => $propia !== null,
+            'aplicaciones' => $actual['aplicaciones'],
+            'filas' => collect($actual['filas'])->map(fn ($v, $k) => ['k' => $k, 'v' => $v])->values()->all(),
+            'disponibles' => $disponibles->map(fn ($i) => ['id' => $i->id, 'url' => $i->url])->all(),
+            'enUso' => array_values(array_map('intval', $enUso)),
+        ]);
+    }
+
+    public function fichaGuardar(Request $request, Producto $producto)
+    {
+        $datos = $request->validate([
+            'variante_id' => 'nullable|integer',
+            'restablecer' => 'nullable|boolean',
+            'aplicaciones' => 'nullable|string|max:2000',
+            'filas' => 'nullable|array|max:40',
+            'filas.*.k' => 'nullable|string|max:60',
+            'filas.*.v' => 'nullable|string|max:200',
+            'imagenes' => 'nullable|array|max:' . \App\Support\FichaTecnica::MAX_FOTOS,
+            'imagenes.*' => 'integer',
+        ]);
+
+        $variante = null;
+        if (!empty($datos['variante_id'])) {
+            $variante = $producto->variantes()->whereKey($datos['variante_id'])->firstOrFail();
+        }
+        $destino = $variante ?? $producto;
+
+        if ($request->boolean('restablecer')) {
+            $destino->update(['ficha_personalizada' => null]);
+
+            return redirect()->route('inventario.productos.ficha.editar', array_filter(['producto' => $producto, 'variante' => $variante?->id]))->with('success', 'La ficha volvió a armarse sola con los datos del producto.');
+        }
+
+        $filas = collect($datos['filas'] ?? [])->map(fn ($f) => ['k' => trim((string) ($f['k'] ?? '')), 'v' => trim((string) ($f['v'] ?? ''))])
+            ->filter(fn ($f) => $f['k'] !== '' && $f['v'] !== '')->values()->all();
+        // Solo imágenes de este producto
+        $imagenes = $producto->imagenes()->whereIn('id', $datos['imagenes'] ?? [])->pluck('id')->all();
+        $orden = array_values(array_filter(array_map('intval', $datos['imagenes'] ?? []), fn ($id) => in_array($id, $imagenes, true)));
+
+        $destino->update(['ficha_personalizada' => [
+            'aplicaciones' => isset($datos['aplicaciones']) ? trim($datos['aplicaciones']) : null,
+            'filas' => $filas,
+            'imagenes' => $orden,
+        ]]);
+
+        return redirect()->route('inventario.productos.ficha.editar', array_filter(['producto' => $producto, 'variante' => $variante?->id]))->with('success', 'Ficha técnica guardada. Se usa también en las cotizaciones de este producto.');
+    }
+
+    /**
+     * Listas marcadas con casillas (estilos, instalación, proyecto y ambientes por sector): si el formulario las envió y no se marcó
+     * ninguna, quedan vacías (un formulario sin casillas marcadas no manda nada). Los ambientes se limitan a los sectores y lugares del catálogo.
+     */
+    private function normalizarListas(array $datos, Request $request): array
+    {
+        if ($request->boolean('listas_enviadas')) {
+            foreach (['estilos', 'tipos_instalacion', 'tipos_proyecto', 'ambientes'] as $c) {
+                $datos[$c] = $datos[$c] ?? null;
+            }
+        }
+        if (array_key_exists('ambientes', $datos)) {
+            $validos = (array) config('kyrios.ambientes');
+            $limpios = [];
+            foreach ((array) $datos['ambientes'] as $sector => $lugares) {
+                $permitidos = $validos[$sector] ?? null;
+                if ($permitidos === null || !is_array($lugares)) {
+                    continue;
+                }
+                $marcados = array_values(array_intersect($permitidos, $lugares));
+                if ($marcados) {
+                    $limpios[$sector] = $marcados;
+                }
+            }
+            $datos['ambientes'] = $limpios ?: null;
+        }
+
+        return $datos;
     }
 
     private function reglasKyrios(): array
@@ -236,9 +366,10 @@ class ProductoController extends Controller
             'nivel_potencia' => $txt(40), 'voltaje' => $txt(40), 'ip' => $txt(10), 'ik' => $txt(10), 'cri' => $txt(10), 'ugr' => $txt(20),
             'angulo_apertura' => $txt(60), 'driver' => $txt(30), 'regulable' => 'nullable|boolean',
             'protocolo_regulacion' => $txt(80), 'ficha_tecnica' => $txt(255), 'observaciones' => 'nullable|string',
-            'estilos' => 'nullable|array', 'estilos.*' => 'string|max:60|in:' . implode(',', array_keys(config('kyrios.estilos'))),
+            'estilos' => 'nullable|array', 'estilos.*' => ['string', 'max:60', \Illuminate\Validation\Rule::exists('estilos_producto', 'slug')],
             'tipos_instalacion' => 'nullable|array', 'tipos_instalacion.*' => 'string|max:60|in:' . implode(',', array_keys(config('kyrios.tipos_instalacion'))),
             'tipos_proyecto' => 'nullable|array', 'tipos_proyecto.*' => 'string|max:60|in:' . implode(',', array_keys(config('kyrios.tipos_proyecto'))),
+            'ambientes' => 'nullable|array', 'ambientes.*' => 'nullable|array', 'ambientes.*.*' => 'string|max:60',
         ];
     }
 
@@ -341,6 +472,8 @@ public function create()
         'stock_inicial' => 'nullable|integer|min:0',
         'almacen_id' => 'nullable|required_with:stock_inicial|exists:almacenes,id',
     ] + $this->reglasKyrios() + $this->reglasVarianteKyrios('variante_inicial.'));
+
+    $validated = $this->normalizarListas($validated, $request);
 
     // Codificación KYRIOS: el producto toma el código de su primera variante
     $correlativoPrimera = null;
@@ -555,6 +688,8 @@ public function create()
         'ubicacion' => 'nullable|string|max:50',
         'estado' => 'required|in:activo,inactivo,descontinuado',
     ] + $this->reglasKyrios());
+
+    $validated = $this->normalizarListas($validated, $request);
 
     // El código se genera una sola vez; cambiar tipo/marca no lo altera
     if ($producto->tipo_producto_id) { unset($validated['tipo_producto_id']); }

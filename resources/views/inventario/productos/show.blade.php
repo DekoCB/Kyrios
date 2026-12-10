@@ -24,6 +24,13 @@
                     <a href="{{ route('inventario.productos.index') }}" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">
                         <i class="fas fa-arrow-left mr-2"></i>Volver
                     </a>
+                    <div class="inline-flex rounded-lg overflow-hidden border border-teal-700" role="group" aria-label="Ficha técnica">
+                        <a href="{{ route('inventario.productos.ficha.ver', $producto) }}" target="_blank" class="px-3 py-2 bg-teal-700 text-white hover:bg-teal-800 text-sm" title="Ver la ficha técnica en PDF"><i class="fas fa-file-pdf mr-1"></i>Ficha técnica</a>
+                        <a href="{{ route('inventario.productos.ficha.descargar', $producto) }}" class="px-3 py-2 bg-teal-700 text-white hover:bg-teal-800 text-sm border-l border-teal-500" title="Descargar la ficha técnica" aria-label="Descargar la ficha técnica"><i class="fas fa-download"></i></a>
+                        @if(in_array(auth()->user()->role->nombre, ['Administración', 'Logística']))
+                            <a href="{{ route('inventario.productos.ficha.editar', $producto) }}" class="px-3 py-2 bg-teal-700 text-white hover:bg-teal-800 text-sm border-l border-teal-500" title="Editar la ficha técnica" aria-label="Editar la ficha técnica"><i class="fas fa-pen"></i></a>
+                        @endif
+                    </div>
                     @if(in_array(auth()->user()->role->nombre, ['Administración', 'Logística']))
                         <a href="{{ route('inventario.productos.edit', $producto) }}" class="px-4 py-2 bg-blue-900 text-white rounded-lg hover:bg-blue-800">
                             <i class="fas fa-edit mr-2"></i>Editar
@@ -184,6 +191,8 @@
                     </div>
                 </div>
                 @endif
+
+                @include('inventario.productos.partials.sectores-ambientes')
 
                 @include('inventario.productos.partials.ficha-completa')
 

@@ -15,10 +15,7 @@ class UnidadMedidaController extends Controller
         $query = UnidadMedida::orderBy('nombre');
 
         if ($request->filled('buscar')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('nombre', 'like', '%' . $request->buscar . '%')
-                  ->orWhere('abreviatura', 'like', '%' . $request->buscar . '%');
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['nombre', 'abreviatura']);
         }
 
         if ($request->filled('estado')) {

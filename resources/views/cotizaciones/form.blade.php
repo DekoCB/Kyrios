@@ -62,7 +62,7 @@
                                     </button>
                                 </template>
                             </div>
-                            <p x-show="qCliente.length >= 2 && !resultadosCliente.length && !buscandoCliente" x-cloak class="text-xs text-gray-500 mt-2">
+                            <p x-show="qCliente.length >= 1 && !resultadosCliente.length && !buscandoCliente" x-cloak class="text-xs text-gray-500 mt-2">
                                 Sin resultados. Use «Nuevo» para registrar al cliente.
                             </p>
                         </div>
@@ -364,7 +364,7 @@ function cotizacionForm() {
         },
 
         async buscarClientes() {
-            if (this.qCliente.trim().length < 2) { this.resultadosCliente = []; return; }
+            if (this.qCliente.trim().length < 1) { this.resultadosCliente = []; return; }
             this.buscandoCliente = true;
             this.resultadosCliente = await this.pedir(`${URL_CLIENTES}?q=${encodeURIComponent(this.qCliente.trim())}`);
             this.buscandoCliente = false;

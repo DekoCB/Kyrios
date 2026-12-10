@@ -16,7 +16,7 @@ class MarcaController extends Controller
         $query = Marca::withCount('modelos')->orderBy('nombre');
 
         if ($request->filled('buscar')) {
-            $query->where('nombre', 'like', '%' . $request->buscar . '%');
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['nombre']);
         }
 
         if ($request->filled('estado')) {

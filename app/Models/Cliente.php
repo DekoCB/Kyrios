@@ -183,25 +183,8 @@ class Cliente extends Model
     /** Busca por nombre, documento, teléfono, correo o contacto. */
     public function scopeBuscar($query, ?string $termino)
     {
-        $termino = trim((string) $termino);
-        if ($termino === '') {
-            return $query;
-        }
-
-        // Los comodines de LIKE (% _ \) que escriba el usuario se buscan tal cual, no como patrón
-        $like = '%' . addcslashes($termino, '\%_') . '%';
-
-        return $query->where(function ($q) use ($like) {
-            $q->where('nombre', 'like', $like)
-                ->orWhere('numero_documento', 'like', $like)
-                ->orWhere('codigo', 'like', $like)
-                ->orWhere('dni_complementario', 'like', $like)
-                ->orWhere('ruc_complementario', 'like', $like)
-                ->orWhere('telefono', 'like', $like)
-                ->orWhere('email', 'like', $like)
-                ->orWhere('contacto', 'like', $like)
-                ->orWhere('empresa', 'like', $like);
-        });
+        // Varias palabras («perez sac») exigen todas; los comodines de LIKE que escriba el usuario se buscan tal cual
+        return \App\Support\Buscador::aplicar($query, $termino, ['nombre', 'email', 'contacto', 'empresa'], ['numero_documento', 'codigo', 'dni_complementario', 'ruc_complementario', 'telefono']);
     }
 
     /** Clientes que están en alguna de las listas indicadas (claves de LISTAS_DIFUSION). */

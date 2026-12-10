@@ -17,7 +17,7 @@ class MonedaFinanzasTest extends TestCase
     private const PANTALLAS = [
         'centro-costos.importaciones', 'centro-costos.ventas', 'reportes.ventas', 'reportes.compras',
         'inventario.reportes.stock-valorizado', 'inventario.reportes.abc', 'inventario.reportes.valorizacion-prorateada', 'inventario.reportes.kardex',
-        'finanzas.dashboard', 'cuentas-por-pagar.index', 'admin.cajas.dashboard', 'admin.cajas.reportes', 'admin.cajas.index', 'caja.index', 'caja-chica.index',
+        'finanzas.dashboard', 'cuentas-por-pagar.index', 'admin.cajas.dashboard', 'admin.cajas.reportes', 'admin.cajas.index', 'caja.index',
     ];
 
     protected function setUp(): void
@@ -63,6 +63,12 @@ class MonedaFinanzasTest extends TestCase
                 $r->assertSee('"codigo":"' . $moneda . '"', false);
             }
         }
+    }
+
+    public function test_la_caja_chica_se_maneja_siempre_en_soles_sin_selector(): void
+    {
+        $this->withCookie(Moneda::COOKIE, 'USD')->get(route('caja-chica.index'))->assertOk()->assertDontSee('kyr-moneda-plantilla', false)->assertDontSee('US$');
+        $this->assertSame('S/ 1,234.50', Moneda::soles(1234.5));
     }
 
     public function test_el_selector_no_aparece_fuera_de_finanzas(): void

@@ -289,3 +289,14 @@ body { transition: background-color .2s ease, color .2s ease; }
 /* Mismo criterio para el resto de colores (tipo de movimiento: verde, rojo, morado, naranja…) */
 .dark input.peer:checked ~ [class*="peer-checked:bg-"]{background-color:rgba(250,208,0,.14)}
 .dark input.peer:checked ~ [class*="peer-checked:border-"]{border-color:#FAD000}
+
+/* Coincidencias de los buscadores: negrita y subrayado dorado, sin fondo, para que no tapen el texto */
+mark.kyr-mark { background: transparent; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: #E6BC00; text-decoration-thickness: 2px; text-underline-offset: 2px; padding: 0; }
+.dark mark.kyr-mark { color: #FAD000; text-decoration-color: #FAD000; }
+
+/* Filas de listas desplegables y resultados: el color claro de «hover» se veía como un recuadro blanco con letras claras en el tema oscuro */
+.dark :is(.hover\:bg-blue-50, .hover\:bg-indigo-50, .hover\:bg-sky-50, .hover\:bg-yellow-50, .hover\:bg-amber-50, .hover\:bg-blue-100, .hover\:bg-indigo-100, .hover\:bg-teal-50, .hover\:bg-cyan-50):hover { background-color: rgba(250,208,0,.12); }
+.dark :is(.hover\:bg-green-50, .hover\:bg-emerald-50, .hover\:bg-green-100):hover { background-color: rgba(34,197,94,.12); }
+.dark :is(.hover\:bg-red-50, .hover\:bg-rose-50, .hover\:bg-red-100):hover { background-color: rgba(239,68,68,.12); }
+.dark :is(.hover\:bg-orange-50, .hover\:bg-purple-50, .hover\:bg-pink-50):hover { background-color: rgba(250,208,0,.08); }
+.dark :is(.bg-blue-50, .bg-indigo-50, .bg-sky-50):is([role="option"], .kyr-activo) { background-color: rgba(250,208,0,.12); }

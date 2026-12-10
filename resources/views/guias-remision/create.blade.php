@@ -807,7 +807,7 @@ function guiaForm() {
         },
 
         async buscarDestinatarioAjax() {
-            if (this.destinatarioBuscar.length < 2) { this.destinatarioResultados = []; return; }
+            if (this.destinatarioBuscar.trim().length < 1) { this.destinatarioResultados = []; return; }
             clearTimeout(this.destinatarioTimer);
             this.destinatarioTimer = setTimeout(async () => {
                 this.destinatarioBuscando = true;

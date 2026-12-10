@@ -341,6 +341,8 @@ Route::middleware('auth')->group(function () {
                 Route::get('/productos/buscar', [ProductoController::class, 'buscarAjax'])->name('productos.buscar-ajax');
                 Route::get('/productos/consulta-tienda', [ProductoController::class, 'consultaTienda'])->middleware('role:Administración,Logística,Ventas')->name('productos.consulta-tienda');
                 Route::get('/productos/{producto}', [ProductoController::class, 'show'])->name('productos.show');
+                Route::get('/productos/{producto}/ficha-tecnica', [ProductoController::class, 'fichaVer'])->name('productos.ficha.ver');
+                Route::get('/productos/{producto}/ficha-tecnica/descargar', [ProductoController::class, 'fichaDescargar'])->name('productos.ficha.descargar');
             });
         // MOVIMIENTOS DE INVENTARIO
         Route::middleware('role:Administración,Logística')->group(function () {
@@ -366,6 +368,8 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:Administración,Logística')->group(function () {
             Route::get('/productos/{producto}/variantes', [ProductoController::class, 'variantes'])->name('productos.variantes');
             Route::get('/productos/{producto}/fotos', [ProductoController::class, 'fotos'])->name('productos.fotos');
+            Route::get('/productos/{producto}/ficha-tecnica/editar', [ProductoController::class, 'fichaEditar'])->name('productos.ficha.editar');
+            Route::put('/productos/{producto}/ficha-tecnica', [ProductoController::class, 'fichaGuardar'])->name('productos.ficha.guardar');
             Route::post('/productos/{producto}/variantes', [ProductoController::class, 'storeVariante'])->middleware('aprobacion:variante_nueva')->name('productos.variantes.store');
             Route::put('/productos/variantes/{variante}', [ProductoController::class, 'updateVariante'])->middleware('aprobacion:variante_edicion')->name('productos.variantes.update');
             Route::delete('/productos/variantes/{variante}', [ProductoController::class, 'destroyVariante'])->middleware('aprobacion:variante_eliminacion')->name('productos.variantes.destroy');
@@ -476,6 +480,14 @@ Route::middleware('auth')->group(function () {
             Route::put('/{herramienta}', [$c, 'update'])->whereNumber('herramienta')->name('update');
             Route::post('/{herramienta}/reparar', [$c, 'reparar'])->whereNumber('herramienta')->name('reparar');
         });
+    });
+
+    // Registrar un cumpleaños desde el calendario del dashboard
+    Route::prefix('cumpleanos')->name('cumpleanos.')->middleware('role:Administración')->group(function () {
+        $c = \App\Http\Controllers\CumpleanosController::class;
+        Route::get('/clientes', [$c, 'clientes'])->name('clientes');
+        Route::get('/equipo', [$c, 'equipoJson'])->name('equipo');
+        Route::post('/', [$c, 'store'])->name('store');
     });
 
     // Cronograma de instalaciones y entregas
@@ -982,6 +994,7 @@ Route::middleware('auth')->group(function () {
         Route::post('colores/rapida', [App\Http\Controllers\Catalogo\ColorController::class,  'storeRapida'])->name('colores.rapida');
         Route::post('unidades/rapida', [App\Http\Controllers\Catalogo\UnidadMedidaController::class,  'storeRapida'])->name('unidades.rapida');
 
+        Route::resource('estilos', App\Http\Controllers\Catalogo\EstiloController::class)->parameters(['estilos' => 'estilo'])->only(['index', 'store', 'update', 'destroy']);
         Route::resource('colores', App\Http\Controllers\Catalogo\ColorController::class)->parameters(['colores' => 'color'])->except(['show']);
         Route::resource('motivos', App\Http\Controllers\Catalogo\MotivoMovimientoController::class)->parameters(['motivos' => 'motivo'])->except(['show']);
         Route::resource('unidades', App\Http\Controllers\Catalogo\UnidadMedidaController::class)->parameters(['unidades' => 'unidade'])->except(['show']);

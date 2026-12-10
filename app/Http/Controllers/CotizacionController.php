@@ -419,13 +419,13 @@ class CotizacionController extends Controller
     public function clientes(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
-        if (mb_strlen($q) < 2) {
+        if ($q === '') {
             return response()->json([]);
         }
 
+        // Desde una letra; varias palabras exigen todas; primero los que empiezan con lo escrito
         return response()->json(
-            Cliente::where('estado', 'activo')
-                ->where(fn ($w) => $w->where('nombre', 'like', "%{$q}%")->orWhere('numero_documento', 'like', "%{$q}%"))
+            \App\Support\Buscador::ordenar(Cliente::where('estado', 'activo')->buscar($q), $q, 'nombre')
                 ->orderBy('nombre')->limit(15)
                 ->get(['id', 'nombre', 'tipo_documento', 'numero_documento', 'telefono', 'email'])
         );

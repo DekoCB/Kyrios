@@ -124,6 +124,12 @@ class CronogramaController extends Controller
         // Quien va a instalar o entregar se entera apenas se le asigna
         $this->avisarAsignacion($evento);
 
+        // Desde el calendario del dashboard se vuelve a la misma pantalla (solo a rutas propias)
+        $volver = (string) $request->input('volver', '');
+        if ($volver !== '' && str_starts_with($volver, '/') && !str_starts_with($volver, '//') && !str_contains($volver, '\\')) {
+            return redirect($volver)->with('success', 'Programado: ' . $evento->titulo);
+        }
+
         return redirect()->route('cronograma.index', ['mes' => $evento->fecha->format('Y-m')])->with('success', 'Programado: ' . $evento->titulo);
     }
 

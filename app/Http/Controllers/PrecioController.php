@@ -63,10 +63,7 @@ class PrecioController extends Controller
 
         // Búsqueda
         if ($request->filled('buscar')) {
-            $query->where(function($q) use ($request) {
-                $q->where('nombre', 'like', '%' . $request->buscar . '%')
-                  ->orWhere('codigo', 'like', '%' . $request->buscar . '%');
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['nombre', 'nombre_kyrios', 'nombre_fabrica'], ['codigo']);
         }
 
         $productos  = $query->orderBy('nombre')->paginate(25)->withQueryString();
@@ -576,11 +573,7 @@ public function restoreSingle(Producto $producto, ProductoPrecio $precio)
     {
         $q = trim($request->get('q', ''));
 
-        $proveedores = Proveedor::where('estado', 'activo')
-            ->where(function ($query) use ($q) {
-                $query->where('razon_social', 'like', "%{$q}%")
-                      ->orWhere('ruc', 'like', "%{$q}%");
-            })
+        $proveedores = \App\Support\Buscador::ordenar(Proveedor::where('estado', 'activo')->buscar($q), $q, 'razon_social')
             ->orderBy('razon_social')
             ->limit(10)
             ->get(['id', 'razon_social', 'ruc']);

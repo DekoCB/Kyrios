@@ -84,6 +84,9 @@
                 <div class="mt-2 flex flex-col gap-1.5 w-60">
                     <button type="button" @click="especificaciones.push({k: '', v: ''}); sucio = true" class="rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold py-1.5 text-center">Añadir más especificaciones</button>
                     <a href="{{ route('cotizaciones.ficha-tecnica', [$c, 'linea' => $d->id]) }}" target="_blank" class="rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold py-1.5 text-center">FICHA TÉCNICA</a>
+                    @if($d->producto && in_array(auth()->user()->role?->nombre, ['Administración', 'Logística'], true))
+                        <a href="{{ route('inventario.productos.ficha.editar', array_filter([$d->producto_id, 'variante' => $d->variante_id])) }}" class="text-[11px] text-indigo-600 hover:underline text-center">Editar la ficha del producto</a>
+                    @endif
                 </div>
 
                 {{-- Guardar --}}

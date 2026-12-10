@@ -64,7 +64,7 @@
                     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                     const palabras = this.texto.trim().split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
                     let salida = esc(t);
-                    if (palabras.length) salida = salida.replace(new RegExp('(' + palabras.map(esc).join('|') + ')', 'gi'), '<mark class="bg-yellow-200 text-inherit rounded px-0.5">$1</mark>');
+                    if (palabras.length) salida = salida.replace(new RegExp('(' + palabras.map(esc).join('|') + ')', 'gi'), '<mark class="kyr-mark">$1</mark>');
                     return salida;
                 },
                 elegir(p) {

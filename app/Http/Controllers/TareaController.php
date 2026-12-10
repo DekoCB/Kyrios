@@ -309,7 +309,7 @@ class TareaController extends Controller
             return response()->json([]);
         }
 
-        return response()->json(Cliente::where('estado', 'activo')->buscar($q)->orderBy('nombre')->limit(8)->get(['id', 'codigo', 'nombre', 'contacto']));
+        return response()->json(\App\Support\Buscador::ordenar(Cliente::where('estado', 'activo')->buscar($q), $q, 'nombre')->orderBy('nombre')->limit(8)->get(['id', 'codigo', 'nombre', 'contacto']));
     }
 
     // ── Internos ──────────────────────────────────────────────────────────

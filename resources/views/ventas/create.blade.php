@@ -460,7 +460,7 @@
                                             </p>
                                         </button>
                                     </template>
-                                    <div x-show="clienteResultados.length === 0 && clienteQuery.length >= 2" x-cloak
+                                    <div x-show="clienteResultados.length === 0 && clienteQuery.length >= 1" x-cloak
                                          class="px-3 py-5 text-center text-gray-400 text-xs">
                                         <i class="fas fa-search-minus block text-lg mb-1"></i>
                                         Sin resultados para "<span x-text="clienteQuery"></span>"
@@ -2399,9 +2399,15 @@ function posApp() {
                 ? this.clientes.filter(c => c.tipo_documento === 'RUC')
                 : this.clientes;
             if (q) {
-                lista = lista.filter(c =>
-                    c.nombre.toLowerCase().includes(q) || c.numero_documento.includes(q)
-                );
+                // Varias palabras («perez sac»): todas, en cualquier orden; el documento también sin guiones; primero los que empiezan con lo escrito
+                const norm = s => (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const palabras = norm(q).split(/\s+/).filter(Boolean);
+                lista = lista.filter(c => {
+                    const texto = norm(c.nombre) + ' ' + norm(c.numero_documento);
+                    return palabras.every(p => texto.includes(p) || norm(c.numero_documento).includes(p.replace(/[\s\-.]/g, '')));
+                });
+                const empieza = c => (norm(c.nombre).startsWith(norm(q)) || norm(c.numero_documento).startsWith(norm(q))) ? 0 : 1;
+                lista = lista.slice().sort((a, b) => empieza(a) - empieza(b));
             }
             this.clienteResultados = lista.slice(0, 10);
         },

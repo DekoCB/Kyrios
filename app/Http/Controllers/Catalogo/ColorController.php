@@ -14,11 +14,7 @@ class ColorController extends Controller
         $query = Color::orderBy('nombre');
 
         if ($request->filled('buscar')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('nombre', 'like', '%' . $request->buscar . '%')
-                  ->orWhere('codigo_color', 'like', '%' . $request->buscar . '%')
-                  ->orWhere('codigo_hex', 'like', '%' . $request->buscar . '%');
-            });
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['nombre'], ['codigo_color', 'codigo_hex']);
         }
 
         if ($request->filled('estado')) {

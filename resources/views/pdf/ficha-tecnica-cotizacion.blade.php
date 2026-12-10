@@ -44,75 +44,32 @@ table.spec td.e { width: 30mm; font-weight: bold; }
     $logo = \App\Models\Empresa::logoDocumentoDataUri($empresa ?? null);
     $web = preg_replace('#^https?://#', '', ($empresa->web ?? '') ?: 'www.kyrios.com.pe');
     $web = preg_replace('#^www\.#', '', $web);
-    // Una hoja por producto (y variante) cotizado, en el orden de la proforma
-    $detalles = \App\Support\SeccionesProforma::ordenar($cotizacion->detalles, $cotizacion->formato)
-        ->unique(fn ($d) => $d->producto_id . '-' . ($d->variante_id ?? 0) . '-' . md5(json_encode([$d->especificaciones, $d->imagenes])))->values();
+    // Una hoja por producto (y variante): [titulo, fotos, filas, aplicaciones, sello]. Las arma el controlador; sin ellas, las de la cotización.
+    $fichas = $fichas ?? \App\Support\FichaTecnica::deCotizacion($cotizacion);
 @endphp
 
 <div class="enc"><div class="banda"></div>@if($logo)<img src="{{ $logo }}" alt="Kyrios">@endif</div>
 <div class="pie">Website: {{ $web }}</div>
 
-@foreach($detalles as $d)
-    @php
-        $producto = $d->producto;
-        $variante = $d->variante;
-        $fotos = collect();
-        if ($variante) { $fotos = $variante->imagenes()->orderByDesc('es_principal')->orderBy('orden')->limit(2)->get(); }
-        if ($fotos->isEmpty() && $producto) { $fotos = $producto->imagenes->take(2); }
-        $fotos = $fotos->map(fn ($im) => \App\Support\FichaProducto::imagenDataUri($im))->filter()->values();
-        // Si la línea se personalizó en la proforma, la ficha lleva las mismas imágenes
-        if (is_array($d->imagenes)) { $fotos = \App\Support\LineaProforma::fotos($d); }
-
-        $datos = $producto ? (\App\Support\FichaProducto::producto($producto) + ($variante ? \App\Support\FichaProducto::variante($variante) : [])) : [];
-        $mat = collect([$datos['Material principal'] ?? null, $datos['Material secundario'] ?? null])->filter()->implode(' | ');
-        $medidas = collect([
-            isset($datos['Diámetro']) ? 'Ø' . str_replace(' mm', '', $datos['Diámetro']) : null,
-            isset($datos['Largo']) ? str_replace(' mm', '', $datos['Largo']) : null,
-            isset($datos['Ancho']) ? str_replace(' mm', '', $datos['Ancho']) : null,
-            isset($datos['Profundidad']) ? str_replace(' mm', '', $datos['Profundidad']) : null,
-            isset($datos['Alto']) ? str_replace(' mm', '', $datos['Alto']) : null,
-        ])->filter()->implode('*');
-        $filas = array_filter([
-            'Modelo' => $variante?->codigo_fabricante ?: ($variante?->codigo_kyrios ?: $producto?->codigo),
-            'Montaje' => $datos['Tipos de instalación'] ?? null,
-            'Material' => $mat ?: null,
-            'Acabado' => $datos['Acabado'] ?? ($datos['Color'] ?? null),
-            'Potencia' => $datos['Potencia'] ?? null,
-            'Flujo luminoso' => $datos['Lúmenes'] ?? null,
-            'Eficacia' => $datos['Eficiencia'] ?? null,
-            'Voltaje' => $datos['Voltaje'] ?? null,
-            'Temperatura de color' => $datos['Temperatura de color'] ?? null,
-            'IP' => $datos['IP'] ?? null,
-            'CRI' => $datos['CRI'] ?? null,
-            'Ángulo' => $datos['Ángulo del haz'] ?? ($datos['Ángulo de apertura'] ?? null),
-            'Dimensiones (mm)' => $medidas !== '' ? $medidas . ' mm' : null,
-            'Vida útil' => $datos['Vida útil'] ?? null,
-            'Garantía' => $datos['Garantía'] ?? null,
-        ], fn ($x) => filled($x));
-        // ...y las mismas especificaciones que se editaron para esa línea
-        if (is_array($d->especificaciones)) { $filas = \App\Support\LineaProforma::especificaciones($d); }
-        $aplicaciones = filled($producto?->descripcion) ? $producto->descripcion
-            : collect([$datos['Tipo de luminaria'] ?? null, isset($datos['Uso']) ? 'para uso ' . mb_strtolower($datos['Uso']) : null, $datos['Aplicación'] ?? null])->filter()->implode(' · ');
-        $sello = str_contains(mb_strtoupper(($datos['Fuente de luz'] ?? '') . ' ' . ($datos['Tipo de lámpara'] ?? '')), 'LED');
-    @endphp
+@foreach($fichas as $f)
     <div class="ficha">
-        <h1 class="titulo">{{ $d->nombre_mostrar }}</h1>
+        <h1 class="titulo">{{ $f['titulo'] }}</h1>
 
         <table class="cuerpo">
             <tr>
                 <td class="izq">
-                    <div class="sellos">@if($sello)<img src="{{ public_path('img/proforma/sello-led.png') }}" alt="LED">@endif</div>
-                    @forelse($fotos as $f)<img class="foto" src="{{ $f }}" alt="">@empty<div class="sin-foto">Sin foto</div>@endforelse
+                    <div class="sellos">@if($f['sello'])<img src="{{ public_path('img/proforma/sello-led.png') }}" alt="LED">@endif</div>
+                    @forelse($f['fotos'] as $foto)<img class="foto" src="{{ $foto }}" alt="">@empty<div class="sin-foto">Sin foto</div>@endforelse
                 </td>
                 <td>
                     <div class="barra">Aplicaciones</div>
-                    <div class="aplic">{{ $aplicaciones ?: '—' }}</div>
+                    <div class="aplic">{{ $f['aplicaciones'] ?: '—' }}</div>
 
                     <div class="barra">Especificaciones técnicas</div>
                     <div class="espec">
-                    @if($filas)
+                    @if($f['filas'])
                         <table class="spec">
-                            @foreach($filas as $etiqueta => $valor)
+                            @foreach($f['filas'] as $etiqueta => $valor)
                                 <tr><td class="e">{{ $etiqueta }}:</td><td>{{ $valor }}</td></tr>
                             @endforeach
                         </table>

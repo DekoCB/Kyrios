@@ -151,12 +151,8 @@ class Empleado extends Model
 
     public function scopeBuscar($q, ?string $texto)
     {
-        $texto = trim((string) $texto);
-
-        return $texto === '' ? $q : $q->where(function ($w) use ($texto) {
-            $w->where('nombres', 'like', "%{$texto}%")->orWhere('apellidos', 'like', "%{$texto}%")
-                ->orWhere('dni', 'like', "%{$texto}%")->orWhere('codigo', 'like', "%{$texto}%")->orWhere('cargo', 'like', "%{$texto}%");
-        });
+        // «ana perez» encuentra a Ana Pérez aunque el nombre y el apellido estén en columnas distintas
+        return \App\Support\Buscador::aplicar($q, $texto, ['nombres', 'apellidos', 'cargo'], ['dni', 'codigo']);
     }
 
     /** Qué tan completa está la ficha (0 a 100): cuenta los datos clave del formato oficial. */

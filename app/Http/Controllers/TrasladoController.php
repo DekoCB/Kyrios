@@ -318,19 +318,17 @@ class TrasladoController extends Controller
         $termino = trim($request->input('buscar', ''));
         $tipo    = $request->input('tipo', 'proveedor');
 
-        if (strlen($termino) < 2) {
+        if ($termino === '') {
             return response()->json([]);
         }
 
         if ($tipo === 'proveedor') {
-            $results = Proveedor::where('ruc', 'like', "%{$termino}%")
-                ->orWhere('razon_social', 'like', "%{$termino}%")
+            $results = \App\Support\Buscador::ordenar(Proveedor::buscar($termino), $termino, 'razon_social')
                 ->limit(8)
                 ->get(['id', 'ruc', 'razon_social as nombre']);
         } else {
             // La tabla clientes guarda el documento en numero_documento y el nombre completo en nombre
-            $results = Cliente::where('numero_documento', 'like', "%{$termino}%")
-                ->orWhere('nombre', 'like', "%{$termino}%")
+            $results = \App\Support\Buscador::ordenar(Cliente::buscar($termino), $termino, 'nombre')
                 ->limit(8)
                 ->get(['id', 'numero_documento as documento', 'nombre']);
         }

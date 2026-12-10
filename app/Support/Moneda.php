@@ -15,7 +15,7 @@ class Moneda
 
     /** Pantallas de Finanzas (menú Finanzas, cuentas por pagar y reportes valorizados) donde se puede alternar la moneda. */
     public const RUTAS_FINANZAS = [
-        'caja.*', 'caja-chica.*', 'admin.cajas.*', 'reportes.*', 'inventario.reportes.*',
+        'caja.*', 'admin.cajas.*', 'reportes.*', 'inventario.reportes.*',
         'centro-costos.*', 'cuentas-por-pagar.*', 'finanzas.*',
     ];
 
@@ -50,6 +50,12 @@ class Moneda
     public static function convertir(null|int|float|string $soles): float
     {
         return round((float) $soles * self::factor(), 4);
+    }
+
+    /** Un monto en soles, siempre en soles (la caja chica se maneja solo en soles): «S/ 1,234.56». */
+    public static function soles(null|int|float|string $monto, int $decimales = 2): string
+    {
+        return 'S/ ' . number_format((float) $monto, $decimales);
     }
 
     /** Un monto guardado en soles con su símbolo, en la moneda mostrada: «US$ 1,234.56» o «S/ 4,567.89». */

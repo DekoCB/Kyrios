@@ -226,6 +226,7 @@ class MenuLateral
                 self::enlace('Colores', 'fa-palette', 'catalogo.colores.index', ['catalogo.colores.*']),
                 self::enlace('Marcas', 'fa-trademark', 'catalogo.marcas.index', ['catalogo.marcas.*']),
                 self::enlace('Modelos', 'fa-lightbulb', 'catalogo.modelos.index', ['catalogo.modelos.*']),
+                self::enlace('Estilos', 'fa-wand-magic-sparkles', 'catalogo.estilos.index', ['catalogo.estilos.*']),
                 self::enlace('Unidades de medida', 'fa-ruler', 'catalogo.unidades.index', ['catalogo.unidades.*']),
                 self::enlace('Motivos de movimiento', 'fa-exchange-alt', 'catalogo.motivos.index', ['catalogo.motivos.*']),
             ]),
@@ -329,6 +330,7 @@ class MenuLateral
                 self::enlace('Colores', 'fa-palette', 'catalogo.colores.index', ['catalogo.colores.*']),
                 self::enlace('Marcas', 'fa-trademark', 'catalogo.marcas.index', ['catalogo.marcas.*']),
                 self::enlace('Modelos', 'fa-lightbulb', 'catalogo.modelos.index', ['catalogo.modelos.*']),
+                self::enlace('Estilos', 'fa-wand-magic-sparkles', 'catalogo.estilos.index', ['catalogo.estilos.*']),
             ]),
 
             self::titulo('Equipo'),

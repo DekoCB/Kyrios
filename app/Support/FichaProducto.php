@@ -54,7 +54,7 @@ class FichaProducto
             'Driver'             => $p->driver,
             'Regulable'          => $p->regulable === null ? null : ($p->regulable ? 'Sí' : 'No'),
             'Protocolo de regulación' => $p->protocolo_regulacion,
-            'Estilos'            => self::lista($p->estilos),
+            'Estilos'            => self::nombresEstilos($p),
             'Tipos de instalación' => self::lista($p->tipos_instalacion),
             'Tipos de proyecto'  => self::lista($p->tipos_proyecto),
             'Garantía'           => $p->dias_garantia ? $p->dias_garantia . ' días' . ($p->tipo_garantia ? " ({$p->tipo_garantia})" : '') : null,
@@ -62,6 +62,19 @@ class FichaProducto
             'Ficha técnica del fabricante' => $p->ficha_tecnica,
             'Observaciones'      => $p->observaciones,
         ]);
+    }
+
+    /** Los estilos del producto con su nombre del catálogo («Clásico-moderno»), no con el identificador. */
+    private static function nombresEstilos(Producto $p): ?string
+    {
+        $slugs = (array) $p->estilos;
+        if (!$slugs) {
+            return null;
+        }
+        static $nombres = null;
+        $nombres ??= \App\Models\Catalogo\Estilo::nombres();
+
+        return implode(', ', array_map(fn ($s) => $nombres[$s] ?? ucfirst(str_replace('-', ' ', (string) $s)), $slugs));
     }
 
     /** «39 × 22 × 12 cm» con lo que haya; null si no se registró ninguna medida de la caja. */
@@ -159,7 +172,7 @@ class FichaProducto
                 'Aplicación 1 (tipo de luminaria)' => $p->tipoLuminaria?->nombre,
                 'Aplicación 2' => $p->aplicacion_2,
                 'Tamaño referencial' => $v?->tamano,
-                'Estilos' => $lista($p->estilos),
+                'Estilos' => self::nombresEstilos($p),
                 'Tipos de instalación' => $lista($p->tipos_instalacion),
             ],
             'Acabado y materiales' => [

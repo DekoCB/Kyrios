@@ -51,10 +51,12 @@
             </div>
         </div>
 
+        <input type="hidden" name="listas_enviadas" value="1">
         @foreach($listas as $campo => $titulo)
             @php
-                $opciones = config("kyrios.{$campo}");
                 $marcados = (array) old($campo, $p?->{$campo} ?? []);
+                // Los estilos se gestionan en el catálogo; los demás listados siguen en config/kyrios.php
+                $opciones = $campo === 'estilos' ? \App\Models\Catalogo\Estilo::opciones($marcados) : config("kyrios.{$campo}");
             @endphp
             <fieldset class="border border-gray-200 rounded-lg p-3">
                 <legend class="px-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $titulo }}</legend>
@@ -69,6 +71,27 @@
                 </div>
             </fieldset>
         @endforeach
+
+        {{-- Ambientes donde se usa el producto, por sector (columnas de ambientes del Excel) --}}
+        @php $ambMarcados = (array) old('ambientes', $p?->ambientes ?? []); @endphp
+        <details id="ambientes" class="border border-gray-200 rounded-lg p-3" @if($ambMarcados) open @endif>
+            <summary class="px-2 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none">Ambientes por sector <span class="normal-case font-normal text-gray-400">(dónde se puede usar: sala, fachada, recepción…)</span></summary>
+            <div class="mt-3 space-y-3">
+                @foreach(config('kyrios.ambientes') as $sector => $lugares)
+                    <div>
+                        <p class="text-xs font-semibold text-gray-700 mb-1">{{ config('kyrios.tipos_proyecto.' . $sector, ucfirst($sector)) }}</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1">
+                            @foreach($lugares as $lugar)
+                                <label class="flex items-center gap-2 text-sm text-gray-700">
+                                    <input type="checkbox" name="ambientes[{{ $sector }}][]" value="{{ $lugar }}" @checked(in_array($lugar, (array) ($ambMarcados[$sector] ?? []), true)) class="rounded border-gray-300 text-blue-900 focus:ring-blue-500">
+                                    {{ $lugar }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </details>
 
         <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">Observaciones</label>

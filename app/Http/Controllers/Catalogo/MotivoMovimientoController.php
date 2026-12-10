@@ -14,7 +14,7 @@ class MotivoMovimientoController extends Controller
         $query = MotivoMovimiento::orderBy('nombre');
 
         if ($request->filled('buscar')) {
-            $query->where('nombre', 'like', '%' . $request->buscar . '%');
+            \App\Support\Buscador::aplicar($query, $request->buscar, ['nombre']);
         }
 
         if ($request->filled('tipo')) {
