@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CalendarioRegistro;
 use App\Models\Cliente;
 use App\Models\Empleado;
 use App\Models\Role;
@@ -56,6 +57,55 @@ class CumpleanosService
                 $lista->push(['tipo' => self::CLIENTES, 'id' => 'c' . $c->id, 'nombre' => $c->contacto ?: $c->nombre, 'nacimiento' => $c->fecha_cumpleanos, 'user_id' => null, 'cliente_id' => $c->id]);
             }
         }
+
+        // Cumpleaños escritos libremente en el calendario (sin ficha): se omiten si la persona ya figura con ese nombre
+        $conocidos = $lista->map(fn ($p) => $this->clave($p['nombre']))->all();
+        foreach (CalendarioRegistro::whereIn('tipo', [CalendarioRegistro::CUMPLE_EQUIPO, CalendarioRegistro::CUMPLE_CLIENTE])->get() as $r) {
+            $esEquipo = $r->tipo === CalendarioRegistro::CUMPLE_EQUIPO;
+            if (($tipo === self::CLIENTES && $esEquipo) || ($tipo === self::EQUIPO && !$esEquipo) || in_array($this->clave($r->nombre), $conocidos, true)) {
+                continue;
+            }
+            $lista->push(['tipo' => $esEquipo ? self::EQUIPO : self::CLIENTES, 'id' => 'r' . $r->id, 'nombre' => $r->nombre, 'nacimiento' => $r->fecha, 'user_id' => null, 'cliente_id' => null, 'registro_id' => $r->id]);
+        }
+
+        return $lista;
+    }
+
+    private function clave(string $nombre): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/', ' ', $nombre)));
+    }
+
+    /** Eventos importantes de la empresa de un mes, por día: [día => [registros]]. */
+    public function eventosDelMes(int $anio, int $mes): array
+    {
+        $porDia = [];
+        $desde = Carbon::create($anio, $mes, 1)->startOfMonth();
+        foreach (CalendarioRegistro::where('tipo', CalendarioRegistro::EVENTO)->whereBetween('fecha', [$desde, $desde->copy()->endOfMonth()])->orderBy('hora')->get() as $e) {
+            $porDia[$e->fecha->day][] = $e;
+        }
+
+        return $porDia;
+    }
+
+    /** Feriados y eventos de la empresa de los próximos $dias días (incluye hoy): [tipo (feriado|evento), nombre, fecha, faltan, hora]. */
+    public function proximasFechas(int $dias = 7): array
+    {
+        $hoy = today();
+        $fin = $hoy->copy()->addDays($dias);
+        $lista = [];
+        foreach (array_unique([$hoy->year, $fin->year]) as $anio) {
+            foreach (\App\Support\FeriadosPeru::delAnio($anio) as $fecha => $nombre) {
+                $f = Carbon::parse($fecha);
+                if ($f->betweenIncluded($hoy, $fin)) {
+                    $lista[] = ['tipo' => 'feriado', 'nombre' => $nombre, 'fecha' => $f, 'faltan' => (int) $hoy->diffInDays($f, false), 'hora' => null];
+                }
+            }
+        }
+        foreach (CalendarioRegistro::where('tipo', CalendarioRegistro::EVENTO)->whereBetween('fecha', [$hoy, $fin])->get() as $e) {
+            $lista[] = ['tipo' => 'evento', 'nombre' => $e->nombre, 'fecha' => $e->fecha, 'faltan' => (int) $hoy->diffInDays($e->fecha, false), 'hora' => $e->hora_corta];
+        }
+        usort($lista, fn ($a, $b) => $a['faltan'] <=> $b['faltan'] ?: strcmp($a['nombre'], $b['nombre']));
 
         return $lista;
     }
@@ -115,7 +165,7 @@ class CumpleanosService
                 clave: 'cumple:' . $c['id'] . ':' . $c['fecha']->year,
                 titulo: ($esCliente ? 'Cumpleaños de cliente: ' : 'Cumpleaños de ') . $c['nombre'],
                 mensaje: $c['nombre'] . ' cumple años ' . $cuando . ($esCliente ? '. Buen momento para saludarlo.' : '.'),
-                url: $esCliente ? route('clientes.show', $c['cliente_id'], false) : '/dashboard',
+                url: $esCliente && !empty($c['cliente_id']) ? route('clientes.show', $c['cliente_id'], false) : '/dashboard',
                 nivel: 'info',
             );
             // El propio cumpleañero no recibe el aviso de su cumpleaños

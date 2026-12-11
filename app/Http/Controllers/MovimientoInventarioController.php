@@ -25,6 +25,14 @@ class MovimientoInventarioController extends Controller
     {
         $query = MovimientoInventario::with(['producto', 'variante', 'almacen', 'usuario']);
         
+        if ($request->filled('q')) {
+            \App\Support\Buscador::aplicar($query, $request->q, ['motivo', 'observaciones'], ['numero_guia', 'documento_referencia'], [
+                'producto' => [['nombre', 'nombre_kyrios', 'nombre_fabrica'], ['codigo']],
+                'variante' => [[], ['codigo_kyrios', 'codigo_fabricante', 'codigo_excel']],
+                'usuario' => [['name']],
+            ]);
+        }
+
         if ($request->filled('tipo_movimiento')) {
             $query->where('tipo_movimiento', $request->tipo_movimiento);
         }
@@ -45,7 +53,7 @@ class MovimientoInventarioController extends Controller
             $query->whereDate('created_at', '<=', $request->fecha_hasta);
         }
         
-        $movimientos = $query->latest()->paginate(20);
+        $movimientos = $query->latest()->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
         
         $productos = Producto::activos()->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'nombre_fabrica', 'nombre_kyrios']);
         $almacenes = Almacen::activos()->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'tipo']);

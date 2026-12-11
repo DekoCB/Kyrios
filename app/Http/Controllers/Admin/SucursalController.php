@@ -310,7 +310,7 @@ class SucursalController extends Controller
             \App\Support\Buscador::aplicar($query, $request->q, [], ['codigo'], ['cliente' => [['nombre', 'contacto'], ['numero_documento']]]);
         }
 
-        $ventas = $query->paginate(30)->withQueryString();
+        $ventas = $query->paginate(\App\Support\Paginacion::cantidad(30))->withQueryString();
 
         $baseQuery = fn() => \App\Models\Venta::where(function ($q) use ($sucursal, $almacenesConOtraSucursal) {
             $q->where('sucursal_id', $sucursal->id)

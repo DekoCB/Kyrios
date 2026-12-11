@@ -31,7 +31,7 @@ class InteraccionController extends Controller
             ->when($request->filled('q'), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['autor', 'texto']));
 
         return view('marketing.interacciones.index', [
-            'interacciones' => $consulta->orderByRaw("estado = 'pendiente' DESC")->orderByDesc('recibida_en')->paginate(20)->withQueryString(),
+            'interacciones' => $consulta->orderByRaw("estado = 'pendiente' DESC")->orderByDesc('recibida_en')->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString(),
             'conteo'        => Interaccion::selectRaw('estado, COUNT(*) as n')->groupBy('estado')->pluck('n', 'estado'),
             'mias'          => Interaccion::where('estado', 'pendiente')->where('asignado_a', auth()->id())->count(),
             'cuentas'       => Cuenta::activas()->orderBy('red')->get(['id', 'red', 'nombre']),

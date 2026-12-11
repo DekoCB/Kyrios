@@ -49,7 +49,7 @@ class TiendaController extends Controller
             \App\Support\EtiquetaProducto::buscar($query, (string) $request->buscar);
         }
 
-        $productos = $query->paginate(20);
+        $productos = $query->paginate(\App\Support\Paginacion::cantidad(20));
 
         $productoIds = $productos->pluck('id');
 
@@ -118,7 +118,7 @@ class TiendaController extends Controller
             $query->where('estado', $request->estado);
         }
 
-        $solicitudes = $query->paginate(20);
+        $solicitudes = $query->paginate(\App\Support\Paginacion::cantidad(20));
 
         return view('tienda.solicitudes', compact('solicitudes'));
     }

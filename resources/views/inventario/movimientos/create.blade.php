@@ -417,10 +417,14 @@ function movimientoForm(c) {
         },
 
         buscar(l) {
-            const q = (l.query || '').toLowerCase();
-            if (q.length < 1) { l.resultados = []; l.abierto = false; return; }
+            const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const palabras = norm(l.query).split(/\s+/).filter(Boolean);
+            if (!palabras.length) { l.resultados = []; l.abierto = false; return; }
+            // Cada palabra debe estar en el nombre, el código o los códigos de alguna variante (en cualquier orden y sin tildes)
             l.resultados = this.catalogo
-                .filter(p => (p.busqueda || '').includes(q) || p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q) || (p.variantes || []).some(v => v.codigo.toLowerCase().includes(q)))
+                .filter(p => {
+                    const texto = norm([p.busqueda, p.nombre, p.codigo].concat((p.variantes || []).map(v => v.codigo)).join(' '));
+                    return palabras.every(w => texto.includes(w));
+                })
                 .slice(0, 12);
             l.abierto = true;
         },

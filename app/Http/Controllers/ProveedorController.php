@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class ProveedorController extends Controller
 {
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $proveedores = Proveedor::withCount('compras', 'pedidos')
             ->orderBy('razon_social')
@@ -18,7 +18,11 @@ class ProveedorController extends Controller
         $canEdit = in_array(auth()->user()->role->nombre, ['Administración', 'Logística']);
         $canDelete = auth()->user()->role->nombre === 'Administración';
 
-        return view('proveedores.index', compact('proveedores', 'canCreate', 'canEdit', 'canDelete'));
+        // Los totales de arriba son de todos los proveedores; la búsqueda solo recorta la tabla
+        $encontrados = filled($request->q) ? Proveedor::withCount('compras', 'pedidos')->buscar($request->q)->orderBy('razon_social')->get() : $proveedores;
+        $listado = \App\Support\Paginacion::deColeccion($encontrados, 20);
+
+        return view('proveedores.index', compact('proveedores', 'listado', 'canCreate', 'canEdit', 'canDelete'));
     }
 
     public function create()

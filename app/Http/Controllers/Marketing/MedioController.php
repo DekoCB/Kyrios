@@ -16,7 +16,7 @@ class MedioController extends Controller
         $medios = Medio::with(['producto', 'usuario'])->withCount([])
             ->when($request->filled('tipo'), fn ($q) => $q->where('tipo', $request->tipo))
             ->when($request->filled('q'), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['titulo', 'etiquetas']))
-            ->orderByDesc('id')->paginate(24)->withQueryString();
+            ->orderByDesc('id')->paginate(\App\Support\Paginacion::cantidad(24))->withQueryString();
 
         $uso = \DB::table('mkt_publicacion_medio')->whereIn('medio_id', $medios->pluck('id'))->selectRaw('medio_id, COUNT(*) as n')->groupBy('medio_id')->pluck('n', 'medio_id');
 

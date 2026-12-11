@@ -122,7 +122,7 @@ class CajaChicaController extends Controller
         $movimientos = $caja->movimientos()->with(['registrador', 'revisor', 'adjuntos'])
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
             ->when($request->filled('categoria'), fn ($q) => $q->where('categoria', $request->categoria))
-            ->orderByDesc('fecha')->orderByDesc('id')->paginate(25)->withQueryString();
+            ->orderByDesc('fecha')->orderByDesc('id')->paginate(\App\Support\Paginacion::cantidad(25))->withQueryString();
 
         // Los archivos de un comprobante repartido en varios conceptos están en el primero del grupo
         $adjuntosGrupo = CajaChicaAdjunto::whereHas('movimiento', fn ($q) => $q->where('caja_chica_id', $caja->id)->whereNotNull('grupo'))

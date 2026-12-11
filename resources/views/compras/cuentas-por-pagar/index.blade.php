@@ -108,6 +108,10 @@
             <form method="GET" action="{{ route('cuentas-por-pagar.index') }}"
                   class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
 
+<div class="">
+<label class="block text-xs font-medium text-gray-600 mb-1">Buscar</label>
+<input type="search" name="q" value="{{ request('q') }}" placeholder="Proveedor, RUC o factura…" autocomplete="off" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+</div>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Proveedor</label>
                     <select name="proveedor_id"
@@ -150,7 +154,7 @@
                             class="flex-1 px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-sm font-medium transition flex items-center justify-center gap-1.5">
                         <i class="fas fa-search"></i>Filtrar
                     </button>
-                    @if(request()->hasAny(['proveedor_id','estado','fecha_desde','fecha_hasta']))
+                    @if(request()->hasAny(['q','proveedor_id','estado','fecha_desde','fecha_hasta']))
                         <a href="{{ route('cuentas-por-pagar.index') }}"
                            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-sm font-medium transition flex items-center justify-center"
                            title="Limpiar filtros">

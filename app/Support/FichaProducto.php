@@ -226,7 +226,7 @@ class FichaProducto
                 'Medida de embalaje' => $v?->medida_embalaje,
                 'Observaciones' => $p->observaciones,
             ],
-            'Sectores y ambientes' => ['Tipos de proyecto (sectores)' => $lista(collect($p->tipos_proyecto)->map($nombreSector)->all())] + $ambientes,
+            'Sectores y ambientes' => ['Tipos de proyecto (sectores)' => $lista(collect(Ambientes::sectores($p))->map($nombreSector)->all())] + $ambientes,
             'Otros datos' => [
                 'Garantía' => $v?->garantia_meses !== null ? $v->garantia_meses . ' meses' : ($p->dias_garantia ? $p->dias_garantia . ' días' : null),
                 'Vida útil' => $v?->vida_util_horas !== null ? number_format($v->vida_util_horas, 0, ',', '.') . ' h' : null,

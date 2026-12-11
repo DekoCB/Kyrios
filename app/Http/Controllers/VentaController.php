@@ -67,7 +67,7 @@ class VentaController extends Controller
             $query->whereDate('fecha', '<=', $request->fecha_hasta);
         }
 
-        $ventas = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
+        $ventas = $query->orderBy('created_at', 'desc')->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
 
         // Stats siempre sobre la base SIN filtros de búsqueda
         $statsBase = clone $base;
@@ -705,7 +705,7 @@ class VentaController extends Controller
             $query->whereDate('created_at', '<=', $request->hasta);
         }
 
-        $registros = $query->paginate(20)->withQueryString();
+        $registros = $query->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         $usuarios = \App\Models\User::orderBy('name')->get(['id', 'name']);
 

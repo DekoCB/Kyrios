@@ -24,8 +24,9 @@ class SolicitudRrhhController extends Controller
     {
         $estado = in_array($request->query('estado'), ['pendiente', 'aprobada', 'rechazada', 'todas'], true) ? $request->query('estado') : 'pendiente';
         $solicitudes = SolicitudRrhh::with(['empleado', 'resolutor'])
+            ->when(filled($request->q), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['motivo', 'tipo'], [], ['empleado' => [['nombres', 'apellidos', 'cargo'], ['dni']]]))
             ->when($estado !== 'todas', fn ($q) => $q->where('estado', $estado))
-            ->orderByDesc('id')->paginate(20)->withQueryString();
+            ->orderByDesc('id')->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         return view('rrhh.solicitudes.index', [
             'solicitudes' => $solicitudes, 'estado' => $estado,

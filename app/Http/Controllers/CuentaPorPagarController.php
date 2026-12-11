@@ -31,6 +31,9 @@ class CuentaPorPagarController extends Controller
             ->orderBy('fecha_vencimiento');
 
         // Filtros
+        if ($request->filled('q')) {
+            \App\Support\Buscador::aplicar($query, $request->q, [], ['numero_factura'], ['proveedor' => [['razon_social', 'nombre_comercial'], ['ruc']]]);
+        }
         if ($request->filled('proveedor_id')) {
             $query->where('proveedor_id', $request->proveedor_id);
         }
@@ -47,7 +50,7 @@ class CuentaPorPagarController extends Controller
             $query->whereDate('fecha_vencimiento', '<=', $request->fecha_hasta);
         }
 
-        $cuentas = $query->paginate(20);
+        $cuentas = $query->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         // Estadísticas
         $stats = [

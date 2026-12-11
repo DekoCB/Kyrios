@@ -45,7 +45,7 @@ class PedidoController extends Controller
             'recibido'  => Pedido::where('estado', 'recibido')->count(),
         ];
 
-        $pedidos = $query->paginate(15)->withQueryString();
+        $pedidos = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
 
         return view('pedidos.index', compact('pedidos', 'stats'));
     }

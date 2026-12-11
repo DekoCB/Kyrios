@@ -36,7 +36,7 @@ class HerramientaController extends Controller
             $consulta->where('estado', 'activa');
         }
 
-        $herramientas = $consulta->paginate(25)->withQueryString();
+        $herramientas = $consulta->paginate(\App\Support\Paginacion::cantidad(25))->withQueryString();
 
         $fueraAhora = HerramientaSalida::where('estado', 'en_uso')->count();
         $atrasadas = HerramientaSalida::where('estado', 'en_uso')->whereDate('fecha_devolucion_esperada', '<', today())->count();
@@ -126,7 +126,7 @@ class HerramientaController extends Controller
         }
 
         return view('herramientas.salidas', [
-            'salidas'  => $consulta->paginate(25)->withQueryString(),
+            'salidas'  => $consulta->paginate(\App\Support\Paginacion::cantidad(25))->withQueryString(),
             'gestiona' => $this->gestiona(),
             'tecnicos' => $this->tecnicos(),
             'estado'   => $estado,

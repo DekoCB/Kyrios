@@ -230,7 +230,7 @@ class ComisionController extends Controller
         if ($request->filled('fecha_desde')) $queryComision->whereHas('detalleVenta.venta', fn($q) => $q->whereDate('fecha', '>=', $request->fecha_desde));
         if ($request->filled('fecha_hasta')) $queryComision->whereHas('detalleVenta.venta', fn($q) => $q->whereDate('fecha', '<=', $request->fecha_hasta));
 
-        $comisiones = $queryComision->latest()->paginate(25, ['*'], 'pc')->withQueryString();
+        $comisiones = $queryComision->latest()->paginate(\App\Support\Paginacion::cantidad(25), ['*'], 'pc')->withQueryString();
 
         // ── Bonos ──
         $queryBonus = BonusLiquidacion::with(['vendedor', 'regla', 'detalleVenta.venta', 'detalleVenta.producto']);
@@ -239,7 +239,7 @@ class ComisionController extends Controller
         if ($request->filled('fecha_desde')) $queryBonus->whereDate('created_at', '>=', $request->fecha_desde);
         if ($request->filled('fecha_hasta')) $queryBonus->whereDate('created_at', '<=', $request->fecha_hasta);
 
-        $bonos = $queryBonus->latest()->paginate(25, ['*'], 'pb')->withQueryString();
+        $bonos = $queryBonus->latest()->paginate(\App\Support\Paginacion::cantidad(25), ['*'], 'pb')->withQueryString();
 
         // ── Resumen por vendedor (comisiones + bonos) ──
         $resumenComision = ComisionDetalleVenta::with('vendedor')

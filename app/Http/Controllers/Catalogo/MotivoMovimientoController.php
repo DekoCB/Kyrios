@@ -25,7 +25,7 @@ class MotivoMovimientoController extends Controller
             $query->where('estado', $request->estado);
         }
 
-        $motivos = $query->paginate(15)->withQueryString();
+        $motivos = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         return view('catalogo.motivos.index', compact('motivos'));
     }
 

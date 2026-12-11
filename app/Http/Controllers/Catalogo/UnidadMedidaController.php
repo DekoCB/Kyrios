@@ -22,7 +22,7 @@ class UnidadMedidaController extends Controller
             $query->where('estado', $request->estado);
         }
 
-        $unidades = $query->paginate(15)->withQueryString();
+        $unidades = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         return view('catalogo.unidades.index', compact('unidades'));
     }
 

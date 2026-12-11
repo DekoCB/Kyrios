@@ -287,15 +287,19 @@
                                         $imgVariante = $producto->variantesActivas->map->imagenPrincipal->filter()->first();
                                         $danos = $producto->variantesActivas->pluck('estado_dano')->filter(fn ($d) => $d && $d !== 'ninguno')->countBy();
                                     @endphp
-                                    @if($producto->imagen)
-                                        <img src="{{ $producto->imagen_url }}" alt="{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}" class="h-12 w-12 rounded-lg object-cover mr-3">
-                                    @elseif($imgVariante)
-                                        <img src="{{ $imgVariante->url }}" alt="{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}" class="h-12 w-12 rounded-lg object-cover mr-3">
-                                    @else
-                                        <div class="h-12 w-12 rounded-lg bg-gray-200 flex items-center justify-center mr-3">
-                                            <i class="fas fa-box text-gray-400"></i>
-                                        </div>
-                                    @endif
+                                    <button type="button" onclick="abrirVisorProducto(this)" data-visor="{{ json_encode(\App\Support\VisorImagenes::datos($producto)) }}"
+                                            class="shrink-0 mr-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 group relative"
+                                            title="{{ \App\Support\VisorImagenes::tieneFoto($producto) ? 'Ver fotos' : 'Sin imagen: clic para subirla' }}">
+                                        @if($producto->imagen)
+                                            <img src="{{ $producto->imagen_url }}" alt="{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}" class="h-12 w-12 rounded-lg object-cover group-hover:opacity-80">
+                                        @elseif($imgVariante)
+                                            <img src="{{ $imgVariante->url }}" alt="{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}" class="h-12 w-12 rounded-lg object-cover group-hover:opacity-80">
+                                        @else
+                                            <div class="h-12 w-12 rounded-lg bg-gray-200 border border-dashed border-gray-400 flex items-center justify-center group-hover:bg-gray-300">
+                                                <i class="fas fa-camera text-gray-500"></i>
+                                            </div>
+                                        @endif
+                                    </button>
                                     <div>
                                         <p class="text-sm font-medium {{ \App\Support\EtiquetaProducto::tieneNombre($producto) ? 'text-gray-900' : 'text-gray-400 italic' }}">{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}</p>
                                         @if(filled($producto->nombre_fabrica) && mb_strtolower(trim($producto->nombre_fabrica)) !== mb_strtolower(\App\Support\EtiquetaProducto::nombrePrincipal($producto)))
@@ -306,6 +310,20 @@
                                             <p class="text-xs text-gray-600" title="Otros nombres K de sus variantes">También: {{ implode(' · ', array_slice($otrosK, 0, 4)) }}@if(count($otrosK) > 4) <span class="text-gray-400">y {{ count($otrosK) - 4 }} más</span>@endif</p>
                                         @endif
                                         <p class="text-xs text-gray-500">{{ $producto->tipoProducto->nombre ?? 'Sin tipo' }}@if($producto->tipoLuminaria) · {{ $producto->tipoLuminaria->nombre }}@endif</p>
+                                        @php $pend = \App\Support\RevisionProducto::resumen(\App\Support\RevisionProducto::pendientes($producto)); @endphp
+                                        @if($pend['faltan'])
+                                            <p class="mt-0.5" data-alerta-fila>
+                                                <span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-red-100 text-red-700" title="Falta: {{ collect($pend['faltan'])->pluck('texto')->implode(', ') }}">
+                                                    <i class="fas fa-triangle-exclamation"></i> Falta {{ collect($pend['faltan'])->pluck('texto')->take(2)->implode(', ') }}@if(count($pend['faltan']) > 2) y {{ count($pend['faltan']) - 2 }} más @endif
+                                                </span>
+                                            </p>
+                                        @elseif($pend['sugeridos'])
+                                            <p class="mt-0.5" data-alerta-fila>
+                                                <span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700" title="Conviene registrar: {{ collect($pend['sugeridos'])->pluck('texto')->implode(', ') }}">
+                                                    <i class="fas fa-circle-info"></i> {{ count($pend['sugeridos']) }} {{ count($pend['sugeridos']) === 1 ? 'dato sugerido' : 'datos sugeridos' }}
+                                                </span>
+                                            </p>
+                                        @endif
                                         @if($producto->codigo_barras)
                                             <p class="text-xs text-gray-500">CB: {{ $producto->codigo_barras }}</p>
                                         @endif
@@ -584,5 +602,6 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {});
     </script>
+    @include('inventario.productos.partials.visor-imagenes')
 </body>
 </html>

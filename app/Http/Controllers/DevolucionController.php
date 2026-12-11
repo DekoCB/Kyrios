@@ -53,7 +53,7 @@ class DevolucionController extends Controller
         }
 
         $devoluciones = $query->orderByRaw('MIN(created_at) DESC')
-            ->paginate(20)
+            ->paginate(\App\Support\Paginacion::cantidad(20))
             ->withQueryString();
 
         // Cargar nombres sin eager loading (grupos ya aggregados)

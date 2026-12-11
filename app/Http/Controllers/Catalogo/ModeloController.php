@@ -28,7 +28,7 @@ class ModeloController extends Controller
             $query->where('estado', $request->estado);
         }
 
-        $modelos    = $query->paginate(15)->withQueryString();
+        $modelos    = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         $marcas     = Marca::where('estado', 'activo')->orderBy('nombre')->get();
         $categorias = Categoria::where('estado', 'activo')->orderBy('nombre')->get();
 

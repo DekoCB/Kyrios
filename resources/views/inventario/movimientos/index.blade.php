@@ -128,6 +128,10 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-5">
         <form method="GET" action="{{ route('inventario.movimientos.index') }}"
               class="flex flex-wrap gap-3 items-end">
+<div class="flex-1 min-w-48">
+<label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Buscar</label>
+<input type="search" name="q" value="{{ request('q') }}" placeholder="Producto, código o guía…" autocomplete="off" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+</div>
             <div class="flex-1 min-w-36">
                 <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Tipo</label>
                 <select name="tipo_movimiento"

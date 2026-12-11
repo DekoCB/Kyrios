@@ -58,7 +58,7 @@ class FacturacionElectronicaController extends Controller
             \App\Support\Buscador::aplicar($query, $request->buscar, [], ['codigo'], ['cliente' => [['nombre'], ['documento']], 'serieComprobante' => [[], ['serie']]]);
         }
 
-        $comprobantes = $query->paginate(20)->withQueryString();
+        $comprobantes = $query->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         $sucursales = Sucursal::orderBy('nombre')->get(['id', 'nombre']);
 

@@ -59,10 +59,12 @@
                  clients: window._devClientes,
                  get filtered() {
                      if (!this.buscar.trim()) return this.clients;
-                     const q = this.buscar.toLowerCase();
-                     return this.clients.filter(c =>
-                         c.nombre.toLowerCase().includes(q) || c.doc.includes(q)
-                     );
+                     const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                     const palabras = norm(this.buscar).split(/\s+/).filter(Boolean);
+                     return this.clients.filter(c => {
+                         const texto = norm(c.nombre + ' ' + c.doc);
+                         return palabras.every(w => texto.includes(w));
+                     });
                  },
                  select(client) {
                      this.buscar = client.nombre;

@@ -858,12 +858,12 @@
             }
 
             timeoutProv = setTimeout(() => {
-                const tl = termino.toLowerCase();
-                const resultados = proveedoresCatalogo.filter(p =>
-                    (p.ruc             && p.ruc.toLowerCase().includes(tl)) ||
-                    (p.razon_social    && p.razon_social.toLowerCase().includes(tl)) ||
-                    (p.nombre_comercial && p.nombre_comercial.toLowerCase().includes(tl))
-                );
+                // Varias palabras en cualquier orden, sin distinguir mayúsculas ni tildes
+                const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const palabras = norm(termino).split(/\s+/).filter(Boolean);
+                const resultados = proveedoresCatalogo.filter(p => {
+                    const texto = norm([p.ruc, p.razon_social, p.nombre_comercial].join(' '));
+                    return palabras.every(w => texto.includes(w));
+                });
 
                 if (resultados.length === 0) {
                     provResultados.innerHTML =

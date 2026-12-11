@@ -117,7 +117,7 @@ class ProductoFichaCompletaTest extends TestCase
 
         $p = $this->producto->fresh();
         $this->assertSame('19', $p->ugr);
-        $this->assertSame(['Fachada', 'Ingreso /hall', 'Sala'], $p->ambientes['residencial']);
+        $this->assertSame(['Fachada', 'Ingreso / hall', 'Sala'], $p->ambientes['residencial']);
         $this->assertSame(['Fachada', 'Vitrina'], $p->ambientes['comercial']);
         $this->assertArrayNotHasKey('oficina', $p->ambientes);
     }

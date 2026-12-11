@@ -21,7 +21,7 @@ class EmpleadoController extends Controller
             ->when($request->query('estado', 'vigentes') === 'vigentes', fn ($q) => $q->where('estado', '!=', 'cesado'))
             ->when(in_array($request->query('estado'), array_keys(Empleado::ESTADOS), true), fn ($q) => $q->where('estado', $request->query('estado')))
             ->orderBy('apellidos')->orderBy('nombres')
-            ->paginate(20)->withQueryString();
+            ->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         $resumen = [
             'activos'         => Empleado::where('estado', 'activo')->count(),

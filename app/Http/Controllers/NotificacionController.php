@@ -11,7 +11,7 @@ class NotificacionController extends Controller
         $usuario = $request->user();
 
         return view('notificaciones.index', [
-            'notificaciones' => $usuario->notifications()->latest()->paginate(20),
+            'notificaciones' => $usuario->notifications()->latest()->paginate(\App\Support\Paginacion::cantidad(20)),
             'sinLeer'        => $usuario->unreadNotifications()->count(),
         ]);
     }

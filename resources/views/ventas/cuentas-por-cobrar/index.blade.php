@@ -62,6 +62,10 @@
         {{-- Filtros --}}
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-6">
             <form method="GET" class="flex flex-wrap gap-3 items-end">
+<div class="w-full sm:w-64 min-w-0">
+<label class="block text-xs font-medium text-gray-600 mb-1">Buscar</label>
+<input type="search" name="q" value="{{ request('q') }}" placeholder="Cliente, documento o venta…" autocomplete="off" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500">
+</div>
                 <div class="w-full sm:w-auto min-w-0">
                     <label class="block text-xs font-semibold text-gray-500 mb-1">Cliente</label>
                     <select name="cliente_id" class="w-full sm:w-auto sm:max-w-xs border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500">
@@ -97,7 +101,7 @@
                         class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
                     <i class="fas fa-search mr-1"></i> Filtrar
                 </button>
-                @if(request()->hasAny(['cliente_id','estado','fecha_desde','fecha_hasta']))
+                @if(request()->hasAny(['q','cliente_id','estado','fecha_desde','fecha_hasta']))
                 <a href="{{ route('cuentas-por-cobrar.index') }}"
                    class="border border-gray-200 text-gray-500 hover:bg-gray-50 px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
                     Limpiar

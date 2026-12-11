@@ -56,7 +56,7 @@ class PublicacionController extends Controller
             ->when($request->filled('q'), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['titulo']));
 
         return view('marketing.publicaciones.index', [
-            'publicaciones' => $consulta->orderByRaw('COALESCE(publicada_en, programada_para, created_at) DESC')->paginate(20)->withQueryString(),
+            'publicaciones' => $consulta->orderByRaw('COALESCE(publicada_en, programada_para, created_at) DESC')->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString(),
             'conteo'        => Publicacion::selectRaw('estado, COUNT(*) as n')->groupBy('estado')->pluck('n', 'estado'),
         ]);
     }

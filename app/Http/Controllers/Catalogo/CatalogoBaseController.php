@@ -15,7 +15,7 @@ abstract class CatalogoBaseController extends Controller
 
     public function index()
     {
-        $items = $this->model::orderBy('nombre')->paginate(15);
+        $items = $this->model::orderBy('nombre')->paginate(\App\Support\Paginacion::cantidad(15));
         return view("catalogo.{$this->viewPrefix}.index", compact('items'));
     }
 

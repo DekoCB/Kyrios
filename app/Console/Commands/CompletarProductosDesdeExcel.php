@@ -443,7 +443,8 @@ class CompletarProductosDesdeExcel extends Command
         }
         $t = preg_replace('/\s+/', ' ', trim($t));
 
-        // Las siglas (SSHH, SUM, SPA) quedan como están; el resto con solo la primera en mayúscula
-        return in_array(mb_strtoupper($t), ['SSHH', 'SUM', 'SPA'], true) ? mb_strtoupper($t) : mb_strtoupper(mb_substr($t, 0, 1)) . mb_strtolower(mb_substr($t, 1));
+        // Las siglas (SSHH, SUM, SPA) quedan como están; el resto con solo la primera en mayúscula y con los errores de la cabecera corregidos
+        return in_array(mb_strtoupper($t), ['SSHH', 'SUM', 'SPA'], true) ? mb_strtoupper($t)
+            : \App\Support\Ambientes::corregirNombre(mb_strtoupper(mb_substr($t, 0, 1)) . mb_strtolower(mb_substr($t, 1)));
     }
 }

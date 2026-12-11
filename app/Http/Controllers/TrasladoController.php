@@ -19,17 +19,23 @@ use Illuminate\Http\JsonResponse;
 
 class TrasladoController extends Controller
 {
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         // Agrupar por numero_guia para mostrar un traslado por grupo
         $todos = MovimientoInventario::with('producto', 'variante', 'almacen', 'almacenDestino', 'usuario')
             ->where('tipo_movimiento', 'transferencia')
             ->noEliminados()
+            ->when(filled($request->q), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['motivo', 'observaciones'], ['numero_guia', 'documento_referencia'], [
+                'producto' => [['nombre', 'nombre_kyrios', 'nombre_fabrica'], ['codigo']],
+                'almacen' => [['nombre']], 'almacenDestino' => [['nombre']],
+            ]))
             ->orderBy('created_at', 'desc')
             ->get();
 
         // Agrupar: key = numero_guia o "id:{id}" si no tiene guía
         $traslados = $todos->groupBy(fn($m) => $m->numero_guia ?: "id:{$m->id}");
+
+        $traslados = \App\Support\Paginacion::deColeccion($traslados, 20);
 
         return view('traslados.index', compact('traslados'));
     }
@@ -170,7 +176,7 @@ class TrasladoController extends Controller
             \App\Support\EtiquetaProducto::buscar($query, (string) $request->buscar);
         }
 
-        $productos    = $query->orderBy('nombre')->paginate(25)->withQueryString();
+        $productos    = $query->orderBy('nombre')->paginate(\App\Support\Paginacion::cantidad(25))->withQueryString();
         $productoIds  = $productos->pluck('id');
 
         // Una fila por (producto, variante, almacén): aquí se muestra el total del producto por almacén

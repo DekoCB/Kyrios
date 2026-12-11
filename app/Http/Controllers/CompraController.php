@@ -61,7 +61,7 @@ class CompraController extends Controller
             $query->whereDate('fecha', '<=', $request->fecha_hasta);
         }
 
-        $compras    = $query->paginate(15)->withQueryString();
+        $compras    = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         $proveedores = Proveedor::where('estado', 'activo')->orderBy('razon_social')->get();
 
         return view('compras.index', compact('compras', 'proveedores'));

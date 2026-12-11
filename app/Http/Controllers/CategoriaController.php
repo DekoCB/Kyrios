@@ -23,7 +23,7 @@ class CategoriaController extends Controller
     /**
      * Mostrar listado de categorías
      */
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $categorias = Categoria::withCount('productos')
             ->orderBy('nombre')
@@ -34,7 +34,11 @@ class CategoriaController extends Controller
         $canEdit = in_array(auth()->user()->role->nombre, ['Administración', 'Logística']);
         $canDelete = auth()->user()->role->nombre === 'Administración';
         
-        return view('inventario.categorias.index', compact('categorias', 'canCreate', 'canEdit', 'canDelete'));
+        // Los totales de arriba son de todas las categorías; la búsqueda solo recorta la tabla
+        $encontradas = filled($request->q) ? \App\Support\Buscador::aplicar(Categoria::withCount('productos'), $request->q, ['nombre'], ['codigo'])->orderBy('nombre')->get() : $categorias;
+        $listado = \App\Support\Paginacion::deColeccion($encontradas, 20);
+
+        return view('inventario.categorias.index', compact('categorias', 'listado', 'canCreate', 'canEdit', 'canDelete'));
     }
 
     /**

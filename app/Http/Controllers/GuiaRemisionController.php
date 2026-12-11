@@ -44,7 +44,7 @@ class GuiaRemisionController extends Controller
             \App\Support\Buscador::aplicar($query, $request->buscar, [], ['numero_guia']);
         }
 
-        $guias = $query->latest()->paginate(20)->withQueryString();
+        $guias = $query->latest()->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         return view('guias-remision.index', compact('guias'));
     }

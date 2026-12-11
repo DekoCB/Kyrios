@@ -47,6 +47,48 @@
             </div>
         @endif
 
+        <!-- Alertas de datos faltantes -->
+        @php
+            $revision = \App\Support\RevisionProducto::resumen(\App\Support\RevisionProducto::pendientes($producto, true));
+            $puedeCompletar = in_array(auth()->user()->role?->nombre, ['Administración', 'Logística'], true);
+        @endphp
+        @if($revision['faltan'] || $revision['sugeridos'])
+            <div class="mb-6 rounded-lg border-l-4 {{ $revision['faltan'] ? 'border-red-500 bg-red-50' : 'border-amber-400 bg-amber-50' }} p-4" data-alerta-producto>
+                @if($revision['faltan'])
+                    <p class="font-semibold text-red-800"><i class="fas fa-triangle-exclamation mr-2"></i>Faltan datos importantes en este producto</p>
+                    <ul class="mt-2 flex flex-wrap gap-2">
+                        @foreach($revision['faltan'] as $x)
+                            <li>
+                                @if($puedeCompletar && $x['enlace'])
+                                    <a href="{{ $x['enlace'] }}" class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 hover:bg-red-200">{{ $x['texto'] }} →</a>
+                                @elseif($puedeCompletar && $x['clave'] === 'imagen')
+                                    <button type="button" onclick="abrirVisorProducto(document.querySelector('[data-visor]'))" class="text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 hover:bg-red-200">{{ $x['texto'] }} →</button>
+                                @else
+                                    <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800">{{ $x['texto'] }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if($revision['sugeridos'])
+                    <p class="{{ $revision['faltan'] ? 'mt-3' : '' }} text-sm font-medium text-amber-800"><i class="fas fa-circle-info mr-2"></i>Para una ficha completa también conviene registrar:</p>
+                    <ul class="mt-2 flex flex-wrap gap-2">
+                        @foreach($revision['sugeridos'] as $x)
+                            <li>
+                                @if($puedeCompletar && $x['enlace'])
+                                    <a href="{{ $x['enlace'] }}" class="inline-block text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200">{{ $x['texto'] }} →</a>
+                                @else
+                                    <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">{{ $x['texto'] }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @else
+            <div class="mb-6 rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm text-green-800"><i class="fas fa-circle-check mr-2"></i>Producto con todos sus datos completos.</div>
+        @endif
+
         <!-- Grid principal -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Columna izquierda: Imagen e información básica -->
@@ -59,12 +101,15 @@
                     @endphp
                     <div class="p-6 bg-gray-50 border-b" x-data="{ fotos: @js($fotos), actual: 0, fallo: false }">
                         <div class="flex justify-center">
-                            <template x-if="fotos.length && !fallo">
-                                <img :src="fotos[actual]" alt="{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}" class="max-h-64 w-full object-contain" x-on:error="fallo = true">
-                            </template>
-                            <div x-show="!fotos.length || fallo" class="h-48 w-48 bg-gray-200 rounded-lg flex items-center justify-center" @if($fotos->isNotEmpty()) style="display:none" @endif>
-                                <i class="fas fa-box text-6xl text-gray-400"></i>
-                            </div>
+                            <button type="button" onclick="abrirVisorProducto(this)" data-visor="{{ json_encode(\App\Support\VisorImagenes::datos($producto)) }}" class="w-full flex justify-center cursor-zoom-in" title="Ampliar fotos">
+                                <template x-if="fotos.length && !fallo">
+                                    <img :src="fotos[actual]" alt="{{ \App\Support\EtiquetaProducto::nombrePrincipal($producto) }}" class="max-h-64 w-full object-contain" x-on:error="fallo = true">
+                                </template>
+                                <div x-show="!fotos.length || fallo" class="h-48 w-48 bg-gray-200 border-2 border-dashed border-gray-400 rounded-lg flex flex-col items-center justify-center gap-2" @if($fotos->isNotEmpty()) style="display:none" @endif>
+                                    <i class="fas fa-camera text-5xl text-gray-400"></i>
+                                    <span class="text-xs text-gray-600">Sin imagen · clic para subirla</span>
+                                </div>
+                            </button>
                         </div>
                         <div x-show="fotos.length > 1" class="flex flex-wrap justify-center gap-2 mt-4 max-h-36 overflow-y-auto" style="display:none">
                             <template x-for="(f, i) in fotos" :key="i">
@@ -139,37 +184,46 @@
             <!-- Columna derecha: Detalles y movimientos -->
             <div class="lg:col-span-2 space-y-6">
                 <!-- Tarjeta de clasificación -->
-                <div class="bg-white rounded-lg shadow-md overflow-hidden">
-                    <div class="bg-blue-900 px-6 py-3">
-                        <h3 class="text-white font-semibold">
-                            <i class="fas fa-tags mr-2"></i>
-                            Clasificación
-                        </h3>
+                @php
+                    $clasificacion = [
+                        ['Categoría', $producto->categoria?->nombre, 'fa-folder-tree'],
+                        ['Tipo de producto', $producto->tipoProducto?->nombre, 'fa-tag'],
+                        ['Tipo de luminaria', $producto->tipoLuminaria?->nombre, 'fa-lightbulb'],
+                        ['Marca', $producto->marca?->nombre, 'fa-copyright'],
+                        ['Modelo', $producto->modelo?->nombre, 'fa-cube'],
+                        ['Línea', $producto->linea, 'fa-layer-group'],
+                        ['Unidad de medida', $producto->unidadMedida?->nombre, 'fa-ruler'],
+                    ];
+                    if ($producto->variantesActivas->isEmpty()) { $clasificacion[] = ['Color', $producto->color?->nombre, 'fa-palette']; }
+                    $estilosProducto = collect((array) $producto->estilos);
+                    $nombresEstilos = $estilosProducto->isNotEmpty() ? \App\Models\Catalogo\Estilo::nombres() : [];
+                @endphp
+                <div class="bg-white rounded-lg shadow-md overflow-hidden" data-clasificacion>
+                    <div class="bg-blue-900 px-6 py-3 flex items-center justify-between">
+                        <h3 class="text-white font-semibold"><i class="fas fa-tags mr-2"></i>Clasificación</h3>
+                        @if($puedeCompletar)<a href="{{ route('inventario.productos.edit', $producto) }}" class="text-xs text-blue-100 hover:text-white underline">Editar</a>@endif
                     </div>
                     <div class="p-6">
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div>
-                                <p class="text-xs text-gray-500">Categoría</p>
-                                <p class="font-medium">{{ $producto->categoria->nombre ?? 'N/A' }}</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-gray-500">Marca</p>
-                                <p class="font-medium">{{ $producto->marca->nombre ?? 'N/A' }}</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-gray-500">Modelo</p>
-                                <p class="font-medium">{{ $producto->modelo->nombre ?? 'N/A' }}</p>
-                            </div>
-                            @if($producto->variantesActivas->isEmpty())
-                            <div>
-                                <p class="text-xs text-gray-500">Color</p>
-                                <p class="font-medium">{{ $producto->color->nombre ?? 'N/A' }}</p>
-                            </div>
+                        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($clasificacion as [$etiqueta, $valor, $icono])
+                                <div class="flex items-start gap-3 rounded-lg border {{ filled($valor) ? 'border-gray-200 bg-gray-50' : 'border-dashed border-amber-300 bg-amber-50' }} px-3 py-2.5">
+                                    <span class="mt-0.5 h-8 w-8 shrink-0 rounded-full flex items-center justify-center {{ filled($valor) ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-700' }}"><i class="fas {{ $icono }} text-sm"></i></span>
+                                    <div class="min-w-0">
+                                        <dt class="text-xs text-gray-500">{{ $etiqueta }}</dt>
+                                        <dd class="font-medium text-sm {{ filled($valor) ? 'text-gray-900' : 'text-amber-700 italic' }}">{{ filled($valor) ? $valor : 'Sin asignar' }}</dd>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </dl>
+                        <div class="mt-4">
+                            <p class="text-xs text-gray-500 mb-1.5">Estilos</p>
+                            @if($estilosProducto->isNotEmpty())
+                                <div class="flex flex-wrap gap-1.5">
+                                    @foreach($estilosProducto as $slug)<span class="text-xs px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">{{ $nombresEstilos[$slug] ?? ucfirst(str_replace('-', ' ', $slug)) }}</span>@endforeach
+                                </div>
+                            @else
+                                <p class="text-sm text-amber-700 italic">Sin estilos asignados</p>
                             @endif
-                            <div>
-                                <p class="text-xs text-gray-500">Unidad Medida</p>
-                                <p class="font-medium">{{ $producto->unidadMedida->nombre ?? 'N/A' }}</p>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -495,5 +549,6 @@
             </div>
         </div>
     </div>
+    @include('inventario.productos.partials.visor-imagenes')
 </body>
 </html>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CalendarioRegistro;
 use App\Models\Cliente;
 use App\Models\Empleado;
 use App\Models\User;
@@ -10,7 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Registrar un cumpleaños desde el calendario del dashboard: se elige la persona y el día pulsado pasa a ser su cumpleaños. */
+/** Calendario del dashboard: anotar un cumpleaños o un evento de la empresa en el día pulsado, y quitarlos. */
 class CumpleanosController extends Controller
 {
     /** Personas del equipo (usuarios y colaboradores sin usuario) para elegir; las que aún no tienen fecha van primero. */
@@ -45,45 +46,41 @@ class CumpleanosController extends Controller
             ->get(['id', 'nombre', 'contacto', 'fecha_cumpleanos'])->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->contacto ?: $c->nombre, 'empresa' => $c->contacto ? $c->nombre : null, 'tiene' => $c->fecha_cumpleanos !== null]));
     }
 
+    /** Apunta en el calendario un cumpleaños (equipo o cliente, con el nombre escrito libremente) o un evento importante de la empresa. */
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'tipo'    => 'required|in:equipo,cliente',
-            'persona' => 'required|string|max:20',
-            'fecha'   => 'required|date_format:Y-m-d',
-            'anio'    => 'required|integer|min:1900|max:' . (now()->year - 1),
-        ], ['anio.required' => 'Escriba el año de nacimiento.', 'anio.min' => 'Escriba un año de nacimiento válido.', 'anio.max' => 'Escriba un año de nacimiento válido.']);
+            'tipo'   => 'required|in:equipo,cliente,evento',
+            'nombre' => 'required|string|min:2|max:150',
+            'fecha'  => 'required|date_format:Y-m-d',
+            'hora'   => 'nullable|date_format:H:i',
+        ], ['nombre.required' => 'Escriba el nombre.', 'nombre.min' => 'Escriba el nombre.']);
 
         $dia = Carbon::createFromFormat('!Y-m-d', $datos['fecha']);
         if ($dia->format('Y-m-d') !== $datos['fecha']) {
             return back()->withErrors(['fecha' => 'Esa fecha no existe.'])->withInput();
         }
-        try {
-            $nacimiento = Carbon::createSafe((int) $datos['anio'], $dia->month, $dia->day);
-        } catch (\Throwable) {
-            $nacimiento = null;
-        }
-        if (!$nacimiento) {
-            return back()->withErrors(['anio' => 'El ' . $dia->format('d/m') . ' no existe en el año ' . $datos['anio'] . '.'])->withInput();
-        }
 
-        if ($datos['tipo'] === 'cliente') {
-            $persona = Cliente::findOrFail((int) $datos['persona']);
-            $persona->update(['fecha_cumpleanos' => $nacimiento->toDateString()]);
-            $nombre = $persona->contacto ?: $persona->nombre;
-        } else {
-            $id = (int) substr($datos['persona'], 1);
-            if (str_starts_with($datos['persona'], 'u')) {
-                $persona = User::where('estado', 'activo')->findOrFail($id);
-                $persona->update(['fecha_nacimiento' => $nacimiento->toDateString()]);
-                $nombre = $persona->name;
-            } else {
-                $persona = Empleado::where('estado', '!=', 'cesado')->findOrFail($id);
-                $persona->update(['fecha_nacimiento' => $nacimiento->toDateString()]);
-                $nombre = trim($persona->nombres . ' ' . $persona->apellidos);
-            }
-        }
+        $tipo = ['equipo' => CalendarioRegistro::CUMPLE_EQUIPO, 'cliente' => CalendarioRegistro::CUMPLE_CLIENTE, 'evento' => CalendarioRegistro::EVENTO][$datos['tipo']];
+        $nombre = trim(preg_replace('/\s+/', ' ', $datos['nombre']));
 
-        return back()->with('success', "Cumpleaños de {$nombre} registrado: {$dia->format('d/m')}.");
+        CalendarioRegistro::create([
+            'tipo'       => $tipo,
+            'nombre'     => $nombre,
+            'fecha'      => $datos['fecha'],
+            'hora'       => $tipo === CalendarioRegistro::EVENTO ? ($datos['hora'] ?? null) : null,
+            'creado_por' => $request->user()->id,
+        ]);
+
+        return back()->with('success', $tipo === CalendarioRegistro::EVENTO
+            ? "Evento «{$nombre}» anotado el {$dia->format('d/m')}."
+            : "Cumpleaños de {$nombre} anotado: {$dia->format('d/m')}.");
+    }
+
+    public function destroy(CalendarioRegistro $registro)
+    {
+        $registro->delete();
+
+        return back()->with('success', 'Se quitó «' . $registro->nombre . '» del calendario.');
     }
 }

@@ -16,11 +16,12 @@ class UserController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $users = User::with(['role', 'almacen.sucursal', 'empleado'])
+            ->when(filled($request->q), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['name', 'email'], [], ['role' => [['nombre']], 'empleado' => [['nombres', 'apellidos', 'cargo'], ['dni']]]))
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         // Fichas de personal sin usuario, para vincularlas desde la lista
         $fichasLibres = \App\Models\Empleado::whereNull('user_id')->where('estado', '!=', 'cesado')->orderBy('apellidos')->orderBy('nombres')->get();
 

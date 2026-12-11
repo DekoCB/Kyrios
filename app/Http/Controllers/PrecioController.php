@@ -66,7 +66,7 @@ class PrecioController extends Controller
             \App\Support\Buscador::aplicar($query, $request->buscar, ['nombre', 'nombre_kyrios', 'nombre_fabrica'], ['codigo']);
         }
 
-        $productos  = $query->orderBy('nombre')->paginate(25)->withQueryString();
+        $productos  = $query->orderBy('nombre')->paginate(\App\Support\Paginacion::cantidad(25))->withQueryString();
         $categorias = Categoria::where('estado', 'activo')->orderBy('nombre')->get();
 
         return view('precios.index', compact(
@@ -522,7 +522,7 @@ public function restoreSingle(Producto $producto, ProductoPrecio $precio)
             }
         }
 
-        $historial = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
+        $historial = $query->orderBy('created_at', 'desc')->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         $capacidades = $producto->variantesActivas->groupBy(fn($v) => $v->capacidad ?? '');
 

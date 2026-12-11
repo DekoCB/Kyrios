@@ -489,6 +489,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/clientes', [$c, 'clientes'])->name('clientes');
         Route::get('/equipo', [$c, 'equipoJson'])->name('equipo');
         Route::post('/', [$c, 'store'])->name('store');
+        Route::delete('/{registro}', [$c, 'destroy'])->whereNumber('registro')->name('destroy');
     });
 
     // Cronograma de instalaciones y entregas

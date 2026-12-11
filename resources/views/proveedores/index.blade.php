@@ -89,6 +89,7 @@
                     </a>
                 @endif
             </div>
+            <div class="px-6 pt-4"><x-buscar-lista placeholder="Buscar proveedor por nombre, RUC, correo o teléfono…" /></div>
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -102,7 +103,7 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($proveedores as $proveedor)
+                    @forelse($listado as $proveedor)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 text-sm font-mono font-semibold text-gray-700">{{ $proveedor->ruc }}</td>
                             <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $proveedor->razon_social }}</td>
@@ -145,6 +146,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="px-6 py-4 border-t border-gray-200">{{ $listado->links() }}</div>
     </div>
 </body>
 </html>

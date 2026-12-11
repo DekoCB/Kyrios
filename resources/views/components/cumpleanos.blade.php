@@ -1,4 +1,5 @@
-{{-- Calendario de cumpleaños para los dashboards: equipo (rosa) y clientes (ámbar). Navega por mes con ?cumple=AAAA-MM y se filtra con ?cumple_ver=equipo|clientes. Al abrirse también genera los avisos pendientes. --}}
+{{-- Calendario para los dashboards: cumpleaños del equipo (rosa) y de clientes (ámbar), feriados del Perú (rojo), eventos de la empresa (verde) y actividades del cronograma (violeta).
+     Navega por mes con ?cumple=AAAA-MM y se filtra con ?cumple_ver=equipo|clientes. Al abrirse también genera los avisos de cumpleaños pendientes. --}}
 @php
     $svc = app(\App\Services\CumpleanosService::class);
     try { $svc->avisar(); } catch (\Throwable $e) { report($e); }
@@ -10,17 +11,28 @@
 
     try { $ref = \Carbon\Carbon::createFromFormat('Y-m', (string) request('cumple', today()->format('Y-m')))->startOfMonth(); } catch (\Throwable $e) { $ref = today()->startOfMonth(); }
     $porDia = $svc->delMes($ref->year, $ref->month, $tipo);
+    $feriados = \App\Support\FeriadosPeru::delMes($ref->year, $ref->month);
+    $eventosEmpresa = $svc->eventosDelMes($ref->year, $ref->month);
     $proximos = $svc->proximos(7, $tipo);
+    $proximasFechas = $svc->proximasFechas(14);
     $primerDia = (int) $ref->copy()->startOfMonth()->isoWeekday(); // 1 = lunes
     $diasMes = $ref->daysInMonth;
     $meses = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     $enlace = fn ($f) => request()->fullUrlWithQuery(['cumple' => $f->format('Y-m')]);
     $enlaceVer = fn ($v) => request()->fullUrlWithQuery(['cumple_ver' => $v === 'todos' ? null : $v]);
-    // Pulsar un día permite añadir una actividad del cronograma (Administración y Logística) o un cumpleaños (Administración)
+    // Pulsar un día permite anotar un cumpleaños o un evento de la empresa (solo Administración)
     $rolActual = auth()->user()->role?->nombre;
-    $puedeActividad = in_array($rolActual, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::LOGISTICA], true);
-    $puedeCumple = $rolActual === \App\Models\Role::ADMINISTRACION;
-    $puedeAgregar = $puedeActividad || $puedeCumple;
+    $puedeAgregar = $rolActual === \App\Models\Role::ADMINISTRACION;
+    // Lo anotado a mano en cada día (para poder quitarlo desde la ventana del día)
+    $anotadosPorDia = [];
+    if ($puedeAgregar) {
+        $anotados = \App\Models\CalendarioRegistro::where(fn ($q) => $q->where('tipo', \App\Models\CalendarioRegistro::EVENTO)->whereBetween('fecha', [$ref->copy()->startOfMonth(), $ref->copy()->endOfMonth()])
+            ->orWhere(fn ($c) => $c->whereIn('tipo', [\App\Models\CalendarioRegistro::CUMPLE_EQUIPO, \App\Models\CalendarioRegistro::CUMPLE_CLIENTE])->whereMonth('fecha', $ref->month)))
+            ->orderBy('hora')->orderBy('nombre')->get();
+        foreach ($anotados as $a) {
+            $anotadosPorDia[$a->fecha->day][] = ['id' => $a->id, 'nombre' => $a->nombre, 'tipo' => $a->tipo, 'hora' => $a->hora_corta, 'url' => route('cumpleanos.destroy', $a->id)];
+        }
+    }
     // Las actividades del cronograma del mes (Operaciones solo ve las suyas)
     $eventosPorDia = [];
     if (in_array($rolActual, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::LOGISTICA, \App\Models\Role::OPERACIONES], true)) {
@@ -32,9 +44,9 @@
     $color = fn ($p) => $p['tipo'] === 'clientes' ? ['text-amber-700', 'bg-amber-100', 'fa-user-tie'] : ['text-pink-700', 'bg-pink-100', 'fa-cake-candles'];
 @endphp
 <section class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6" data-cumpleanos
-    @if($puedeAgregar) x-data="{ abierto: false, fecha: '', etiqueta: '', tab: '{{ $puedeActividad ? 'actividad' : 'cumple' }}', abrir(f, e) { this.fecha = f; this.etiqueta = e; this.abierto = true; } }" @keydown.escape.window="abierto = false" @endif>
+    @if($puedeAgregar) x-data="{ abierto: false, fecha: '', dia: 0, etiqueta: '', tab: 'cumple', anotados: @js($anotadosPorDia), abrir(f, d, e) { this.fecha = f; this.dia = d; this.etiqueta = e; this.tab = 'cumple'; this.abierto = true; } }" @keydown.escape.window="abierto = false" @endif>
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 class="font-semibold text-gray-900"><i class="fas fa-cake-candles text-pink-500 mr-2"></i>Cumpleaños</h2>
+        <h2 class="font-semibold text-gray-900"><i class="fas fa-calendar-days text-pink-500 mr-2"></i>Calendario</h2>
         @if($veClientes)
             <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm" role="group" aria-label="Qué cumpleaños mostrar">
                 @foreach(['todos' => 'Todos', 'equipo' => 'Equipo', 'clientes' => 'Clientes'] as $clave => $texto)
@@ -65,32 +77,38 @@
                         $hayEq = collect($hay)->contains('tipo', 'equipo');
                         $fechaDia = $ref->copy()->day($dia)->toDateString();
                         $evDia = $eventosPorDia[$dia] ?? [];
-                        $fondo = $esHoy ? 'border-blue-500 bg-blue-50' : ($hayCli && $hayEq ? 'border-orange-200 bg-orange-50' : ($hayCli ? 'border-amber-200 bg-amber-50' : ($hayEq ? 'border-pink-200 bg-pink-50' : 'border-gray-100')));
+                        $empDia = $eventosEmpresa[$dia] ?? [];
+                        $feriado = $feriados[$dia] ?? null;
+                        $etiquetaDia = $dia . ' de ' . $meses[$ref->month] . ' de ' . $ref->year;
+                        $fondo = $esHoy ? 'border-blue-500 bg-blue-50' : ($feriado ? 'border-red-200 bg-red-50' : ($empDia ? 'border-emerald-200 bg-emerald-50' : ($hayCli && $hayEq ? 'border-orange-200 bg-orange-50' : ($hayCli ? 'border-amber-200 bg-amber-50' : ($hayEq ? 'border-pink-200 bg-pink-50' : 'border-gray-100')))));
+                        $titulo = collect($hay)->map(fn ($p) => $p['nombre'] . ($p['tipo'] === 'clientes' ? ' (cliente)' : ''))->when($feriado, fn ($c) => $c->prepend('Feriado: ' . $feriado))->merge(collect($empDia)->map(fn ($e) => 'Evento: ' . $e->nombre . ($e->hora_corta ? ' · ' . $e->hora_corta : '')))->implode(', ');
                     @endphp
-                    <div class="min-h-[3.25rem] rounded-lg border p-1 text-xs {{ $fondo }} {{ $puedeAgregar ? 'cursor-pointer hover:ring-2 hover:ring-blue-300' : '' }}"
-                         @if($hay) title="{{ collect($hay)->map(fn ($p) => $p['nombre'] . ($p['tipo'] === 'clientes' ? ' (cliente)' : ''))->implode(', ') }}" @endif
-                         @if($puedeAgregar) role="button" tabindex="0" aria-label="Añadir en el {{ $dia }} de {{ $meses[$ref->month] }}" @click="abrir('{{ $fechaDia }}', '{{ $dia }} de {{ $meses[$ref->month] }} de {{ $ref->year }}')" @keydown.enter="abrir('{{ $fechaDia }}', '{{ $dia }} de {{ $meses[$ref->month] }} de {{ $ref->year }}')" @endif>
-                        <div class="{{ $esHoy ? 'font-bold text-blue-700' : 'text-gray-500' }}">{{ $dia }}</div>
+                    <div class="min-h-[3.25rem] rounded-lg border p-1 text-xs {{ $fondo }} {{ $puedeAgregar ? 'cursor-pointer hover:ring-2 hover:ring-blue-300' : '' }}" data-dia="{{ $fechaDia }}"
+                         @if($titulo !== '') title="{{ $titulo }}" @endif
+                         @if($puedeAgregar) role="button" tabindex="0" aria-label="Añadir en el {{ $etiquetaDia }}" @click="abrir('{{ $fechaDia }}', {{ $dia }}, '{{ $etiquetaDia }}')" @keydown.enter="abrir('{{ $fechaDia }}', {{ $dia }}, '{{ $etiquetaDia }}')" @endif>
+                        <div class="{{ $esHoy ? 'font-bold text-blue-700' : ($feriado ? 'font-semibold text-red-600' : 'text-gray-500') }}">{{ $dia }}</div>
+                        @if($feriado)<div class="truncate text-red-600 font-medium leading-tight" data-feriado><i class="fas fa-flag text-[10px] mr-0.5"></i>{{ $feriado }}</div>@endif
                         @foreach($hay as $p)
                             @php [$txt, , $ico] = $color($p); @endphp
                             <div class="truncate {{ $txt }} font-medium leading-tight"><i class="fas {{ $ico }} text-[10px] mr-0.5"></i>{{ \Illuminate\Support\Str::before($p['nombre'], ' ') }}</div>
                         @endforeach
+                        @foreach($empDia as $e)
+                            <div class="truncate text-emerald-700 font-medium leading-tight" data-evento-empresa><i class="fas fa-champagne-glasses text-[10px] mr-0.5"></i>{{ $e->nombre }}</div>
+                        @endforeach
                         @foreach($evDia as $ev)
-                            <a href="{{ route('cronograma.index', ['mes' => $ref->format('Y-m')]) }}" @click.stop class="block truncate text-violet-700 font-medium leading-tight hover:underline" title="{{ \App\Models\CronogramaEvento::TIPOS[$ev->tipo] ?? $ev->tipo }}: {{ $ev->titulo }}{{ $ev->hora ? ' · ' . substr($ev->hora, 0, 5) : '' }}"><i class="fas fa-screwdriver-wrench text-[10px] mr-0.5"></i>{{ $ev->titulo }}</a>
+                            <a href="{{ route('cronograma.index', ['mes' => $ref->format('Y-m')]) }}" @if($puedeAgregar) @click.stop @endif class="block truncate text-violet-700 font-medium leading-tight hover:underline" title="{{ \App\Models\CronogramaEvento::TIPOS[$ev->tipo] ?? $ev->tipo }}: {{ $ev->titulo }}{{ $ev->hora ? ' · ' . substr($ev->hora, 0, 5) : '' }}"><i class="fas fa-screwdriver-wrench text-[10px] mr-0.5"></i>{{ $ev->titulo }}</a>
                         @endforeach
                     </div>
                 @endfor
             </div>
-            @if($veClientes)
-                <p class="flex gap-4 text-xs text-gray-500 mt-3">
-                    <span><i class="fas fa-cake-candles text-pink-600 mr-1"></i>Equipo</span>
-                    <span><i class="fas fa-user-tie text-amber-600 mr-1"></i>Clientes</span>
-                    @if($eventosPorDia)<span><i class="fas fa-screwdriver-wrench text-violet-600 mr-1"></i>Actividades</span>@endif
-                </p>
-            @elseif($eventosPorDia)
-                <p class="flex gap-4 text-xs text-gray-500 mt-3"><span><i class="fas fa-screwdriver-wrench text-violet-600 mr-1"></i>Actividades programadas</span></p>
-            @endif
-            @if($puedeAgregar)<p class="text-xs text-gray-400 mt-2"><i class="fas fa-hand-pointer mr-1"></i>Pulse un día para añadir {{ $puedeActividad && $puedeCumple ? 'una actividad o un cumpleaños' : ($puedeActividad ? 'una actividad' : 'un cumpleaños') }}.</p>@endif
+            <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 mt-3">
+                <span><i class="fas fa-flag text-red-500 mr-1"></i>Feriados</span>
+                <span><i class="fas fa-cake-candles text-pink-600 mr-1"></i>Equipo</span>
+                @if($veClientes)<span><i class="fas fa-user-tie text-amber-600 mr-1"></i>Clientes</span>@endif
+                <span><i class="fas fa-champagne-glasses text-emerald-600 mr-1"></i>Eventos de la empresa</span>
+                @if($eventosPorDia)<span><i class="fas fa-screwdriver-wrench text-violet-600 mr-1"></i>Actividades</span>@endif
+            </p>
+            @if($puedeAgregar)<p class="text-xs text-gray-400 mt-2"><i class="fas fa-hand-pointer mr-1"></i>Pulse un día para anotar un cumpleaños o un evento de la empresa.</p>@endif
         </div>
 
         <div>
@@ -101,7 +119,7 @@
                     <li class="flex items-center gap-3 text-sm">
                         <span class="inline-flex w-9 h-9 rounded-full {{ $bg }} {{ $txt }} items-center justify-center shrink-0"><i class="fas {{ $ico }}"></i></span>
                         <span class="flex-1 min-w-0">
-                            @if($c['tipo'] === 'clientes')
+                            @if($c['tipo'] === 'clientes' && !empty($c['cliente_id']))
                                 <a href="{{ route('clientes.show', $c['cliente_id']) }}" class="block font-medium text-gray-800 truncate hover:underline">{{ $c['nombre'] }}</a>
                             @else
                                 <span class="block font-medium text-gray-800 truncate">{{ $c['nombre'] }}</span>
@@ -113,83 +131,102 @@
                     <li class="text-sm text-gray-400">Ningún cumpleaños en los próximos días.</li>
                 @endforelse
             </ul>
-            <p class="text-xs text-gray-400 mt-4">Equipo: fecha de nacimiento del usuario o de la ficha del colaborador. @if($veClientes)Clientes: fecha de cumpleaños de su ficha. @endif Se avisa {{ \App\Services\CumpleanosService::DIAS_ANTES }} días antes.</p>
+
+            @if($proximasFechas)
+                <p class="text-xs uppercase text-gray-400 font-medium mt-5 mb-2">Feriados y eventos · próximos 14 días</p>
+                <ul class="space-y-2" data-proximas-fechas>
+                    @foreach($proximasFechas as $f)
+                        <li class="flex items-center gap-3 text-sm">
+                            <span class="inline-flex w-9 h-9 rounded-full {{ $f['tipo'] === 'feriado' ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700' }} items-center justify-center shrink-0"><i class="fas {{ $f['tipo'] === 'feriado' ? 'fa-flag' : 'fa-champagne-glasses' }}"></i></span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-medium text-gray-800 truncate">{{ $f['nombre'] }}</span>
+                                <span class="block text-xs text-gray-500">{{ $f['tipo'] === 'feriado' ? 'Feriado' : 'Evento' }} · {{ $f['fecha']->format('d/m') }}{{ $f['hora'] ? ' · ' . $f['hora'] : '' }} · {{ $f['faltan'] === 0 ? 'hoy' : ($f['faltan'] === 1 ? 'mañana' : 'en ' . $f['faltan'] . ' días') }}</span>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            <p class="text-xs text-gray-400 mt-4">Cumpleaños: fecha de la ficha del colaborador o del cliente, o los anotados aquí. @if(!$puedeAgregar)Los eventos los anota Administración. @endif Se avisa {{ \App\Services\CumpleanosService::DIAS_ANTES }} días antes.</p>
         </div>
     </div>
 
     @if($puedeAgregar)
-        <div x-show="abierto" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Añadir desde el calendario">
+        <div x-show="abierto" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Anotar en el calendario">
             <div class="absolute inset-0 bg-black/50" @click="abierto = false"></div>
             <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-6">
                 <div class="flex items-start justify-between mb-3">
-                    <div><h3 class="text-lg font-bold text-gray-900">Añadir el <span x-text="etiqueta"></span></h3>
-                        <p class="text-xs text-gray-500">Elija qué quiere registrar en este día.</p></div>
+                    <h3 class="text-lg font-bold text-gray-900">Anotar el <span x-text="etiqueta"></span></h3>
                     <button type="button" @click="abierto = false" class="text-gray-400 hover:text-gray-700" aria-label="Cerrar"><i class="fas fa-xmark"></i></button>
                 </div>
-                @if($puedeActividad && $puedeCumple)
-                    <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm mb-4" role="tablist">
-                        <button type="button" @click="tab = 'actividad'" :class="tab === 'actividad' ? 'bg-blue-700 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-screwdriver-wrench mr-1"></i>Actividad</button>
-                        <button type="button" @click="tab = 'cumple'" :class="tab === 'cumple' ? 'bg-blue-700 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-cake-candles mr-1"></i>Cumpleaños</button>
+
+                <template x-if="(anotados[dia] || []).length">
+                    <ul class="mb-4 divide-y divide-gray-100 border border-gray-100 rounded-lg" data-anotados>
+                        <template x-for="a in anotados[dia]" :key="a.id">
+                            <li class="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                                <span class="min-w-0 truncate">
+                                    <i class="fas mr-1" :class="a.tipo === 'evento' ? 'fa-champagne-glasses text-emerald-600' : (a.tipo === 'cumple_cliente' ? 'fa-user-tie text-amber-600' : 'fa-cake-candles text-pink-600')"></i>
+                                    <span x-text="a.nombre"></span><span x-show="a.hora" class="text-xs text-gray-400"> · <span x-text="a.hora"></span></span>
+                                </span>
+                                <form method="POST" :action="a.url" data-confirm="¿Quitar del calendario?">
+                                    @csrf @method('DELETE')
+                                    <button class="text-xs text-red-600 hover:underline">Quitar</button>
+                                </form>
+                            </li>
+                        </template>
+                    </ul>
+                </template>
+
+                <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm mb-4" role="tablist">
+                    <button type="button" @click="tab = 'cumple'" :class="tab === 'cumple' ? 'bg-blue-700 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-cake-candles mr-1"></i>Cumpleaños</button>
+                    <button type="button" @click="tab = 'evento'" :class="tab === 'evento' ? 'bg-blue-700 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-champagne-glasses mr-1"></i>Evento</button>
+                </div>
+
+                {{-- Cumpleaños: se escribe el nombre; al empezar a escribir se sugieren personas del equipo o clientes, pero vale cualquier nombre --}}
+                <form x-show="tab === 'cumple'" method="POST" action="{{ route('cumpleanos.store') }}" class="space-y-3" data-form-cumple
+                      x-data="{ tipo: 'equipo', nombre: '', sugerencias: [], equipo: null,
+                                async sugerir() {
+                                    const q = this.nombre.trim().toLowerCase();
+                                    if (!q) { this.sugerencias = []; return; }
+                                    if (this.tipo === 'equipo') {
+                                        if (this.equipo === null) { try { this.equipo = await (await fetch('{{ route('cumpleanos.equipo') }}', { headers: { 'Accept': 'application/json' } })).json(); } catch (e) { this.equipo = []; } }
+                                        this.sugerencias = this.equipo.filter(p => p.nombre.toLowerCase().includes(q)).slice(0, 6);
+                                    } else {
+                                        try { this.sugerencias = await (await fetch('{{ route('cumpleanos.clientes') }}?q=' + encodeURIComponent(this.nombre), { headers: { 'Accept': 'application/json' } })).json(); } catch (e) { this.sugerencias = []; }
+                                    }
+                                },
+                                elegir(s) { this.nombre = s.nombre; this.sugerencias = []; } }">
+                    @csrf
+                    <input type="hidden" name="fecha" :value="fecha">
+                    <input type="hidden" name="tipo" :value="tipo">
+                    <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-xs">
+                        <button type="button" @click="tipo = 'equipo'; sugerir()" :class="tipo === 'equipo' ? 'bg-pink-600 text-white' : 'bg-white text-gray-700'" class="px-3 py-1.5"><i class="fas fa-cake-candles mr-1"></i>Del equipo</button>
+                        <button type="button" @click="tipo = 'cliente'; sugerir()" :class="tipo === 'cliente' ? 'bg-amber-500 text-white' : 'bg-white text-gray-700'" class="px-3 py-1.5"><i class="fas fa-user-tie mr-1"></i>De un cliente</button>
                     </div>
-                @endif
+                    <div class="relative">
+                        <label class="block text-xs text-gray-500">Nombre
+                            <input type="text" name="nombre" x-model="nombre" @input.debounce.200ms="sugerir()" required minlength="2" maxlength="150" autocomplete="off"
+                                   :placeholder="tipo === 'equipo' ? 'Ej. María Pérez' : 'Ej. Constructora Lima o Juan Torres'" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
+                        <div x-show="sugerencias.length" class="absolute z-10 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-44 overflow-y-auto">
+                            <template x-for="s in sugerencias" :key="s.id"><button type="button" @click="elegir(s)" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50"><span x-text="s.nombre"></span><span x-show="s.empresa" class="text-xs text-gray-400"> · <span x-text="s.empresa"></span></span></button></template>
+                        </div>
+                    </div>
+                    @error('nombre')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    <button class="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-2.5 rounded-xl text-sm"><i class="fas fa-cake-candles mr-1"></i>Anotar cumpleaños</button>
+                    <p class="text-xs text-gray-400">Se repite todos los años en esta fecha. No hace falta el año de nacimiento.</p>
+                </form>
 
-                @if($puedeActividad)
-                    <form x-show="tab === 'actividad'" method="POST" action="{{ route('cronograma.store') }}" class="space-y-3">
-                        @csrf
-                        <input type="hidden" name="volver" value="{{ request()->getRequestUri() }}">
-                        <input type="hidden" name="fecha" :value="fecha">
-                        <label class="block text-xs text-gray-500">Tipo
-                            <select name="tipo" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white mt-1">@foreach(\App\Models\CronogramaEvento::TIPOS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
-                        <label class="block text-xs text-gray-500">Qué se hace
-                            <input name="titulo" required minlength="3" maxlength="150" placeholder="Ej. Instalación casa Miraflores" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="block text-xs text-gray-500">Hora (opcional)
-                                <input type="time" name="hora" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
-                            <label class="block text-xs text-gray-500">Responsable
-                                <select name="responsable_id" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white mt-1"><option value="">Sin asignar</option>
-                                    @foreach(\App\Models\User::where('estado', 'activo')->whereHas('role', fn ($q) => $q->whereIn('nombre', [\App\Models\Role::ADMINISTRACION, \App\Models\Role::LOGISTICA, \App\Models\Role::OPERACIONES]))->orderBy('name')->get(['id', 'name']) as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select></label>
-                        </div>
-                        <label class="block text-xs text-gray-500">Dirección (opcional)
-                            <input name="direccion" maxlength="255" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
-                        <button class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl text-sm"><i class="fas fa-calendar-plus mr-1"></i>Programar actividad</button>
-                        <p class="text-xs text-gray-400">Para vincular un cliente, una venta o una orden, use «Programar» en el cronograma.</p>
-                    </form>
-                @endif
-
-                @if($puedeCumple)
-                    <form x-show="tab === 'cumple'" x-cloak method="POST" action="{{ route('cumpleanos.store') }}" class="space-y-3" x-effect="abierto && tab === 'cumple' && cargarEquipo()"
-                          x-data="{ tipo: 'equipo', q: '', resultados: [], persona: '', nombre: '', equipo: [], cargado: false,
-                                    async cargarEquipo() { if (this.cargado) { return; } this.cargado = true; const r = await fetch('{{ route('cumpleanos.equipo') }}', { headers: { 'Accept': 'application/json' } }); this.equipo = await r.json(); },
-                                    async buscar() { if (!this.q.trim()) { this.resultados = []; return; } const r = await fetch('{{ route('cumpleanos.clientes') }}?q=' + encodeURIComponent(this.q), { headers: { 'Accept': 'application/json' } }); this.resultados = await r.json(); },
-                                    elegir(c) { this.persona = String(c.id); this.nombre = c.nombre; this.resultados = []; this.q = ''; } }">
-                        @csrf
-                        <input type="hidden" name="fecha" :value="fecha">
-                        <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-xs">
-                            <button type="button" @click="tipo = 'equipo'; persona = ''; nombre = ''" :class="tipo === 'equipo' ? 'bg-pink-600 text-white' : 'bg-white text-gray-700'" class="px-3 py-1.5"><i class="fas fa-cake-candles mr-1"></i>Equipo</button>
-                            <button type="button" @click="tipo = 'cliente'; persona = ''; nombre = ''" :class="tipo === 'cliente' ? 'bg-amber-500 text-white' : 'bg-white text-gray-700'" class="px-3 py-1.5"><i class="fas fa-user-tie mr-1"></i>Cliente</button>
-                        </div>
-                        <input type="hidden" name="tipo" :value="tipo">
-                        <div x-show="tipo === 'equipo'">
-                            <label class="block text-xs text-gray-500">Persona del equipo
-                                <select :name="tipo === 'equipo' ? 'persona' : ''" x-model="persona" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white mt-1"><option value="">Elija…</option>
-                                    <template x-for="pe in equipo" :key="pe.id"><option :value="pe.id" x-text="pe.nombre + (pe.tiene ? ' (ya tiene fecha)' : '')"></option></template></select></label>
-                        </div>
-                        <div x-show="tipo === 'cliente'" x-cloak class="relative">
-                            <label class="block text-xs text-gray-500">Cliente
-                                <input type="text" x-model="q" @input.debounce.250ms="buscar()" :placeholder="nombre || 'Buscar por nombre, empresa o documento'" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
-                            <input type="hidden" :name="tipo === 'cliente' ? 'persona' : ''" :value="persona">
-                            <p x-show="nombre" class="text-xs text-emerald-700 mt-1"><i class="fas fa-check mr-1"></i><span x-text="nombre"></span></p>
-                            <div x-show="resultados.length" class="absolute z-10 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
-                                <template x-for="c in resultados" :key="c.id"><button type="button" @click="elegir(c)" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50"><span x-text="c.nombre"></span><span x-show="c.empresa" class="text-xs text-gray-400"> · <span x-text="c.empresa"></span></span><span x-show="c.tiene" class="text-xs text-amber-600"> (ya tiene fecha)</span></button></template>
-                            </div>
-                        </div>
-                        <label class="block text-xs text-gray-500">Año de nacimiento
-                            <input type="number" name="anio" required min="1900" max="{{ now()->year - 1 }}" placeholder="Ej. 1990" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
-                        @error('anio')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
-                        <button class="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-2.5 rounded-xl text-sm" :disabled="!persona"><i class="fas fa-cake-candles mr-1"></i>Registrar cumpleaños</button>
-                        <p class="text-xs text-gray-400">El día y el mes son los de la casilla pulsada. Si la persona ya tenía fecha, se reemplaza.</p>
-                    </form>
-                @endif
+                {{-- Evento importante de la empresa --}}
+                <form x-show="tab === 'evento'" x-cloak method="POST" action="{{ route('cumpleanos.store') }}" class="space-y-3" data-form-evento>
+                    @csrf
+                    <input type="hidden" name="fecha" :value="fecha">
+                    <input type="hidden" name="tipo" value="evento">
+                    <label class="block text-xs text-gray-500">Evento
+                        <input type="text" name="nombre" required minlength="2" maxlength="150" placeholder="Ej. Cena de fin de año" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
+                    <label class="block text-xs text-gray-500">Hora (opcional)
+                        <input type="time" name="hora" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
+                    <button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm"><i class="fas fa-champagne-glasses mr-1"></i>Anotar evento</button>
+                    <p class="text-xs text-gray-400">Para eventos importantes de la empresa: cenas, fiestas, aniversarios. Las instalaciones y entregas van en el cronograma.</p>
+                </form>
             </div>
         </div>
     @endif

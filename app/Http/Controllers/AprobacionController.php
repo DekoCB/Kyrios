@@ -36,7 +36,7 @@ class AprobacionController extends Controller
         }
 
         return view('aprobaciones.index', [
-            'aprobaciones'        => $consulta->paginate(20)->withQueryString(),
+            'aprobaciones'        => $consulta->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString(),
             'estado'              => $estado,
             'tipo'                => $tipo,
             'pendientes'          => Aprobacion::pendientes()->{$de}()->count(),
@@ -49,7 +49,7 @@ class AprobacionController extends Controller
     public function mias(Request $request)
     {
         return view('aprobaciones.mias', [
-            'aprobaciones' => Aprobacion::with('resolutor')->where('solicitante_id', $request->user()->id)->latest()->paginate(20),
+            'aprobaciones' => Aprobacion::with('resolutor')->where('solicitante_id', $request->user()->id)->latest()->paginate(\App\Support\Paginacion::cantidad(20)),
         ]);
     }
 

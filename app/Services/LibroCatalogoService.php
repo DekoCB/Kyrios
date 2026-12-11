@@ -165,8 +165,7 @@ class LibroCatalogoService
                     $q->where('marca_id', $f['marca_id']);
                 }
                 if (filled($f['q'] ?? null)) {
-                    $t = '%' . $f['q'] . '%';
-                    $q->where(fn ($w) => $w->where('nombre', 'like', $t)->orWhere('nombre_fabrica', 'like', $t)->orWhere('nombre_kyrios', 'like', $t));
+                    \App\Support\BuscadorProductos::aplicar($q, (string) $f['q']);
                 }
             })
             ->with(['producto.tipoLuminaria', 'producto.marca']);

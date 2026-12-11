@@ -72,7 +72,7 @@ class ProductoController extends Controller
         $query->where('categoria_id', $request->categoria_id);
     }
     
-    $productos = $query->orderBy('nombre')->paginate(20);
+    $productos = $query->orderBy('nombre')->paginate(\App\Support\Paginacion::cantidad(20));
     $categorias = \App\Models\Categoria::activas()->orderBy('nombre')->get();
     
     return view('inventario.consulta-tienda', compact('productos', 'categorias'));
@@ -84,7 +84,7 @@ class ProductoController extends Controller
     {
         $almacenFiltroId = $request->filled('almacen_id') ? (int) $request->almacen_id : null;
 
-        $query = Producto::with(['categoria', 'tipoProducto', 'tipoLuminaria', 'marca', 'variantes:id,producto_id,codigo_fabricante,codigo_kyrios,nombre_fabrica,nombre_kyrios', 'variantesActivas.color', 'variantesActivas.imagenPrincipal']);
+        $query = Producto::with(['categoria', 'tipoProducto', 'tipoLuminaria', 'marca', 'variantes:id,producto_id,codigo_fabricante,codigo_kyrios,nombre_fabrica,nombre_kyrios', 'variantesActivas.color', 'variantesActivas.imagenPrincipal', 'variantesActivas.imagenes']);
 
         if ($almacenFiltroId) {
             $query->with(['stockAlmacenes' => fn($q) => $q->where('almacen_id', $almacenFiltroId)]);
@@ -131,7 +131,7 @@ class ProductoController extends Controller
             $query->whereHas('stockAlmacenes', fn($sa) => $sa->where('almacen_id', $almId)->where('cantidad', '>', 0));
         }
 
-        $productos = $query->orderBy('nombre')->paginate(15);
+        $productos = $query->orderBy('nombre')->paginate(\App\Support\Paginacion::cantidad(15));
         $categorias = Categoria::activas()->orderBy('nombre')->get();
         $almacenes  = Almacen::activos()->orderBy('nombre')->get();
         $almacenFiltro = $almacenFiltroId ? $almacenes->find($almacenFiltroId) : null;

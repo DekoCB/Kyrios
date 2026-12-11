@@ -199,18 +199,13 @@ class VarianteService
             ->where('estado', 'activo');
 
         if (!empty($filtros['buscar'])) {
-            $t = $filtros['buscar'];
-            $query->where(function ($q) use ($t) {
-                $q->where('nombre', 'like', "%{$t}%")
-                  ->orWhere('codigo', 'like', "%{$t}%")
-                  ->orWhereHas('variantesActivas', fn($qv) => $qv->where('sku', 'like', "%{$t}%"));
-            });
+            \App\Support\BuscadorProductos::aplicar($query, (string) $filtros['buscar']);
         }
 
         if (!empty($filtros['categoria_id'])) {
             $query->where('categoria_id', $filtros['categoria_id']);
         }
 
-        return $query->orderBy('nombre')->paginate(15);
+        return $query->orderBy('nombre')->paginate(\App\Support\Paginacion::cantidad(15));
     }
 }

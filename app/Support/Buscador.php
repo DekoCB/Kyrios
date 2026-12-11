@@ -45,8 +45,10 @@ class Buscador
             $plano = self::like(self::sinSeparadores($palabra));
             $consulta->where(function ($w) use ($columnas, $codigos, $relaciones, $like, $plano) {
                 self::condicion($w, $columnas, $codigos, $like, $plano);
-                foreach ($relaciones as $relacion => [$cols, $cods]) {
-                    $w->orWhereHas($relacion, fn ($r) => $r->where(fn ($x) => self::condicion($x, $cols ?? [], $cods ?? [], $like, $plano)));
+                foreach ($relaciones as $relacion => $def) {
+                    $cols = $def[0] ?? [];
+                    $cods = $def[1] ?? [];
+                    $w->orWhereHas($relacion, fn ($r) => $r->where(fn ($x) => self::condicion($x, $cols, $cods, $like, $plano)));
                 }
             });
         }

@@ -11,6 +11,8 @@
         @endforeach
     </div>
 
+    <x-buscar-lista placeholder="Buscar solicitud por colaborador, DNI o motivo…" />
+
     <div class="grid lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-3">
             @forelse($solicitudes as $s)

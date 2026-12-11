@@ -312,13 +312,12 @@
             _uid: 0,
 
             buscarProveedor() {
-                const t = this.proveedorBusqueda.trim().toLowerCase();
-                if (t.length < 2) { this.proveedorResultados = []; return; }
-                this.proveedorResultados = this.catalogoProveedores.filter(p =>
-                    (p.ruc || '').toLowerCase().includes(t) ||
-                    (p.razon_social || '').toLowerCase().includes(t) ||
-                    (p.nombre_comercial || '').toLowerCase().includes(t)
-                ).slice(0, 8);
+                const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const palabras = norm(this.proveedorBusqueda).split(/\s+/).filter(Boolean);
+                if (!palabras.length) { this.proveedorResultados = []; return; }
+                this.proveedorResultados = this.catalogoProveedores.filter(p => {
+                    const texto = norm([p.ruc, p.razon_social, p.nombre_comercial].join(' '));
+                    return palabras.every(w => texto.includes(w));
+                }).slice(0, 8);
             },
             seleccionarProveedor(p) {
                 this.proveedor_id = p.id;

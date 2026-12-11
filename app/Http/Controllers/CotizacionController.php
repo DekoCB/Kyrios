@@ -96,7 +96,7 @@ class CotizacionController extends Controller
             'monto_convertido' => (float) (clone $base)->where('estado', 'convertida')->sum('total'),
         ];
 
-        $cotizaciones = $query->paginate(20)->withQueryString();
+        $cotizaciones = $query->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         return view('cotizaciones.index', compact('cotizaciones', 'stats'));
     }

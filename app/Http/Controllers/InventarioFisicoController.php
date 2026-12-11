@@ -32,7 +32,7 @@ class InventarioFisicoController extends Controller
             $query->where('almacen_id', $user->almacen_id);
         }
 
-        $conteos = $query->latest()->paginate(20);
+        $conteos = $query->latest()->paginate(\App\Support\Paginacion::cantidad(20));
         return view('inventario.conteo.index', compact('conteos'));
     }
 
@@ -84,7 +84,7 @@ class InventarioFisicoController extends Controller
                   ->whereRaw('conteo_detalles.stock_fisico < conteo_detalles.stock_sistema');
         }
 
-        $detalles = $query->orderBy('productos.nombre')->paginate(50)->withQueryString();
+        $detalles = $query->orderBy('productos.nombre')->paginate(\App\Support\Paginacion::cantidad(50))->withQueryString();
 
         // KPI stats
         $stats = $conteo->detalles()

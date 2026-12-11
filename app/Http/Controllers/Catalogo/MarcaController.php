@@ -23,7 +23,7 @@ class MarcaController extends Controller
             $query->where('estado', $request->estado);
         }
 
-        $marcas = $query->paginate(15)->withQueryString();
+        $marcas = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         return view('catalogo.marcas.index', compact('marcas'));
     }
 

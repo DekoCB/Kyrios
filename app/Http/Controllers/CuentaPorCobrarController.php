@@ -23,6 +23,9 @@ class CuentaPorCobrarController extends Controller
             ->orderBy('fecha_vencimiento_final');
 
         // Filtros
+        if ($request->filled('q')) {
+            \App\Support\Buscador::aplicar($query, $request->q, [], [], ['cliente' => [['nombre', 'contacto'], ['numero_documento']], 'venta' => [[], ['codigo']]]);
+        }
         if ($request->filled('cliente_id')) {
             $query->where('cliente_id', $request->cliente_id);
         }
@@ -36,7 +39,7 @@ class CuentaPorCobrarController extends Controller
             $query->where('fecha_vencimiento_final', '<=', $request->fecha_hasta);
         }
 
-        $cuentas = $query->paginate(15)->withQueryString();
+        $cuentas = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
 
         // Estadísticas
         $stats = [

@@ -21,7 +21,7 @@ class ColorController extends Controller
             $query->where('estado', $request->estado);
         }
 
-        $colores = $query->paginate(15)->withQueryString();
+        $colores = $query->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
         return view('catalogo.colores.index', compact('colores'));
     }
 

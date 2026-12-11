@@ -52,7 +52,7 @@ class CajaController extends Controller
             }
         }
 
-        $cajas = $query->paginate(20)->withQueryString();
+        $cajas = $query->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         $usuarios = $isAdmin ? User::orderBy('name')->get() : collect();
         $sucursales = $isAdmin ? \App\Models\Sucursal::where('estado', 'activo')->orderBy('nombre')->get() : collect();
@@ -277,7 +277,7 @@ class CajaController extends Controller
                 $q->where('user_id', auth()->id());
             })
             ->orderBy('created_at', 'desc')
-            ->paginate(30);
+            ->paginate(\App\Support\Paginacion::cantidad(30));
 
         return view('caja.movimientos', compact('movimientos'));
     }

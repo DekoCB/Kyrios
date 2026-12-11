@@ -59,7 +59,7 @@ class PedidoInternoController extends Controller
         $base = $this->visibles();
 
         return view('pedidos-internos.index', [
-            'pedidos' => $consulta->paginate(15)->withQueryString(),
+            'pedidos' => $consulta->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString(),
             'stats'   => [
                 'pendiente' => (clone $base)->where('estado', 'pendiente')->count(),
                 'atendido'  => (clone $base)->where('estado', 'atendido')->count(),

@@ -244,14 +244,29 @@ class ProductoFichaEstilosCalendarioTest extends TestCase
 
     // ── 6. Calendario del dashboard ────────────────────────────────────────
 
-    public function test_el_calendario_deja_pulsar_un_dia_para_anadir_actividad_o_cumpleanos(): void
+    public function test_el_calendario_deja_pulsar_un_dia_para_anotar_cumpleanos_o_eventos_solo_a_administracion(): void
     {
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-cumpleanos', false)->assertSee('Pulse un día para añadir una actividad o un cumpleaños')
-            ->assertSee('Programar actividad')->assertSee('Registrar cumpleaños');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-cumpleanos', false)->assertSee('Pulse un día para anotar un cumpleaños o un evento de la empresa')
+            ->assertSee('Anotar cumpleaños')->assertSee('Anotar evento')->assertDontSee('Programar actividad');
 
-        $this->actingAs($this->usuario(Role::LOGISTICA))->get(route('logistica.dashboard'))->assertOk()->assertSee('Pulse un día para añadir una actividad')->assertSee('Programar actividad')->assertDontSee('Registrar cumpleaños');
-        $this->actingAs($this->usuario(Role::CONTADOR))->get(route('contador.dashboard'))->assertOk()->assertDontSee('Pulse un día')->assertDontSee('Programar actividad');
+        $this->actingAs($this->usuario(Role::LOGISTICA))->get(route('logistica.dashboard'))->assertOk()->assertDontSee('Pulse un día')->assertDontSee('Anotar evento');
+        $this->actingAs($this->usuario(Role::CONTADOR))->get(route('contador.dashboard'))->assertOk()->assertDontSee('Pulse un día');
         $this->actingAs($this->usuario(Role::OPERACIONES))->get(route('operaciones.dashboard'))->assertOk()->assertDontSee('Pulse un día');
+    }
+
+    public function test_el_calendario_trae_los_feriados_del_peru(): void
+    {
+        $this->assertSame('2026-04-05', \App\Support\FeriadosPeru::pascua(2026)->toDateString());
+        $f2026 = \App\Support\FeriadosPeru::delAnio(2026);
+        $this->assertCount(16, $f2026);
+        foreach (['2026-01-01' => 'Año Nuevo', '2026-04-02' => 'Jueves Santo', '2026-04-03' => 'Viernes Santo', '2026-05-01' => 'Día del Trabajo', '2026-07-28' => 'Fiestas Patrias', '2026-12-08' => 'Inmaculada Concepción', '2026-12-25' => 'Navidad'] as $fecha => $nombre) {
+            $this->assertSame($nombre, $f2026[$fecha] ?? null, $fecha);
+        }
+        $this->assertSame('2027-03-26', array_search('Viernes Santo', \App\Support\FeriadosPeru::delAnio(2027)));
+
+        // Se ven en el calendario de cualquier rol que lo muestre
+        $this->get(route('admin.dashboard', ['cumple' => '2026-12']))->assertOk()->assertSee('Inmaculada Concepción')->assertSee('Navidad')->assertSee('data-feriado', false);
+        $this->actingAs($this->usuario(Role::LOGISTICA))->get(route('logistica.dashboard', ['cumple' => '2026-04']))->assertOk()->assertSee('Jueves Santo')->assertSee('Viernes Santo');
     }
 
     public function test_una_actividad_programada_desde_el_calendario_vuelve_al_dashboard_y_se_ve_en_el_dia(): void
@@ -270,39 +285,67 @@ class ProductoFichaEstilosCalendarioTest extends TestCase
             ->assertRedirect(route('cronograma.index', ['mes' => $dia->format('Y-m')]));
     }
 
-    public function test_se_registra_el_cumpleanos_de_un_usuario_un_colaborador_y_un_cliente(): void
+    public function test_se_anota_un_cumpleanos_con_el_nombre_libre_del_equipo_o_de_un_cliente(): void
     {
-        $u = $this->usuario(Role::VENTAS, ['fecha_nacimiento' => null]);
-        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'u' . $u->id, 'fecha' => '2026-12-14', 'anio' => 1990])->assertSessionHasNoErrors();
-        $this->assertSame('1990-12-14', $u->fresh()->fecha_nacimiento->toDateString());
+        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'nombre' => '  Rosa   Quispe ', 'fecha' => '2026-12-14'])->assertSessionHasNoErrors();
+        $this->post(route('cumpleanos.store'), ['tipo' => 'cliente', 'nombre' => 'Constructora Lima', 'fecha' => '2026-12-20']);
 
-        $e = Empleado::create(['nombres' => 'Luis', 'apellidos' => 'Rojas', 'dni' => '11111111', 'cargo' => 'Técnico', 'estado' => 'activo', 'fecha_ingreso' => '2026-01-01']);
-        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'e' . $e->id, 'fecha' => '2026-12-20', 'anio' => 1985]);
-        $this->assertSame('1985-12-20', $e->fresh()->fecha_nacimiento->toDateString());
+        $this->assertDatabaseHas('calendario_registros', ['tipo' => 'cumple_equipo', 'nombre' => 'Rosa Quispe', 'fecha' => '2026-12-14 00:00:00']);
+        $this->assertDatabaseHas('calendario_registros', ['tipo' => 'cumple_cliente', 'nombre' => 'Constructora Lima']);
 
-        $c = Cliente::create(['tipo_documento' => 'DNI', 'numero_documento' => '87654321', 'nombre' => 'Estudio Tanaka', 'contacto' => 'Erik Tanaka', 'estado' => 'activo']);
-        $this->post(route('cumpleanos.store'), ['tipo' => 'cliente', 'persona' => (string) $c->id, 'fecha' => '2026-12-05', 'anio' => 1978]);
-        $this->assertSame('1978-12-05', $c->fresh()->fecha_cumpleanos->toDateString());
+        // Sale en el calendario de diciembre (cualquier año) y en el de otro año se repite
+        $this->get(route('admin.dashboard', ['cumple' => '2026-12']))->assertOk()->assertSee('Rosa')->assertSee('Constructora');
+        $svc = app(\App\Services\CumpleanosService::class);
+        $this->assertArrayHasKey(14, $svc->delMes(2031, 12));
+        $this->assertSame('Rosa Quispe', $svc->delMes(2031, 12)[14][0]['nombre']);
+        // el cumpleaños de un cliente no sale al filtrar solo equipo
+        $this->assertArrayNotHasKey(20, $svc->delMes(2026, 12, 'equipo'));
+        $this->assertArrayHasKey(20, $svc->delMes(2026, 12, 'clientes'));
 
-        $this->getJson(route('cumpleanos.clientes', ['q' => 'erik']))->assertJsonCount(1)->assertJsonPath('0.nombre', 'Erik Tanaka');
-        $equipo = $this->getJson(route('cumpleanos.equipo'))->assertOk()->json();
-        $this->assertContains('Luis Rojas', array_column($equipo, 'nombre'));
-        $this->actingAs($this->usuario(Role::LOGISTICA))->getJson(route('cumpleanos.equipo'))->assertForbidden();
+        // si la persona ya tiene su ficha con fecha, el nombre escrito no la duplica
+        $u = $this->usuario(Role::VENTAS, ['fecha_nacimiento' => '1990-03-03']);
+        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'nombre' => $u->name, 'fecha' => '2026-12-14']);
+        $nombres = collect($svc->delMes(2026, 12)[14] ?? [])->pluck('nombre')->all();
+        $this->assertSame(1, count(array_keys($nombres, 'Rosa Quispe')));
+        $this->assertCount(1, collect($svc->personas())->where('nombre', $u->name));
     }
 
-    public function test_cumpleanos_con_datos_invalidos_y_permisos(): void
+    public function test_se_anotan_y_se_quitan_eventos_importantes_de_la_empresa(): void
     {
-        $u = $this->usuario(Role::VENTAS);
-        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'u' . $u->id, 'fecha' => '2026-02-29', 'anio' => 1990])->assertSessionHasErrors('fecha');
-        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'u' . $u->id, 'fecha' => '2026-12-14', 'anio' => 2999])->assertSessionHasErrors('anio');
-        $this->post(route('cumpleanos.store'), ['tipo' => 'otro', 'persona' => 'u1', 'fecha' => '2026-12-14', 'anio' => 1990])->assertSessionHasErrors('tipo');
-        // 29 de febrero en un año no bisiesto de nacimiento
-        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'u' . $u->id, 'fecha' => '2028-02-29', 'anio' => 1990])->assertSessionHasErrors('anio');
-        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'u' . $u->id, 'fecha' => '2028-02-29', 'anio' => 1992])->assertSessionHasNoErrors();
+        $dia = now()->startOfMonth()->addDays(11);
+        $this->post(route('cumpleanos.store'), ['tipo' => 'evento', 'nombre' => 'Cena de fin de año', 'fecha' => $dia->toDateString(), 'hora' => '20:30'])->assertSessionHasNoErrors();
+        $evento = \App\Models\CalendarioRegistro::firstWhere('nombre', 'Cena de fin de año');
+        $this->assertSame('evento', $evento->tipo);
+        $this->assertSame('20:30', $evento->hora_corta);
 
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Cena de fin de año')->assertSee('data-evento-empresa', false);
+        // lo ven también los demás roles del calendario
+        $this->actingAs($this->usuario(Role::CONTADOR))->get(route('contador.dashboard'))->assertOk()->assertSee('Cena de fin de año');
+
+        $this->actingAs($this->admin)->delete(route('cumpleanos.destroy', $evento))->assertSessionHas('success');
+        $this->assertDatabaseCount('calendario_registros', 0);
+    }
+
+    public function test_el_calendario_valida_los_datos_y_solo_administracion_anota(): void
+    {
+        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'nombre' => 'Ana', 'fecha' => '2026-02-29'])->assertSessionHasErrors('fecha');
+        $this->post(route('cumpleanos.store'), ['tipo' => 'otro', 'nombre' => 'Ana', 'fecha' => '2026-12-14'])->assertSessionHasErrors('tipo');
+        $this->post(route('cumpleanos.store'), ['tipo' => 'evento', 'nombre' => '', 'fecha' => '2026-12-14'])->assertSessionHasErrors('nombre');
+        $this->post(route('cumpleanos.store'), ['tipo' => 'evento', 'nombre' => 'Fiesta', 'fecha' => '2026-12-14', 'hora' => '25:99'])->assertSessionHasErrors('hora');
+        $this->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'nombre' => 'Ana', 'fecha' => '2028-02-29'])->assertSessionHasNoErrors(); // 29 de febrero
+        $this->assertDatabaseCount('calendario_registros', 1);
+
+        $registro = \App\Models\CalendarioRegistro::first();
         foreach ([Role::LOGISTICA, Role::VENTAS, Role::CONTADOR, Role::MARKETING] as $rol) {
-            $this->actingAs($this->usuario($rol))->post(route('cumpleanos.store'), ['tipo' => 'equipo', 'persona' => 'u' . $u->id, 'fecha' => '2026-12-14', 'anio' => 1990])->assertForbidden();
+            $u = $this->usuario($rol);
+            $this->actingAs($u)->post(route('cumpleanos.store'), ['tipo' => 'evento', 'nombre' => 'Fiesta', 'fecha' => '2026-12-14'])->assertForbidden();
+            $this->actingAs($u)->delete(route('cumpleanos.destroy', $registro))->assertForbidden();
         }
+        $this->assertDatabaseCount('calendario_registros', 1);
+
+        // las sugerencias de nombres siguen disponibles solo para Administración
+        $this->actingAs($this->admin)->getJson(route('cumpleanos.equipo'))->assertOk();
+        $this->actingAs($this->usuario(Role::LOGISTICA))->getJson(route('cumpleanos.equipo'))->assertForbidden();
     }
 
     // ── Apoyos ─────────────────────────────────────────────────────────────

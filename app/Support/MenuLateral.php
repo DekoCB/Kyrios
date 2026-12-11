@@ -51,6 +51,31 @@ class MenuLateral
         return false;
     }
 
+    /**
+     * Lista plana de todos los apartados del menú (enlaces y submódulos) para el buscador del menú lateral:
+     * etiqueta, módulo (grupo), sección, icono y dirección.
+     *
+     * @return array<int,array{etiqueta:string,grupo:string,seccion:string,icono:string,url:string}>
+     */
+    public static function indice(array $menu): array
+    {
+        $r = [];
+        $seccion = '';
+        foreach ($menu as $m) {
+            if ($m['tipo'] === 'titulo') {
+                $seccion = $m['texto'];
+            } elseif ($m['tipo'] === 'enlace') {
+                $r[] = ['etiqueta' => $m['etiqueta'], 'grupo' => '', 'seccion' => $seccion, 'icono' => $m['icono'], 'url' => route($m['ruta'])];
+            } else {
+                foreach ($m['hijos'] as $h) {
+                    $r[] = ['etiqueta' => $h['etiqueta'], 'grupo' => $m['etiqueta'], 'seccion' => $seccion, 'icono' => $h['icono'], 'url' => route($h['ruta'])];
+                }
+            }
+        }
+
+        return $r;
+    }
+
     /** Id del grupo que contiene la página actual (para abrirlo al cargar). */
     public static function grupoAbierto(array $menu): string
     {

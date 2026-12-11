@@ -131,7 +131,7 @@ class AdminCajaController extends Controller
             return $pdf->download('cajas_' . now()->format('Y-m-d') . '.pdf');
         }
 
-        $cajas     = $query->orderByDesc('fecha_apertura')->paginate(25)->withQueryString();
+        $cajas     = $query->orderByDesc('fecha_apertura')->paginate(\App\Support\Paginacion::cantidad(25))->withQueryString();
         $sucursales = Sucursal::where('estado', true)->get();
         $usuarios  = User::orderBy('name')->get();
         $alertasCount = $this->contarAlertas();

@@ -107,7 +107,7 @@ class ClienteController extends Controller
             // Por ID de cliente (KYR001…): del más reciente al más antiguo, o al revés con ?orden=antiguo
             ->orderByRaw('CAST(SUBSTRING(codigo, 4) AS UNSIGNED) ' . ($request->input('orden') === 'antiguo' ? 'asc' : 'desc'))
             ->orderBy('id', $request->input('orden') === 'antiguo' ? 'asc' : 'desc')
-            ->paginate(20)
+            ->paginate(\App\Support\Paginacion::cantidad(20))
             ->withQueryString();
 
         $base = $this->base($request);

@@ -20,12 +20,23 @@
     @php
         $menu = \App\Support\MenuLateral::para($role, auth()->id());
         $grupoAbierto = \App\Support\MenuLateral::grupoAbierto($menu);
+        $indiceMenu = \App\Support\MenuLateral::indice($menu);
     @endphp
 
     {{-- Sidebar --}}
     <div :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
             class="kyr-sidebar fixed left-0 top-0 h-full w-64 flex flex-col bg-gradient-to-b from-blue-900 to-blue-800 text-white shadow-xl z-50 transition-transform duration-300 ease-in-out"
-            x-data="{ abierto: '{{ $grupoAbierto }}' }">
+            x-data="{ abierto: '{{ $grupoAbierto }}', q: '', indice: @js($indiceMenu), sel: 0,
+                get resultados() {
+                    const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                    const palabras = norm(this.q).split(/\s+/).filter(Boolean);
+                    if (!palabras.length) { return []; }
+                    return this.indice.filter(i => { const t = norm(i.etiqueta + ' ' + i.grupo + ' ' + i.seccion); return palabras.every(p => t.includes(p)); })
+                        .sort((a, b) => (norm(b.etiqueta).startsWith(norm(this.q)) - norm(a.etiqueta).startsWith(norm(this.q)))).slice(0, 12);
+                },
+                ir() { const r = this.resultados[this.sel]; if (r) { window.location = r.url; } },
+                mover(p) { const n = this.resultados.length; if (n) { this.sel = (this.sel + p + n) % n; } } }"
+            @keydown.window="if (($event.ctrlKey || $event.metaKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); $refs.buscadorMenu.focus(); $refs.buscadorMenu.select(); }">
 
         @php $empresa = \App\Models\Empresa::instancia(); @endphp
         <div class="p-4 border-b border-blue-700 flex items-center justify-between gap-2 shrink-0">
@@ -69,7 +80,29 @@
             </div>
         </div>
 
-        <nav class="flex-1 min-h-0 overflow-y-auto p-4" aria-label="Menú principal">
+        <div class="px-4 pt-3 pb-1 shrink-0 relative" data-buscador-menu>
+            <label class="sr-only" for="buscador-menu">Buscar en el menú</label>
+            <i class="fas fa-search absolute left-7 top-1/2 -translate-y-1/2 mt-0.5 text-blue-300 text-xs pointer-events-none"></i>
+            <input id="buscador-menu" x-ref="buscadorMenu" type="search" x-model="q" @input="sel = 0" autocomplete="off" placeholder="Buscar en el menú…  (Ctrl+K)"
+                   @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter.prevent="ir()" @keydown.escape="q = ''"
+                   class="w-full pl-8 pr-3 py-2 text-sm rounded-lg bg-blue-950/40 border border-blue-700 text-white placeholder-blue-300/70 focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+
+        <nav x-show="q.trim() !== ''" x-cloak class="flex-1 min-h-0 overflow-y-auto p-4" aria-label="Resultados de la búsqueda del menú" data-resultados-menu>
+            <ul class="space-y-1">
+                <template x-for="(r, n) in resultados" :key="r.url">
+                    <li>
+                        <a :href="r.url" @mouseenter="sel = n" :class="sel === n ? 'bg-blue-600' : 'hover:bg-blue-700'" class="flex items-center px-3 py-2 text-sm rounded-lg transition-colors">
+                            <i class="fas w-5 mr-3 text-center" :class="r.icono"></i>
+                            <span class="flex-1 min-w-0"><span class="block truncate" x-text="r.etiqueta"></span><span class="block text-[11px] text-blue-300 truncate" x-text="r.grupo || r.seccion"></span></span>
+                        </a>
+                    </li>
+                </template>
+                <li x-show="!resultados.length" class="px-3 py-2 text-sm text-blue-300">No hay apartados con «<span x-text="q"></span>».</li>
+            </ul>
+        </nav>
+
+        <nav x-show="q.trim() === ''" class="flex-1 min-h-0 overflow-y-auto p-4" aria-label="Menú principal">
             <ul class="space-y-1">
                 @foreach($menu as $item)
                     @if($item['tipo'] === 'titulo')

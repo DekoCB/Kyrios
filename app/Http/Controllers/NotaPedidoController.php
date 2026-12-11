@@ -25,10 +25,11 @@ class NotaPedidoController extends Controller
         $estado = array_key_exists($request->query('estado'), NotaPedido::ESTADOS) || $request->query('estado') === 'abiertas' ? $request->query('estado') : 'abiertas';
 
         $notas = NotaPedido::with(['cliente', 'almacen', 'cotizacion', 'creador'])->withCount('detalles')
+            ->when(filled($request->q), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['referencia', 'contacto', 'lugar_entrega'], ['codigo'], ['cliente' => [['nombre', 'contacto'], ['numero_documento']]]))
             ->when($estado === 'abiertas', fn ($q) => $q->whereIn('estado', ['pendiente', 'en_preparacion', 'lista']))
             ->when($estado !== 'abiertas', fn ($q) => $q->where('estado', $estado))
             ->orderByRaw('fecha_entrega is null')->orderBy('fecha_entrega')->orderByDesc('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(\App\Support\Paginacion::cantidad(20))->withQueryString();
 
         return view('notas-pedido.index', [
             'notas'     => $notas,

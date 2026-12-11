@@ -47,6 +47,7 @@
 
         {{-- Tabla --}}
         <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+            <div class="px-6 pt-4"><x-buscar-lista placeholder="Buscar usuario por nombre, correo, rol o cargo…" /></div>
             <table class="min-w-full divide-y divide-gray-100">
                 <thead>
                     <tr class="bg-gradient-to-r from-blue-900 to-blue-700">

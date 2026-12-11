@@ -109,6 +109,7 @@
                 </div>
             </div>
 
+            <div class="px-6 pt-4"><x-buscar-lista placeholder="Buscar categoría por nombre o código…" /></div>
             <!-- Tabla -->
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
@@ -122,7 +123,7 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
-                        @forelse($categorias as $categoria)
+                        @forelse($listado as $categoria)
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="text-sm font-medium text-gray-900">{{ $categoria->codigo }}</span>
@@ -198,6 +199,7 @@
                     </tbody>
                 </table>
             </div>
+            <div class="px-6 py-4 border-t border-gray-200">{{ $listado->links() }}</div>
         </div>
     </div>
 </body>
