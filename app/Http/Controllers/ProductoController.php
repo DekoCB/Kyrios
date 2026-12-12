@@ -95,6 +95,11 @@ class ProductoController extends Controller
             $query->buscar($request->buscar);
         }
 
+        // Solo los que tienen datos importantes por completar
+        if ($request->boolean('incompletos')) {
+            $query->whereIn('productos.id', \App\Support\RevisionProducto::idsIncompletos());
+        }
+
         // Filtro por categoría
         if ($request->filled('categoria_id')) {
             $query->where('categoria_id', $request->categoria_id);

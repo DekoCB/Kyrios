@@ -69,6 +69,28 @@ class RevisionProducto
         return $r;
     }
 
+    /**
+     * Ids de los productos activos a los que les falta algún dato importante (nombre, imagen, categoría, marca, tipo o variantes).
+     * Se guarda unos minutos porque revisa todo el catálogo.
+     *
+     * @return array<int,int>
+     */
+    public static function idsIncompletos(): array
+    {
+        return \Illuminate\Support\Facades\Cache::remember('productos.ids_incompletos', now()->addMinutes(2), function () {
+            $ids = [];
+            Producto::with(['variantesActivas.imagenes'])->where('estado', 'activo')->chunkById(300, function ($lote) use (&$ids) {
+                foreach ($lote as $p) {
+                    if (collect(self::pendientes($p))->contains('nivel', 'falta')) {
+                        $ids[] = $p->id;
+                    }
+                }
+            });
+
+            return $ids;
+        });
+    }
+
     /** @return array{faltan:array,sugeridos:array} */
     public static function resumen(array $pendientes): array
     {

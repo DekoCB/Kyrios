@@ -233,4 +233,29 @@ class CambiosDiciembre11Test extends TestCase
         $this->assertSame(1, $r->total());
         $this->assertSame(0, app(\App\Services\VarianteService::class)->getProductosConVariantes(['buscar' => 'ring zzz'])->total());
     }
+
+    // ── Tarjeta de datos por completar y descarga de la ficha desde el listado ──
+
+    public function test_la_tarjeta_cuenta_los_productos_con_datos_por_completar_y_filtra_el_listado(): void
+    {
+        $this->assertContains($this->producto->id, RevisionProducto::idsIncompletos());
+        $this->get(route('inventario.productos.index'))->assertOk()->assertSee('data-tarjeta-incompletos', false)->assertSee('Con datos por completar')->assertDontSee('Stock Bajo</p>', false);
+
+        $completo = Producto::create(['codigo' => 'KY-LU2501-0099', 'nombre' => 'Completo', 'categoria_id' => $this->producto->categoria_id, 'tipo_inventario' => 'cantidad',
+            'stock_minimo' => 0, 'stock_maximo' => 1, 'estado' => 'activo', 'marca_id' => \App\Models\Catalogo\Marca::create(['nombre' => 'M', 'estado' => 'activo'])->id,
+            'tipo_producto_id' => \App\Models\Catalogo\TipoProducto::create(['codigo' => 'LU', 'nombre' => 'Luminaria', 'estado' => 'activo'])->id]);
+        $v = ProductoVariante::create(['producto_id' => $completo->id, 'sku' => 'KY-99', 'codigo_kyrios' => 'KY-LU2501-0099', 'estado' => 'activo']);
+        ProductoImagen::create(['producto_id' => $completo->id, 'variante_id' => $v->id, 'ruta' => 'productos/z.png', 'orden' => 1, 'es_principal' => true]);
+        \Illuminate\Support\Facades\Cache::forget('productos.ids_incompletos');
+        $this->assertNotContains($completo->id, RevisionProducto::idsIncompletos());
+
+        $this->get(route('inventario.productos.index', ['incompletos' => 1]))->assertOk()->assertSee('KY-LU2501-0001')->assertDontSee('KY-LU2501-0099');
+        $this->get(route('inventario.productos.index'))->assertOk()->assertSee('KY-LU2501-0099');
+    }
+
+    public function test_el_listado_tiene_el_boton_para_descargar_la_ficha_tecnica(): void
+    {
+        $this->get(route('inventario.productos.index'))->assertOk()->assertSee('data-ficha-descargar', false)->assertSee(route('inventario.productos.ficha.descargar', $this->producto), false);
+        $this->actingAs($this->usuario(Role::VENTAS))->get(route('inventario.productos.ficha.descargar', $this->producto))->assertOk();
+    }
 }

@@ -75,17 +75,21 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
+            @php $incompletos = count(\App\Support\RevisionProducto::idsIncompletos()); @endphp
+            <a href="{{ request('incompletos') ? route('inventario.productos.index') : route('inventario.productos.index', ['incompletos' => 1]) }}" data-tarjeta-incompletos
+               title="{{ request('incompletos') ? 'Quitar el filtro' : 'Ver solo los productos con datos por completar' }}"
+               class="block bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500 hover:shadow-lg transition {{ request('incompletos') ? 'ring-2 ring-red-400' : '' }}">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm text-gray-600 font-medium">Stock Bajo</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-2">{{ \App\Models\Producto::query()->stockBajo()->count() }}</p>
+                        <p class="text-sm text-gray-600 font-medium">Con datos por completar</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-2">{{ $incompletos }}</p>
+                        <p class="text-xs text-gray-500 mt-1">{{ request('incompletos') ? 'Mostrando solo estos · clic para ver todos' : 'Clic para verlos' }}</p>
                     </div>
                     <div class="bg-red-100 rounded-full p-3">
-                        <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                        <i class="fas fa-clipboard-list text-red-600 text-2xl"></i>
                     </div>
                 </div>
-            </div>
+            </a>
 
             <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
                 <div class="flex items-center justify-between">
@@ -415,6 +419,11 @@
                                     <!-- Botón Ver Detalles -->
                                     <a href="{{ route('inventario.productos.show', $producto) }}" class="text-gray-600 hover:text-gray-900" title="Ver detalles">
                                         <i class="fas fa-eye"></i>
+                                    </a>
+
+                                    <!-- Descargar la ficha técnica -->
+                                    <a href="{{ route('inventario.productos.ficha.descargar', $producto) }}" class="text-red-600 hover:text-red-800" title="Descargar ficha técnica" data-ficha-descargar>
+                                        <i class="fas fa-file-pdf"></i>
                                     </a>
 
                                     @if($canEdit)
