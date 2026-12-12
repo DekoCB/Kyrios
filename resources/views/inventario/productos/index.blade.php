@@ -75,18 +75,23 @@
                 </div>
             </div>
 
-            @php $incompletos = count(\App\Support\RevisionProducto::idsIncompletos()); @endphp
-            <a href="{{ request('incompletos') ? route('inventario.productos.index') : route('inventario.productos.index', ['incompletos' => 1]) }}" data-tarjeta-incompletos
-               title="{{ request('incompletos') ? 'Quitar el filtro' : 'Ver solo los productos con datos por completar' }}"
-               class="block bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500 hover:shadow-lg transition {{ request('incompletos') ? 'ring-2 ring-red-400' : '' }}">
+            @php
+                $incompletos = count(\App\Support\RevisionProducto::idsIncompletos());
+                $filtrando = request()->boolean('incompletos');
+            @endphp
+            {{-- Activada, toda la tarjeta se tiñe de rojo con las letras blancas --}}
+            <a href="{{ $filtrando ? route('inventario.productos.index') : route('inventario.productos.index', ['incompletos' => 1]) }}" data-tarjeta-incompletos
+               @if($filtrando) aria-current="true" @endif
+               title="{{ $filtrando ? 'Quitar el filtro' : 'Ver solo los productos con datos por completar' }}"
+               class="block rounded-lg shadow-md p-6 border-l-4 hover:shadow-lg transition {{ $filtrando ? 'bg-red-700 border-red-900' : 'bg-white border-red-500' }}">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm text-gray-600 font-medium">Con datos por completar</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-2">{{ $incompletos }}</p>
-                        <p class="text-xs text-gray-500 mt-1">{{ request('incompletos') ? 'Mostrando solo estos · clic para ver todos' : 'Clic para verlos' }}</p>
+                        <p class="text-sm font-medium {{ $filtrando ? 'text-white' : 'text-gray-600' }}">Con datos por completar</p>
+                        <p class="text-3xl font-bold mt-2 {{ $filtrando ? 'text-white' : 'text-gray-900' }}">{{ $incompletos }}</p>
+                        <p class="text-xs mt-1 {{ $filtrando ? 'text-white' : 'text-gray-500' }}">{{ $filtrando ? 'Mostrando solo estos · clic para ver todos' : 'Clic para verlos' }}</p>
                     </div>
-                    <div class="bg-red-100 rounded-full p-3">
-                        <i class="fas fa-clipboard-list text-red-600 text-2xl"></i>
+                    <div class="rounded-full p-3 {{ $filtrando ? 'bg-white/20' : 'bg-red-100' }}">
+                        <i class="fas fa-clipboard-list text-2xl {{ $filtrando ? 'text-white' : 'text-red-600' }}"></i>
                     </div>
                 </div>
             </a>
