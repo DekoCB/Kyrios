@@ -64,6 +64,9 @@ class LibroCatalogoService
         $campos = [
             'Acabado' => ['Acabado', 'Color'], 'Material' => ['Material principal'], 'Potencia' => ['Potencia'],
             'Temperatura de color' => ['Temperatura de color'], 'IP' => ['IP'], 'Alto' => ['Alto'], 'Diámetro' => ['Diámetro'], 'Largo' => ['Largo'],
+            'Ancho' => ['Ancho'], 'Profundidad' => ['Profundidad'], 'Voltaje' => ['Voltaje'], 'CRI' => ['CRI'],
+            'Flujo luminoso' => ['Lúmenes', 'Lúmenes nominales'], 'Ángulo del haz' => ['Ángulo del haz', 'Ángulo de apertura'],
+            'Socket' => ['Socket'], 'Fuente de luz' => ['Fuente de luz'], 'Regulación' => ['Regulación', 'Protocolo de regulación'], 'Garantía' => ['Garantía'],
         ];
         // Características que se muestran: las elegidas para este producto o, si no, las del diseño del catálogo
         $mostrar = $it?->caracteristicas ?? ($diseno['caracteristicas'] ?? CatalogoLibro::CARACTERISTICAS);
@@ -82,6 +85,18 @@ class LibroCatalogoService
         if (isset($specs['Potencia']) && (float) $specs['Potencia'] > 500) {
             unset($specs['Potencia']);
         }
+        // Datos propios escritos para este producto en el catálogo (si repiten una etiqueta, mandan)
+        $propios = [];
+        foreach ((array) $it?->extras as $fila) {
+            if (filled($fila['k'] ?? null) && filled($fila['v'] ?? null)) {
+                $propios[$fila['k']] = $fila['v'];
+            }
+        }
+        $specs = array_merge($specs, $propios);
+        // Lo que se ve primero cuando la página tiene poco espacio: los datos propios y luego las características
+        $primero = array_merge($propios, $specs);
+        $destacados = $it?->caracteristicas !== null ? $primero : $propios;
+        $verPrecio = (bool) ($diseno['precios'] ?? true) && !$it?->ocultar_precio;
         // Fotos: las elegidas para este producto, en ese orden; si no eligieron, la principal
         $todas = $v->imagenes->sortBy(fn ($i) => [$i->es_principal ? 0 : 1, $i->orden])->values();
         $elegidas = collect($it?->imagenes ?? [])->map(fn ($id) => $todas->firstWhere('id', (int) $id))->filter()->values();
@@ -96,6 +111,9 @@ class LibroCatalogoService
             'nombre' => $p ? EtiquetaProducto::nombre($p) : 'Producto',
             'sub' => trim(($p?->tipoLuminaria?->nombre ?? '') . ($p?->marca ? ' · ' . $p->marca->nombre : ''), ' ·'),
             'specs' => $specs,
+            'primero' => $primero,
+            'destacados' => $destacados,
+            'ver_precio' => $verPrecio,
             'img' => $img['url'] ?? null,
             'img_data' => $img['data'] ?? null,
             'img_ratio' => $img['ratio'] ?? null,
@@ -259,7 +277,8 @@ class LibroCatalogoService
             foreach ($c->paginas()->with('items')->get() as $p) {
                 $copia = $n->paginas()->create(['orden' => $p->orden, 'tipo' => $p->tipo, 'titulo' => $p->titulo]);
                 foreach ($p->items as $it) {
-                    $copia->items()->create(['variante_id' => $it->variante_id, 'orden' => $it->orden, 'imagenes' => $it->imagenes, 'tamano' => $it->tamano, 'caracteristicas' => $it->caracteristicas]);
+                    $copia->items()->create(['variante_id' => $it->variante_id, 'orden' => $it->orden, 'imagenes' => $it->imagenes, 'tamano' => $it->tamano, 'caracteristicas' => $it->caracteristicas,
+                        'extras' => $it->extras, 'ocultar_precio' => $it->ocultar_precio]);
                 }
             }
 

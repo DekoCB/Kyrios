@@ -97,6 +97,7 @@ class MenuLateral
             Role::OPERACIONES    => self::operaciones($userId),
             Role::MARKETING      => self::marketing($userId),
             Role::VENTAS         => self::ventas($userId),
+            Role::PROYECTOS      => self::proyectos($userId),
             default              => [
                 self::enlace('Mis pedidos', 'fa-box-open', 'cliente.dashboard'),
                 self::enlace('Mi perfil', 'fa-user', 'profile.edit', ['profile.*']),
@@ -428,6 +429,25 @@ class MenuLateral
             self::titulo('Equipo'),
             self::enlace('Tareas del día', 'fa-list-check', 'tareas.index', ['tareas.*']),
             self::asistencias(false),
+        ];
+    }
+
+    // ── Encargado de proyectos ───────────────────────────────────────────────
+
+    private static function proyectos(?int $userId): array
+    {
+        return [
+            self::titulo('Principal'),
+            self::dashboard('proyectos.dashboard'),
+
+            self::titulo('Trabajo'),
+            self::enlace('Cronograma', 'fa-calendar-days', 'cronograma.index', ['cronograma.*']),
+            self::enlace('Productos y stock', 'fa-boxes', 'inventario.productos.index', ['inventario.productos.*']),
+            self::enlace('Catálogos de temporada', 'fa-book-open', 'catalogos.index', ['catalogos.*']),
+
+            self::titulo('Equipo'),
+            self::asistencias(false),
+            ...self::cajaChicaPropia($userId),
         ];
     }
 

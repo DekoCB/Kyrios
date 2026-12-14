@@ -32,7 +32,7 @@ class TareaController extends Controller
     /** Solo quienes ven el cronograma pueden vincular tareas con él. */
     private function veCronograma(): bool
     {
-        return in_array(auth()->user()->role?->nombre, [Role::ADMINISTRACION, Role::LOGISTICA, Role::OPERACIONES], true);
+        return in_array(auth()->user()->role?->nombre, [Role::ADMINISTRACION, Role::LOGISTICA, Role::OPERACIONES, Role::PROYECTOS], true);
     }
 
     public function index(Request $request)

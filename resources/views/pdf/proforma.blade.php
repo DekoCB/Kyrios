@@ -39,10 +39,11 @@ table.tot td.l { width: 24mm; border: 1.8px solid #000; font-size: 8.5pt; }
 table.tot tr.sub td { font-size: 11.5pt; border: 0; padding-bottom: 1mm; }
 
 h2.cond { font-size: 11.5pt; margin: 8mm 0 1.5mm; }
-table.cond td { font-size: 8.5pt; vertical-align: top; padding: 0.4mm 0; }
+table.cond { width: 100%; }
+table.cond td { font-size: 8.5pt; vertical-align: top; padding: 0.4mm 0; text-align: justify; }
 table.cond td.e { width: 29mm; }
 p.notas b { font-size: 11pt; }
-p.notas { font-size: 8.5pt; margin-top: 0; }
+p.notas { font-size: 8.5pt; margin-top: 0; text-align: justify; }
 
 /* Anexo de imágenes */
 .salto { page-break-before: always; }
@@ -59,7 +60,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 
 /* Condiciones comerciales */
 .cc { page-break-before: always; font-size: 8.5pt; line-height: 1.18; }
-.cc p { margin-bottom: 2.6mm; }
+.cc p { margin-bottom: 2.6mm; text-align: justify; }
 .cc b { font-weight: normal; }
 .cc .cc-titulo { font-size: 14pt; text-align: center; margin: 0 0 4mm; }
 .cc .cc-h { margin: 3.2mm 0 1mm; }
@@ -71,7 +72,8 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 
 @php
     \Carbon\Carbon::setLocale('es');
-    $moneda = $enDolares ? 'US$ ' : 'S/ ';
+    // En dólares los importes van sin símbolo (la moneda se indica en las condiciones); en soles llevan «S/»
+    $moneda = $enDolares ? '' : 'S/ ';
     $m = fn ($n) => $moneda . number_format((float) $n, 2);
     // Los importes se guardan en soles: en dólares se convierten con el tipo de cambio del día de la venta
     $conv = fn ($soles) => $enDolares ? round((float) $soles / $tc, 2) : round((float) $soles, 2);
@@ -147,6 +149,12 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
     @php
         $subtotalPdf = round($items->sum(fn ($it) => $it->d->cantidad * $conv($it->d->precio_unitario)), 2);
         $igvPdf = round($subtotalPdf * 0.18, 2);
+        // El total tiene que ser el acordado (precio con IGV × cantidad): redondear la base de cada unidad dejaba
+        // centavos de diferencia (US$ 100.00 salía 100.01), así que el IGV absorbe ese redondeo.
+        $totalAcordado = round($items->sum(fn ($it) => $it->d->cantidad * $conv($it->d->precio_con_igv ?? 0)), 2);
+        if (abs($totalAcordado - ($subtotalPdf + $igvPdf)) <= 0.01 + 0.006 * $items->sum(fn ($it) => $it->d->cantidad)) {
+            $igvPdf = round($totalAcordado - $subtotalPdf, 2);
+        }
     @endphp
     <tr class="sub"><td colspan="2" style="white-space:nowrap">Subtotal Artículos:&nbsp;&nbsp;&nbsp;&nbsp;{{ $m($subtotalPdf) }}</td></tr>
     <tr><td class="l">Subtotal Final:</td><td class="v">{{ $m($subtotalPdf) }}</td></tr>
@@ -157,7 +165,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 <h2 class="cond">CONDICIONES COMERCIALES:</h2>
 <table class="cond">
     <tr><td colspan="2">Los precios están expresados en {{ $enDolares ? 'Dólares Americanos' : 'Soles' }} y NO INCLUYEN EL 18% I.G.V.</td></tr>
-    <tr><td class="e">Forma de Pago:</td><td>100% Con la orden de compra. Depósito o transferencia a Cta Cte del banco INTERBANK US$ 2003007861610 / CCI: US$ 003-200-003007861610-36 a nombre de la empresa KYRIOS LUCES Y ENTORNO S.A.C.</td></tr>
+    <tr><td class="e">Forma de Pago:</td><td>100% Con la orden de compra. Depósito o transferencia a Cta Cte del banco INTERBANK US$ 2003007861610 / CCI: US$ 003-200-003007861610-36 a nombre de la empresa KYRIOS LUCES S.A.C.</td></tr>
     <tr><td class="e">Tiempo de Entrega:</td><td>A coordinar / vigencia a partir del conocimiento de realizado el depósito y/o transferencia en cta.</td></tr>
 </table>
 <p class="notas"><b>Notas:</b><br>GARANTIA LUMINARIAS: 01 Año (En caso realicemos la instalación), Lámpara 75% vida útil de lámpara @if(filled($doc->notas ?? null))<br>{!! nl2br(e($doc->notas)) !!}@endif</p>

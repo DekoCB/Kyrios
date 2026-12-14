@@ -88,7 +88,7 @@
                     <section class="bg-white rounded-xl shadow-sm p-5" id="visor">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                             <div class="flex items-center gap-3 min-w-0"><h2 class="text-lg font-bold text-gray-900 truncate">{{ $sel->nombre }}</h2><span class="px-2 py-0.5 rounded-full text-xs font-bold {{ $pill[$sel->estado] }}">{{ $sel->estado }}</span></div>
-                            @unless($sel->esBrochure())
+                            @if($libro['diseno']['precios'])
                             <div class="flex items-center gap-2"><span class="text-xs text-gray-500">Precios en pantalla</span>
                                 <div class="cl-seg" role="group" aria-label="Precios en pantalla">
                                     <button type="button" data-precios-set="none" aria-pressed="false">Sin precio</button>
@@ -96,10 +96,10 @@
                                     <button type="button" data-precios-set="usd" aria-pressed="true">Dólares (US$)</button>
                                 </div>
                             </div>
-                            @endunless
+                            @endif
                         </div>
                         @include('catalogos.partials.libro', ['catalogo' => $sel, 'libro' => $libro, 'modo' => 'usd', 'qr' => $qr])
-                        @unless($sel->esBrochure())<p class="text-xs text-gray-500 mt-3">Los precios son de venta, sin IGV. Los dólares se calculan con el tipo de cambio del día.</p>@endunless
+                        @if($libro['diseno']['precios'])<p class="text-xs text-gray-500 mt-3">Los precios son de venta, sin IGV. Los dólares se calculan con el tipo de cambio del día.</p>@else<p class="text-xs text-gray-500 mt-3">Este catálogo está sin precios. Se activan en «Editar → Diseño».</p>@endif
                     </section>
 
                     <section class="bg-white rounded-xl shadow-sm p-5" id="acciones" x-data="{ tab: '{{ $tab }}' }">

@@ -11,7 +11,7 @@
 
     try { $ref = \Carbon\Carbon::createFromFormat('Y-m', (string) request('cumple', today()->format('Y-m')))->startOfMonth(); } catch (\Throwable $e) { $ref = today()->startOfMonth(); }
     $porDia = $svc->delMes($ref->year, $ref->month, $tipo);
-    $feriados = \App\Support\FeriadosPeru::delMes($ref->year, $ref->month);
+    $feriados = $svc->feriadosDelMes($ref->year, $ref->month);
     $eventosEmpresa = $svc->eventosDelMes($ref->year, $ref->month);
     $proximos = $svc->proximos(7, $tipo);
     $proximasFechas = $svc->proximasFechas(14);
@@ -23,22 +23,35 @@
     // Pulsar un día permite anotar un cumpleaños o un evento de la empresa (solo Administración)
     $rolActual = auth()->user()->role?->nombre;
     $puedeAgregar = $rolActual === \App\Models\Role::ADMINISTRACION;
-    // Lo anotado a mano en cada día (para poder quitarlo desde la ventana del día)
+    // Lo que se puede quitar desde la ventana de cada día: los cumpleaños que se ven (anotados o de una ficha), eventos y feriados añadidos
     $anotadosPorDia = [];
     if ($puedeAgregar) {
-        $anotados = \App\Models\CalendarioRegistro::where(fn ($q) => $q->where('tipo', \App\Models\CalendarioRegistro::EVENTO)->whereBetween('fecha', [$ref->copy()->startOfMonth(), $ref->copy()->endOfMonth()])
-            ->orWhere(fn ($c) => $c->whereIn('tipo', [\App\Models\CalendarioRegistro::CUMPLE_EQUIPO, \App\Models\CalendarioRegistro::CUMPLE_CLIENTE])->whereMonth('fecha', $ref->month)))
-            ->orderBy('hora')->orderBy('nombre')->get();
+        foreach ($porDia as $dia => $personas) {
+            foreach ($personas as $p) {
+                $esFicha = empty($p['registro_id']);
+                $anotadosPorDia[$dia][] = [
+                    'id' => $p['id'], 'nombre' => $p['nombre'], 'hora' => null,
+                    'tipo' => $p['tipo'] === 'clientes' ? 'cumple_cliente' : 'cumple_equipo',
+                    'url' => $esFicha ? route('cumpleanos.ficha.destroy', $p['id']) : route('cumpleanos.destroy', $p['registro_id']),
+                    'detalle' => $esFicha ? ($p['tipo'] === 'clientes' ? 'ficha del cliente' : ($p['id'][0] === 'u' ? 'ficha de usuario' : 'ficha de colaborador')) : '',
+                    'confirmar' => $esFicha ? "¿Quitar el cumpleaños de {$p['nombre']}? Se borrará la fecha de nacimiento de su ficha." : '¿Quitar del calendario?',
+                ];
+            }
+        }
+        $anotados = \App\Models\CalendarioRegistro::whereIn('tipo', [\App\Models\CalendarioRegistro::EVENTO, \App\Models\CalendarioRegistro::FERIADO])
+            ->whereMonth('fecha', $ref->month)->orderBy('hora')->orderBy('nombre')->get()
+            ->filter(fn ($a) => $a->anual || $a->fecha->year === $ref->year);
         foreach ($anotados as $a) {
-            $anotadosPorDia[$a->fecha->day][] = ['id' => $a->id, 'nombre' => $a->nombre, 'tipo' => $a->tipo, 'hora' => $a->hora_corta, 'url' => route('cumpleanos.destroy', $a->id)];
+            $anotadosPorDia[$a->fecha->day][] = ['id' => 'x' . $a->id, 'nombre' => $a->nombre, 'tipo' => $a->tipo, 'hora' => $a->hora_corta, 'url' => route('cumpleanos.destroy', $a->id),
+                'detalle' => $a->anual ? 'cada año' : '', 'confirmar' => '¿Quitar del calendario?'];
         }
     }
     // Las actividades del cronograma del mes (Operaciones solo ve las suyas)
     $eventosPorDia = [];
-    if (in_array($rolActual, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::LOGISTICA, \App\Models\Role::OPERACIONES], true)) {
+    if (in_array($rolActual, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::LOGISTICA, \App\Models\Role::OPERACIONES, \App\Models\Role::PROYECTOS], true)) {
         $eventosPorDia = \App\Models\CronogramaEvento::where('estado', 'programado')
             ->whereBetween('fecha', [$ref->copy()->startOfMonth(), $ref->copy()->endOfMonth()])
-            ->when($rolActual === \App\Models\Role::OPERACIONES, fn ($q) => $q->where('responsable_id', auth()->id()))
+            ->when(in_array($rolActual, [\App\Models\Role::OPERACIONES, \App\Models\Role::PROYECTOS], true), fn ($q) => $q->where('responsable_id', auth()->id()))
             ->orderBy('hora')->get(['id', 'tipo', 'titulo', 'fecha', 'hora'])->groupBy(fn ($e) => $e->fecha->day)->all();
     }
     $color = fn ($p) => $p['tipo'] === 'clientes' ? ['text-amber-700', 'bg-amber-100', 'fa-user-tie'] : ['text-pink-700', 'bg-pink-100', 'fa-cake-candles'];
@@ -108,7 +121,7 @@
                 <span><i class="fas fa-champagne-glasses text-emerald-600 mr-1"></i>Eventos de la empresa</span>
                 @if($eventosPorDia)<span><i class="fas fa-screwdriver-wrench text-violet-600 mr-1"></i>Actividades</span>@endif
             </p>
-            @if($puedeAgregar)<p class="text-xs text-gray-400 mt-2"><i class="fas fa-hand-pointer mr-1"></i>Pulse un día para anotar un cumpleaños o un evento de la empresa.</p>@endif
+            @if($puedeAgregar)<p class="text-xs text-gray-400 mt-2"><i class="fas fa-hand-pointer mr-1"></i>Pulse un día para anotar un cumpleaños, un evento o un feriado, o para quitar lo que ya está.</p>@endif
         </div>
 
         <div>
@@ -164,10 +177,10 @@
                         <template x-for="a in anotados[dia]" :key="a.id">
                             <li class="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                                 <span class="min-w-0 truncate">
-                                    <i class="fas mr-1" :class="a.tipo === 'evento' ? 'fa-champagne-glasses text-emerald-600' : (a.tipo === 'cumple_cliente' ? 'fa-user-tie text-amber-600' : 'fa-cake-candles text-pink-600')"></i>
-                                    <span x-text="a.nombre"></span><span x-show="a.hora" class="text-xs text-gray-400"> · <span x-text="a.hora"></span></span>
+                                    <i class="fas mr-1" :class="a.tipo === 'feriado' ? 'fa-flag text-red-600' : (a.tipo === 'evento' ? 'fa-champagne-glasses text-emerald-600' : (a.tipo === 'cumple_cliente' ? 'fa-user-tie text-amber-600' : 'fa-cake-candles text-pink-600'))"></i>
+                                    <span x-text="a.nombre"></span><span x-show="a.hora" class="text-xs text-gray-400"> · <span x-text="a.hora"></span></span><span x-show="a.detalle" class="text-xs text-gray-400"> · <span x-text="a.detalle"></span></span>
                                 </span>
-                                <form method="POST" :action="a.url" data-confirm="¿Quitar del calendario?">
+                                <form method="POST" :action="a.url" :data-confirm="a.confirmar">
                                     @csrf @method('DELETE')
                                     <button class="text-xs text-red-600 hover:underline">Quitar</button>
                                 </form>
@@ -179,6 +192,7 @@
                 <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm mb-4" role="tablist">
                     <button type="button" @click="tab = 'cumple'" :class="tab === 'cumple' ? 'bg-blue-700 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-cake-candles mr-1"></i>Cumpleaños</button>
                     <button type="button" @click="tab = 'evento'" :class="tab === 'evento' ? 'bg-blue-700 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-champagne-glasses mr-1"></i>Evento</button>
+                    <button type="button" @click="tab = 'feriado'" :class="tab === 'feriado' ? 'bg-red-600 text-white' : 'bg-white text-gray-700'" class="px-4 py-1.5"><i class="fas fa-flag mr-1"></i>Feriado</button>
                 </div>
 
                 {{-- Cumpleaños: se escribe el nombre; al empezar a escribir se sugieren personas del equipo o clientes, pero vale cualquier nombre --}}
@@ -213,6 +227,18 @@
                     @error('nombre')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                     <button class="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-2.5 rounded-xl text-sm"><i class="fas fa-cake-candles mr-1"></i>Anotar cumpleaños</button>
                     <p class="text-xs text-gray-400">Se repite todos los años en esta fecha. No hace falta el año de nacimiento.</p>
+                </form>
+
+                {{-- Feriado añadido a voluntad (días no laborables, puentes, aniversario de la ciudad…) --}}
+                <form x-show="tab === 'feriado'" x-cloak method="POST" action="{{ route('cumpleanos.store') }}" class="space-y-3" data-form-feriado>
+                    @csrf
+                    <input type="hidden" name="fecha" :value="fecha">
+                    <input type="hidden" name="tipo" value="feriado">
+                    <label class="block text-xs text-gray-500">Feriado
+                        <input type="text" name="nombre" required minlength="2" maxlength="150" placeholder="Ej. Feriado puente" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mt-1"></label>
+                    <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="anual" value="1" class="rounded border-gray-300 text-red-600"> Se repite todos los años en esta fecha</label>
+                    <button class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-xl text-sm"><i class="fas fa-flag mr-1"></i>Añadir feriado</button>
+                    <p class="text-xs text-gray-400">Los feriados nacionales del Perú ya salen solos; aquí añada los demás.</p>
                 </form>
 
                 {{-- Evento importante de la empresa --}}

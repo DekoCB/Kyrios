@@ -10,12 +10,13 @@ class CalendarioRegistro extends Model
     public const CUMPLE_EQUIPO = 'cumple_equipo';
     public const CUMPLE_CLIENTE = 'cumple_cliente';
     public const EVENTO = 'evento';
+    public const FERIADO = 'feriado';
 
     protected $table = 'calendario_registros';
 
-    protected $fillable = ['tipo', 'nombre', 'fecha', 'hora', 'creado_por'];
+    protected $fillable = ['tipo', 'nombre', 'fecha', 'hora', 'anual', 'creado_por'];
 
-    protected $casts = ['fecha' => 'date'];
+    protected $casts = ['fecha' => 'date', 'anual' => 'boolean'];
 
     public function esCumple(): bool
     {

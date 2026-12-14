@@ -93,7 +93,8 @@
                     <div class="bg-white rounded-xl shadow-sm p-5">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                             <h3 class="font-semibold text-gray-900"><i class="fas fa-lightbulb mr-2 text-amber-500"></i>Productos</h3>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <x-selector-moneda compacto />
                                 <label for="almacen_id" class="text-xs text-gray-500">Stock en</label>
                                 <select name="almacen_id" id="almacen_id" x-model="almacenId" @change="refrescarStock()" required
                                         class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
@@ -144,7 +145,7 @@
                                     <tr class="text-xs text-gray-500 uppercase border-b">
                                         <th class="py-2 pr-3 text-left">Producto</th>
                                         <th class="py-2 px-2 text-center w-24">Cant.</th>
-                                        <th class="py-2 px-2 text-right w-32">Precio unit. (con IGV)</th>
+                                        <th class="py-2 px-2 text-right w-32">Precio unit. <span x-text="$store.moneda.modo === 'USD' ? 'US$' : 'S/'"></span> (con IGV)</th>
                                         <th class="py-2 px-2 text-right w-28">Total</th>
                                         <th class="w-8"></th>
                                     </tr>
@@ -179,9 +180,13 @@
                                                        class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-center">
                                             </td>
                                             <td class="py-3 px-2">
-                                                <input type="number" min="0.01" step="0.01" :name="`detalles[${i}][precio_unitario]`" x-model.number="l.precio" required
+                                                <input type="number" min="0.01" step="0.01" required data-precio-linea
+                                                       x-effect="const v = precioVisible(l.precio); if (document.activeElement !== $el) $el.value = v"
+                                                       @input="ponerPrecio(l, $event.target.value)"
                                                        :class="!(l.precio > 0) ? 'border-red-400 bg-red-50' : 'border-gray-300'"
                                                        class="w-full px-2 py-1.5 border rounded-lg text-right">
+                                                {{-- Se guarda siempre en soles, se vea en la moneda que se vea --}}
+                                                <input type="hidden" :name="`detalles[${i}][precio_unitario]`" :value="l.precio">
                                             </td>
                                             <td class="py-3 px-2 text-right font-semibold text-gray-900" x-text="$store.moneda.fmt(Number(l.cantidad) * Number(l.precio || 0))"></td>
                                             <td class="py-3 text-right">
@@ -332,6 +337,11 @@ function cotizacionForm() {
             return '';
         },
         get puedeGuardar() { return this.motivoNoGuardar === ''; },
+
+        // El precio se escribe en la moneda elegida y por dentro se guarda en soles
+        get factor() { return this.$store.moneda.modo === 'USD' ? this.$store.moneda.tc : 1; },
+        precioVisible(soles) { return Number(soles) > 0 ? (Number(soles) / this.factor).toFixed(2) : ''; },
+        ponerPrecio(l, valor) { l.precio = valor === '' ? '' : Math.round(Number(valor) * this.factor * 100) / 100; },
 
         async pedir(url) {
             const r = await fetch(url, { headers: { 'Accept': 'application/json' } });

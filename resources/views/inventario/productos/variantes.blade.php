@@ -40,8 +40,11 @@
                 @method('PUT')
 
                 @if($producto->tipo_producto_id)
-                    <p class="text-xs text-gray-500">Código Kyrios: <span class="font-mono font-semibold text-gray-800" x-text="form.codigo_kyrios"></span>
-                        (no cambia al editar)</p>
+                    <div x-show="form.codigo_kyrios">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Código Kyrios</label>
+                        <input type="text" name="codigo_kyrios" x-model="form.codigo_kyrios" maxlength="50"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                    </div>
                     @include('inventario.productos.partials.campos-variante-kyrios', ['modo' => 'editar'])
                 @else
                 {{-- Color --}}

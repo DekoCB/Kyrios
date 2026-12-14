@@ -336,7 +336,7 @@ class ImportarStockDesdeExcel extends Command
         return DB::transaction(function () use ($categoria, $tipo, $nombre) {
             [$codigo, $correlativo] = app(CodigoKyriosService::class)->generar($tipo, null, null);
             $producto = Producto::create(['codigo' => $codigo, 'nombre' => $nombre, 'nombre_kyrios' => $nombre, 'categoria_id' => $categoria->id, 'tipo_producto_id' => $tipo->id,
-                'tipo_inventario' => 'cantidad', 'stock_minimo' => 0, 'stock_maximo' => 0, 'estado' => 'activo',
+                'tipo_inventario' => 'cantidad', 'stock_minimo' => 2, 'stock_maximo' => 0, 'estado' => 'activo',
                 'observaciones' => 'Creado desde el inventario 2026 (cuarto de lámparas): completar marca, socket y potencia.']);
 
             return ProductoVariante::create(['producto_id' => $producto->id, 'sku' => $codigo, 'codigo_kyrios' => $codigo, 'correlativo' => $correlativo,

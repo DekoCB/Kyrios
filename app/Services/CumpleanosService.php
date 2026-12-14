@@ -25,7 +25,7 @@ class CumpleanosService
 
     /** Quién recibe el aviso del cumpleaños de un cliente. */
     public const ROLES_AVISO_CLIENTES = [Role::ADMINISTRACION, Role::MARKETING];
-    public const ROLES_AVISO_EQUIPO = [Role::ADMINISTRACION, Role::CONTADOR, Role::LOGISTICA, Role::OPERACIONES, Role::MARKETING, Role::VENTAS];
+    public const ROLES_AVISO_EQUIPO = [Role::ADMINISTRACION, Role::CONTADOR, Role::LOGISTICA, Role::OPERACIONES, Role::MARKETING, Role::VENTAS, Role::PROYECTOS];
 
     /** Roles que pueden ver los cumpleaños de clientes (los mismos que ven la lista de clientes). */
     public const ROLES_VEN_CLIENTES = [Role::ADMINISTRACION, Role::CONTADOR, Role::MARKETING, Role::VENTAS];
@@ -88,6 +88,58 @@ class CumpleanosService
         return $porDia;
     }
 
+    /** Feriados de un mes, los nacionales y los añadidos a mano: [día => nombre]. */
+    public function feriadosDelMes(int $anio, int $mes): array
+    {
+        $porDia = \App\Support\FeriadosPeru::delMes($anio, $mes);
+        foreach ($this->feriadosPropios($anio) as $fecha => $nombre) {
+            if ((int) substr($fecha, 5, 2) === $mes) {
+                $dia = (int) substr($fecha, 8, 2);
+                $porDia[$dia] = isset($porDia[$dia]) ? $porDia[$dia] . ' · ' . $nombre : $nombre;
+            }
+        }
+
+        return $porDia;
+    }
+
+    /** Los feriados añadidos a mano que caen en $anio: «Y-m-d» => nombre (los anuales se repiten cada año). */
+    private function feriadosPropios(int $anio): array
+    {
+        $lista = [];
+        foreach (CalendarioRegistro::where('tipo', CalendarioRegistro::FERIADO)->orderBy('id')->get() as $r) {
+            if (!$r->anual && $r->fecha->year !== $anio) {
+                continue;
+            }
+            $fecha = $this->enAnio($r->fecha, $anio)->toDateString();
+            $lista[$fecha] = isset($lista[$fecha]) ? $lista[$fecha] . ' · ' . $r->nombre : $r->nombre;
+        }
+
+        return $lista;
+    }
+
+    /**
+     * Quita el cumpleaños que viene de una ficha («u5» usuario, «e3» colaborador, «c9» cliente): borra la fecha
+     * de nacimiento de esa persona (y lo anotado a mano con su mismo nombre, para que no vuelva a aparecer).
+     * Devuelve el nombre, o null si no se encontró.
+     */
+    public function quitarDeFicha(string $id): ?string
+    {
+        $persona = $this->personas()->firstWhere('id', $id);
+        if (!$persona) {
+            return null;
+        }
+        $numero = (int) substr($id, 1);
+        match ($id[0]) {
+            'u' => User::whereKey($numero)->update(['fecha_nacimiento' => null]) + Empleado::where('user_id', $numero)->update(['fecha_nacimiento' => null]),
+            'e' => Empleado::whereKey($numero)->update(['fecha_nacimiento' => null]),
+            'c' => Cliente::whereKey($numero)->update(['fecha_cumpleanos' => null]),
+        };
+        CalendarioRegistro::whereIn('tipo', [CalendarioRegistro::CUMPLE_EQUIPO, CalendarioRegistro::CUMPLE_CLIENTE])->get()
+            ->filter(fn ($r) => $this->clave($r->nombre) === $this->clave($persona['nombre']))->each->delete();
+
+        return $persona['nombre'];
+    }
+
     /** Feriados y eventos de la empresa de los próximos $dias días (incluye hoy): [tipo (feriado|evento), nombre, fecha, faltan, hora]. */
     public function proximasFechas(int $dias = 7): array
     {
@@ -95,11 +147,13 @@ class CumpleanosService
         $fin = $hoy->copy()->addDays($dias);
         $lista = [];
         foreach (array_unique([$hoy->year, $fin->year]) as $anio) {
-            foreach (\App\Support\FeriadosPeru::delAnio($anio) as $fecha => $nombre) {
+            foreach ([\App\Support\FeriadosPeru::delAnio($anio), $this->feriadosPropios($anio)] as $feriados) {
+              foreach ($feriados as $fecha => $nombre) {
                 $f = Carbon::parse($fecha);
                 if ($f->betweenIncluded($hoy, $fin)) {
                     $lista[] = ['tipo' => 'feriado', 'nombre' => $nombre, 'fecha' => $f, 'faltan' => (int) $hoy->diffInDays($f, false), 'hora' => null];
                 }
+              }
             }
         }
         foreach (CalendarioRegistro::where('tipo', CalendarioRegistro::EVENTO)->whereBetween('fecha', [$hoy, $fin])->get() as $e) {

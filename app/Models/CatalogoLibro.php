@@ -28,7 +28,14 @@ class CatalogoLibro extends Model
     ];
 
     /** Características técnicas que pueden aparecer en cada producto del catálogo técnico. */
-    public const CARACTERISTICAS = ['Acabado', 'Material', 'Potencia', 'Temperatura de color', 'IP', 'Alto', 'Diámetro', 'Largo'];
+    public const CARACTERISTICAS = ['Acabado', 'Material', 'Potencia', 'Temperatura de color', 'IP', 'Alto', 'Diámetro', 'Largo',
+        'Ancho', 'Profundidad', 'Voltaje', 'CRI', 'Flujo luminoso', 'Ángulo del haz', 'Socket', 'Fuente de luz', 'Regulación', 'Garantía'];
+
+    /** Las que vienen marcadas en un catálogo técnico nuevo (el brochure empieza sin ninguna). */
+    public const CARACTERISTICAS_BASE = ['Acabado', 'Material', 'Potencia', 'Temperatura de color', 'IP', 'Alto', 'Diámetro', 'Largo'];
+
+    /** Datos propios que se pueden escribir para un producto. */
+    public const MAX_DATOS_PROPIOS = 8;
 
     public const COLORES = ['papel' => 'Fondo de las páginas', 'tinta' => 'Texto', 'suave' => 'Texto secundario', 'portada' => 'Portada y contraportada', 'acento' => 'Color de acento'];
 
@@ -44,7 +51,8 @@ class CatalogoLibro extends Model
             'colores' => ['papel' => $brochure ? '#ffffff' : '#fbfaf5', 'tinta' => $brochure ? '#14130f' : '#22221e', 'suave' => $brochure ? '#5f5d54' : '#6a695f',
                 'portada' => $brochure ? '#14130f' : '#3f3d37', 'acento' => '#f2c80f'],
             'portada' => ['titulo' => null, 'subtitulo' => null, 'lema' => 'Luces & entorno', 'estilo' => $brochure ? 'acento' : 'oscura', 'imagen' => null, 'logo' => true],
-            'caracteristicas' => self::CARACTERISTICAS,
+            'caracteristicas' => $brochure ? [] : self::CARACTERISTICAS_BASE,
+            'precios' => !$brochure,
         ];
     }
 
@@ -79,6 +87,9 @@ class CatalogoLibro extends Model
         }
         if (isset($g['caracteristicas']) && is_array($g['caracteristicas'])) {
             $d['caracteristicas'] = array_values(array_intersect(self::CARACTERISTICAS, $g['caracteristicas']));
+        }
+        if (array_key_exists('precios', $g)) {
+            $d['precios'] = (bool) $g['precios'];
         }
         // Colores derivados: un tinte suave del acento sobre el papel y el texto legible sobre el acento y sobre la portada
         $d['colores']['tinte'] = self::mezclar($d['colores']['acento'], $d['colores']['papel'], 0.16);

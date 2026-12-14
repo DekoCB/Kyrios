@@ -216,7 +216,7 @@ class ImportarListaPrecios extends Command
         $producto = Producto::create([
             'codigo' => $codigoKyrios, 'nombre' => $nombreFab ?: ($codFab ?: $codigoKyrios), 'nombre_fabrica' => $nombreFab,
             'categoria_id' => $categoria->id, 'tipo_producto_id' => $tipo->id, 'tipo_luminaria_id' => $luminaria?->id, 'marca_id' => $marca->id,
-            'unidad_medida_id' => $unidad->id, 'tipo_inventario' => 'cantidad', 'stock_minimo' => 0, 'stock_maximo' => 1000, 'estado' => 'activo',
+            'unidad_medida_id' => $unidad->id, 'tipo_inventario' => 'cantidad', 'stock_minimo' => 2, 'stock_maximo' => 1000, 'estado' => 'activo',
             'material_1' => $minusculas($f['material'] ?? null),
         ]);
         $variante = ProductoVariante::create([

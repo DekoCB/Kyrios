@@ -50,7 +50,8 @@ class CumpleanosController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'tipo'   => 'required|in:equipo,cliente,evento',
+            'tipo'   => 'required|in:equipo,cliente,evento,feriado',
+            'anual'  => 'nullable|boolean',
             'nombre' => 'required|string|min:2|max:150',
             'fecha'  => 'required|date_format:Y-m-d',
             'hora'   => 'nullable|date_format:H:i',
@@ -61,7 +62,7 @@ class CumpleanosController extends Controller
             return back()->withErrors(['fecha' => 'Esa fecha no existe.'])->withInput();
         }
 
-        $tipo = ['equipo' => CalendarioRegistro::CUMPLE_EQUIPO, 'cliente' => CalendarioRegistro::CUMPLE_CLIENTE, 'evento' => CalendarioRegistro::EVENTO][$datos['tipo']];
+        $tipo = ['equipo' => CalendarioRegistro::CUMPLE_EQUIPO, 'cliente' => CalendarioRegistro::CUMPLE_CLIENTE, 'evento' => CalendarioRegistro::EVENTO, 'feriado' => CalendarioRegistro::FERIADO][$datos['tipo']];
         $nombre = trim(preg_replace('/\s+/', ' ', $datos['nombre']));
 
         CalendarioRegistro::create([
@@ -69,12 +70,25 @@ class CumpleanosController extends Controller
             'nombre'     => $nombre,
             'fecha'      => $datos['fecha'],
             'hora'       => $tipo === CalendarioRegistro::EVENTO ? ($datos['hora'] ?? null) : null,
+            'anual'      => $tipo === CalendarioRegistro::FERIADO && $request->boolean('anual'),
             'creado_por' => $request->user()->id,
         ]);
 
-        return back()->with('success', $tipo === CalendarioRegistro::EVENTO
-            ? "Evento «{$nombre}» anotado el {$dia->format('d/m')}."
-            : "Cumpleaños de {$nombre} anotado: {$dia->format('d/m')}.");
+        return back()->with('success', match ($tipo) {
+            CalendarioRegistro::EVENTO => "Evento «{$nombre}» anotado el {$dia->format('d/m')}.",
+            CalendarioRegistro::FERIADO => "Feriado «{$nombre}» añadido el {$dia->format('d/m')}.",
+            default => "Cumpleaños de {$nombre} anotado: {$dia->format('d/m')}.",
+        });
+    }
+
+    /** Quita un cumpleaños que viene de la ficha de un usuario, colaborador o cliente (borra su fecha de nacimiento). */
+    public function quitarFicha(string $persona, \App\Services\CumpleanosService $servicio)
+    {
+        $nombre = $servicio->quitarDeFicha($persona);
+
+        return $nombre === null
+            ? back()->with('error', 'Ese cumpleaños ya no está en el calendario.')
+            : back()->with('success', 'Se quitó el cumpleaños de ' . $nombre . ' (se borró la fecha de su ficha).');
     }
 
     public function destroy(CalendarioRegistro $registro)

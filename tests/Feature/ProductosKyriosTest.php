@@ -114,23 +114,23 @@ class ProductosKyriosTest extends TestCase
             ->assertSessionHasErrors('estilos.0');
     }
 
-    public function test_al_editar_no_cambia_el_codigo_ni_el_tipo(): void
+    public function test_cambiar_el_tipo_al_editar_no_altera_el_codigo(): void
     {
         $p = $this->crear($this->datosProducto('LU', 'LEDS-C4', 'colgante'));
         $codigo = $p->codigo;
-        $tipo = $p->tipo_producto_id;
+        $otroTipo = TipoProducto::where('codigo', 'LA')->value('id');
 
         $this->put(route('inventario.productos.update', $p), [
             'nombre' => 'Nombre editado', 'categoria_id' => $this->categoria->id, 'unidad_medida_id' => $this->unidad->id,
             'tipo_inventario' => 'cantidad', 'stock_minimo' => 0, 'stock_maximo' => 100, 'estado' => 'activo',
-            'tipo_producto_id' => TipoProducto::where('codigo', 'LA')->value('id'), 'linea' => 'GROK',
+            'tipo_producto_id' => $otroTipo, 'linea' => 'GROK',
         ])->assertSessionHasNoErrors();
 
         $p->refresh();
         $this->assertSame('Nombre editado', $p->nombre);
         $this->assertSame('GROK', $p->linea);
         $this->assertSame($codigo, $p->codigo);
-        $this->assertSame($tipo, $p->tipo_producto_id);
+        $this->assertSame($otroTipo, $p->tipo_producto_id);
     }
 
     // ── Variantes ─────────────────────────────────────────────────────────

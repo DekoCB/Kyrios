@@ -76,7 +76,11 @@
                 </fieldset>
             </div>
 
-            @unless($brochure)
+            <fieldset>
+                <legend class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-2">Precios</legend>
+                <label class="flex items-center gap-2 text-sm"><input type="hidden" name="precios" value="0"><input type="checkbox" name="precios" value="1" @checked(old('precios', $d['precios'])) class="rounded border-gray-300 text-yellow-500"> Mostrar precios en este {{ $brochure ? 'brochure' : 'catálogo' }}</label>
+                <p class="text-xs text-gray-500 mt-1">Apagado, no salen en pantalla, en el PDF ni en el enlace público. También puede ocultar el precio de un producto en particular.</p>
+            </fieldset>
                 <fieldset>
                     <legend class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-2">Características que aparecen en cada producto</legend>
                     <input type="hidden" name="caracteristicas[]" value="">
@@ -85,11 +89,10 @@
                             <label class="inline-flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="caracteristicas[]" value="{{ $k }}" @checked(in_array($k, old('caracteristicas', $d['caracteristicas']), true)) class="rounded border-gray-300 text-yellow-500"> {{ $k }}</label>
                         @endforeach
                     </div>
-                    <p class="text-xs text-gray-500 mt-1">Son las de todo el catálogo; en «Páginas y productos» puede elegir otras para un producto en particular.</p>
+                    <p class="text-xs text-gray-500 mt-1">Son las de todo el {{ $brochure ? 'brochure' : 'catálogo' }}; en «Páginas y productos» puede elegir otras para un producto y escribirle datos propios.</p>
+                    @if($brochure)<p class="text-xs text-gray-500 mt-1"><i class="fas fa-circle-info mr-1"></i>Sin nada marcado, el brochure muestra solo la foto y el código.</p>@endif
+                    <p class="text-xs text-gray-500 mt-1">En las páginas de dos o cuatro productos caben menos datos: se muestran los primeros.</p>
                 </fieldset>
-            @else
-                <p class="text-sm text-gray-500"><i class="fas fa-circle-info mr-1"></i>El brochure muestra solo la foto y el código de cada producto, sin características ni precios.</p>
-            @endunless
 
             <div class="flex flex-wrap items-center gap-3">
                 <button class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-5 py-2 rounded-lg">Guardar diseño</button>
@@ -151,11 +154,25 @@
                                             <template x-for="id in sel" :key="id"><input type="hidden" name="imagenes[]" :value="id"></template>
                                         </div>
                                         @if($p->tipo !== 'seccion')
+                                            <input type="hidden" name="con_datos" value="1">
+                                            <div x-data="{ filas: @js(array_values($it->extras ?? [])) }" data-datos-propios>
+                                                <p class="text-xs font-semibold text-gray-600 mb-1">Datos propios de este producto <span class="font-normal text-gray-400">(lo que quiera agregar, p. ej. «Uso» · «Baño»)</span></p>
+                                                <template x-for="(f, i) in filas" :key="i">
+                                                    <div class="flex gap-2 mb-1">
+                                                        <input :name="`extras[${i}][k]`" x-model="f.k" maxlength="40" placeholder="Nombre" class="{{ $inp }} !w-1/3" aria-label="Nombre del dato">
+                                                        <input :name="`extras[${i}][v]`" x-model="f.v" maxlength="80" placeholder="Valor" class="{{ $inp }} flex-1" aria-label="Valor del dato">
+                                                        <button type="button" @click="filas.splice(i, 1)" class="px-2 text-red-600 hover:text-red-800" aria-label="Quitar este dato">✕</button>
+                                                    </div>
+                                                </template>
+                                                <button type="button" x-show="filas.length < {{ \App\Models\CatalogoLibro::MAX_DATOS_PROPIOS }}" @click="filas.push({ k: '', v: '' })" class="text-xs font-semibold text-blue-700 hover:underline">+ Añadir dato</button>
+                                            </div>
+                                            @if($d['precios'])
+                                                <label class="flex items-center gap-2 text-xs font-semibold text-gray-600"><input type="checkbox" name="ocultar_precio" value="1" @checked($it->ocultar_precio) class="rounded border-gray-300 text-yellow-500"> Ocultar el precio de este producto</label>
+                                            @endif
                                             <div class="grid sm:grid-cols-2 gap-3">
                                                 <div><label class="block text-xs font-semibold text-gray-600 mb-1">Tamaño de la foto</label>
                                                     <select name="tamano" class="{{ $inp }}">@foreach($tamanos as $k => $t)<option value="{{ $k }}" @selected(($it->tamano ?? 'grande') === $k)>{{ $t }}</option>@endforeach</select></div>
                                             </div>
-                                            @unless($brochure)
                                                 <div>
                                                     <label class="flex items-center gap-2 text-xs font-semibold text-gray-600 mb-1"><input type="checkbox" name="usar_diseno" value="1" x-model="usar" class="rounded border-gray-300 text-yellow-500"> Usar las características del catálogo</label>
                                                     <div class="flex flex-wrap gap-x-4 gap-y-1" :class="usar ? 'opacity-40 pointer-events-none' : ''">
@@ -164,7 +181,6 @@
                                                         @endforeach
                                                     </div>
                                                 </div>
-                                            @endunless
                                         @endif
                                         <div><button class="bg-gray-900 hover:bg-black text-white text-xs font-semibold px-4 py-1.5 rounded-lg">Guardar este producto</button></div>
                                     </form>

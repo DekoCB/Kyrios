@@ -246,7 +246,7 @@ class ProductoFichaEstilosCalendarioTest extends TestCase
 
     public function test_el_calendario_deja_pulsar_un_dia_para_anotar_cumpleanos_o_eventos_solo_a_administracion(): void
     {
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-cumpleanos', false)->assertSee('Pulse un día para anotar un cumpleaños o un evento de la empresa')
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-cumpleanos', false)->assertSee('Pulse un día para anotar un cumpleaños, un evento o un feriado')
             ->assertSee('Anotar cumpleaños')->assertSee('Anotar evento')->assertDontSee('Programar actividad');
 
         $this->actingAs($this->usuario(Role::LOGISTICA))->get(route('logistica.dashboard'))->assertOk()->assertDontSee('Pulse un día')->assertDontSee('Anotar evento');

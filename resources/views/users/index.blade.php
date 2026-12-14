@@ -70,6 +70,7 @@
                             'Operaciones'     => 'bg-teal-100 text-teal-800 border-teal-200',
                             'Marketing'       => 'bg-pink-100 text-pink-800 border-pink-200',
                             'Ventas'          => 'bg-amber-100 text-amber-800 border-amber-200',
+                            'Encargado de proyectos' => 'bg-indigo-100 text-indigo-800 border-indigo-200',
                             'Cliente'        => 'bg-emerald-100 text-emerald-800 border-emerald-200',
                         ];
                         $roleIcon = [
@@ -79,6 +80,7 @@
                             'Operaciones'     => 'fa-tools',
                             'Marketing'       => 'fa-bullhorn',
                             'Ventas'          => 'fa-handshake',
+                            'Encargado de proyectos' => 'fa-diagram-project',
                             'Cliente'        => 'fa-user-tag',
                         ];
                         $rn  = $user->role?->nombre ?? '';
@@ -290,6 +292,7 @@
                                         'Operaciones'     => ['icon'=>'fa-tools',         'border'=>'hover:border-teal-400',  'checked'=>'peer-checked:border-teal-500 peer-checked:bg-teal-50',  'badge'=>'bg-teal-500',  'text'=>'text-teal-700'],
                                         'Marketing'       => ['icon'=>'fa-bullhorn',      'border'=>'hover:border-pink-400',  'checked'=>'peer-checked:border-pink-500 peer-checked:bg-pink-50',  'badge'=>'bg-pink-500',  'text'=>'text-pink-700'],
                                         'Ventas'          => ['icon'=>'fa-handshake',     'border'=>'hover:border-amber-400', 'checked'=>'peer-checked:border-amber-500 peer-checked:bg-amber-50', 'badge'=>'bg-amber-500', 'text'=>'text-amber-700'],
+                                        'Encargado de proyectos' => ['icon'=>'fa-diagram-project', 'border'=>'hover:border-indigo-400', 'checked'=>'peer-checked:border-indigo-500 peer-checked:bg-indigo-50', 'badge'=>'bg-indigo-500', 'text'=>'text-indigo-700'],
                                         'Cliente'        => ['icon'=>'fa-user-tag',         'border'=>'hover:border-emerald-400','checked'=>'peer-checked:border-emerald-500 peer-checked:bg-emerald-50','badge'=>'bg-emerald-500','text'=>'text-emerald-700'],
                                     ][$role->nombre] ?? ['icon'=>'fa-user','border'=>'hover:border-gray-400','checked'=>'peer-checked:border-gray-500 peer-checked:bg-gray-50','badge'=>'bg-gray-500','text'=>'text-gray-700'];
                                 @endphp
@@ -471,6 +474,7 @@
                                         'Operaciones'     => ['icon'=>'fa-tools',         'border'=>'hover:border-teal-400',  'checked'=>'peer-checked:border-teal-500 peer-checked:bg-teal-50',  'badge'=>'bg-teal-500',  'text'=>'text-teal-700'],
                                         'Marketing'       => ['icon'=>'fa-bullhorn',      'border'=>'hover:border-pink-400',  'checked'=>'peer-checked:border-pink-500 peer-checked:bg-pink-50',  'badge'=>'bg-pink-500',  'text'=>'text-pink-700'],
                                         'Ventas'          => ['icon'=>'fa-handshake',     'border'=>'hover:border-amber-400', 'checked'=>'peer-checked:border-amber-500 peer-checked:bg-amber-50', 'badge'=>'bg-amber-500', 'text'=>'text-amber-700'],
+                                        'Encargado de proyectos' => ['icon'=>'fa-diagram-project', 'border'=>'hover:border-indigo-400', 'checked'=>'peer-checked:border-indigo-500 peer-checked:bg-indigo-50', 'badge'=>'bg-indigo-500', 'text'=>'text-indigo-700'],
                                         'Cliente'        => ['icon'=>'fa-user-tag',         'border'=>'hover:border-emerald-400','checked'=>'peer-checked:border-emerald-500 peer-checked:bg-emerald-50','badge'=>'bg-emerald-500','text'=>'text-emerald-700'],
                                     ][$role->nombre] ?? ['icon'=>'fa-user','border'=>'hover:border-gray-400','checked'=>'peer-checked:border-gray-500 peer-checked:bg-gray-50','badge'=>'bg-gray-500','text'=>'text-gray-700'];
                                 @endphp

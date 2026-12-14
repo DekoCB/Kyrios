@@ -309,12 +309,12 @@ class CatalogosDisenoYBrochureTest extends TestCase
             ->assertSee('Tamaño de la foto')->assertSee($this->fotosRing[2]->url, false);
     }
 
-    public function test_el_editor_del_brochure_no_ofrece_caracteristicas(): void
+    public function test_el_editor_del_brochure_parte_solo_con_foto_y_codigo(): void
     {
         $c = $this->catalogo(['tipo' => 'brochure']);
         $this->conPagina($c);
 
-        $this->get(route('catalogos.index', ['c' => $c->id]))->assertOk()->assertSee('solo la foto y el código')->assertDontSee('Usar las características del catálogo');
+        $this->get(route('catalogos.index', ['c' => $c->id]))->assertOk()->assertSee('solo la foto y el código')->assertSee('Mostrar precios en este brochure')->assertSee('Datos propios de este producto');
     }
 
     // ── PDF y enlace público ──

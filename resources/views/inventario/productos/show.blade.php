@@ -47,47 +47,7 @@
             </div>
         @endif
 
-        <!-- Alertas de datos faltantes -->
-        @php
-            $revision = \App\Support\RevisionProducto::resumen(\App\Support\RevisionProducto::pendientes($producto, true));
-            $puedeCompletar = in_array(auth()->user()->role?->nombre, ['Administración', 'Logística'], true);
-        @endphp
-        @if($revision['faltan'] || $revision['sugeridos'])
-            <div class="mb-6 rounded-lg border-l-4 {{ $revision['faltan'] ? 'border-red-500 bg-red-50' : 'border-amber-400 bg-amber-50' }} p-4" data-alerta-producto>
-                @if($revision['faltan'])
-                    <p class="font-semibold text-red-800"><i class="fas fa-triangle-exclamation mr-2"></i>Faltan datos importantes en este producto</p>
-                    <ul class="mt-2 flex flex-wrap gap-2">
-                        @foreach($revision['faltan'] as $x)
-                            <li>
-                                @if($puedeCompletar && $x['enlace'])
-                                    <a href="{{ $x['enlace'] }}" class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 hover:bg-red-200">{{ $x['texto'] }} →</a>
-                                @elseif($puedeCompletar && $x['clave'] === 'imagen')
-                                    <button type="button" onclick="abrirVisorProducto(document.querySelector('[data-visor]'))" class="text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 hover:bg-red-200">{{ $x['texto'] }} →</button>
-                                @else
-                                    <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800">{{ $x['texto'] }}</span>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-                @if($revision['sugeridos'])
-                    <p class="{{ $revision['faltan'] ? 'mt-3' : '' }} text-sm font-medium text-amber-800"><i class="fas fa-circle-info mr-2"></i>Para una ficha completa también conviene registrar:</p>
-                    <ul class="mt-2 flex flex-wrap gap-2">
-                        @foreach($revision['sugeridos'] as $x)
-                            <li>
-                                @if($puedeCompletar && $x['enlace'])
-                                    <a href="{{ $x['enlace'] }}" class="inline-block text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200">{{ $x['texto'] }} →</a>
-                                @else
-                                    <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">{{ $x['texto'] }}</span>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </div>
-        @else
-            <div class="mb-6 rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm text-green-800"><i class="fas fa-circle-check mr-2"></i>Producto con todos sus datos completos.</div>
-        @endif
+        @include('inventario.productos.partials.alertas-datos', ['producto' => $producto])
 
         <!-- Grid principal -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -96,10 +56,14 @@
                 <div class="bg-white rounded-lg shadow-md overflow-hidden">
                     <!-- Imagen: foto principal + miniaturas de las fotos cargadas (hasta 6 por variante) -->
                     @php
-                        $fotos = $producto->imagenes->map(fn ($i) => $i->url)->values();
-                        if ($fotos->isEmpty() && $producto->imagen_url) { $fotos = collect([$producto->imagen_url]); }
+                        $puedeQuitarFotos = in_array(auth()->user()->role->nombre, ['Administración', 'Logística']);
+                        $conQuitar = $producto->imagenes->map(fn ($i) => ['url' => $i->url, 'quitar' => route('inventario.productos.imagenes.destroy', $i)])->values();
+                        if ($producto->imagen_url && !$conQuitar->contains('url', $producto->imagen_url)) {
+                            $conQuitar->prepend(['url' => $producto->imagen_url, 'quitar' => route('inventario.productos.imagen-antigua.destroy', $producto)]);
+                        }
+                        $fotos = $conQuitar->pluck('url');
                     @endphp
-                    <div class="p-6 bg-gray-50 border-b" x-data="{ fotos: @js($fotos), actual: 0, fallo: false }">
+                    <div class="p-6 bg-gray-50 border-b" x-data="{ fotos: @js($fotos), quitar: @js($conQuitar->pluck('quitar')), actual: 0, fallo: false }">
                         <div class="flex justify-center">
                             <button type="button" onclick="abrirVisorProducto(this)" data-visor="{{ json_encode(\App\Support\VisorImagenes::datos($producto)) }}" class="w-full flex justify-center cursor-zoom-in" title="Ampliar fotos">
                                 <template x-if="fotos.length && !fallo">
@@ -120,6 +84,13 @@
                                 </button>
                             </template>
                         </div>
+                        @if($puedeQuitarFotos && $fotos->isNotEmpty())
+                            <form method="POST" :action="quitar[actual]" class="mt-3 text-center" data-confirm="¿Quitar esta foto del producto? No se puede deshacer." data-quitar-foto>
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-sm px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 bg-white"><i class="fas fa-trash mr-1"></i>Quitar imagen</button>
+                            </form>
+                        @endif
                     </div>
 
                     <!-- Información básica -->
@@ -201,7 +172,7 @@
                 <div class="bg-white rounded-lg shadow-md overflow-hidden" data-clasificacion>
                     <div class="bg-blue-900 px-6 py-3 flex items-center justify-between">
                         <h3 class="text-white font-semibold"><i class="fas fa-tags mr-2"></i>Clasificación</h3>
-                        @if($puedeCompletar)<a href="{{ route('inventario.productos.edit', $producto) }}" class="text-xs text-blue-100 hover:text-white underline">Editar</a>@endif
+                        @if(in_array(auth()->user()->role?->nombre, ['Administración', 'Logística'], true))<a href="{{ route('inventario.productos.edit', $producto) }}" class="text-xs text-blue-100 hover:text-white underline">Editar</a>@endif
                     </div>
                     <div class="p-6">
                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">

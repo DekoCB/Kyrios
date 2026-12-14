@@ -142,11 +142,13 @@ class CatalogoLibroController extends Controller
             'portada.logo' => 'nullable|boolean',
             'portada_imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'quitar_imagen' => 'nullable|boolean',
+            'precios' => 'nullable|boolean',
             'caracteristicas' => 'nullable|array',
             'caracteristicas.*' => ['nullable', Rule::in(CatalogoLibro::CARACTERISTICAS)],
         ], ['colores.*.regex' => 'Los colores deben ser del tipo #RRGGBB.', 'portada_imagen.image' => 'La foto de la portada debe ser una imagen (JPG, PNG o WebP).',
             'portada_imagen.max' => 'La foto de la portada pesa más de 4 MB.']);
 
+        $precios = $request->has('precios') ? $request->boolean('precios') : $catalogo->disenoFinal()['precios'];
         $imagen = $catalogo->disenoFinal()['portada']['imagen'];
         if ($request->boolean('quitar_imagen')) {
             $this->quitarFotoPortada($catalogo);
@@ -168,6 +170,7 @@ class CatalogoLibroController extends Controller
                 'estilo' => $d['portada']['estilo'], 'logo' => (bool) ($d['portada']['logo'] ?? false), 'imagen' => $imagen,
             ],
             'caracteristicas' => array_values(array_intersect(CatalogoLibro::CARACTERISTICAS, array_filter($d['caracteristicas'] ?? []))),
+            'precios' => $precios,
         ]]);
 
         return $this->volver($catalogo, 'editar', 'Diseño guardado.');
@@ -195,12 +198,24 @@ class CatalogoLibroController extends Controller
             'caracteristicas' => 'nullable|array',
             'caracteristicas.*' => ['nullable', Rule::in(CatalogoLibro::CARACTERISTICAS)],
             'usar_diseno' => 'nullable|boolean',
-        ]);
+            'extras' => 'nullable|array|max:' . CatalogoLibro::MAX_DATOS_PROPIOS,
+            'extras.*.k' => 'nullable|string|max:40',
+            'extras.*.v' => 'nullable|string|max:80',
+            'ocultar_precio' => 'nullable|boolean',
+        ], ['extras.max' => 'Puede escribir hasta ' . CatalogoLibro::MAX_DATOS_PROPIOS . ' datos propios por producto.']);
         // Solo valen las fotos de esa misma variante, en el orden en que se eligieron
         $propias = $item->variante?->imagenes()->pluck('id')->all() ?? [];
         $imagenes = collect($d['imagenes'] ?? [])->map(fn ($i) => (int) $i)->filter(fn ($i) => in_array($i, $propias, true))->unique()->values()->all();
 
-        $item->update([
+        // Los datos propios y el precio solo cambian si el formulario los envió («con_datos»)
+        $datos = [];
+        if ($request->has('extras') || $request->boolean('con_datos')) {
+            $filas = collect($d['extras'] ?? [])->map(fn ($f) => ['k' => trim((string) ($f['k'] ?? '')), 'v' => trim((string) ($f['v'] ?? ''))])
+                ->filter(fn ($f) => $f['k'] !== '' && $f['v'] !== '')->values()->all();
+            $datos = ['extras' => $filas ?: null, 'ocultar_precio' => $request->boolean('ocultar_precio')];
+        }
+
+        $item->update($datos + [
             'imagenes' => $imagenes ?: null,
             'tamano' => ($d['tamano'] ?? 'grande') === 'grande' ? null : $d['tamano'],
             'caracteristicas' => $request->boolean('usar_diseno') ? null : array_values(array_intersect(CatalogoLibro::CARACTERISTICAS, array_filter($d['caracteristicas'] ?? []))),
@@ -359,7 +374,7 @@ class CatalogoLibroController extends Controller
 
         return Pdf::setOptions(['isHtml5ParserEnabled' => true, 'defaultFont' => 'sans-serif', 'chroot' => public_path()])
             ->loadView('catalogos.pdf', [
-                'catalogo' => $catalogo, 'secuencia' => $secuencia, 'secciones' => $libro['secciones'], 'hojas' => $hojas, 'modo' => $catalogo->esBrochure() ? 'none' : ($d['precios'] ?? 'none'),
+                'catalogo' => $catalogo, 'secuencia' => $secuencia, 'secciones' => $libro['secciones'], 'hojas' => $hojas, 'modo' => $libro['diseno']['precios'] ? ($d['precios'] ?? 'none') : 'none',
                 'diseno' => $libro['diseno'], 'brochure' => $catalogo->esBrochure(), 'logoClaro' => public_path('img/logo-kyrios-fondo-claro.png'),
                 'fotoPortada' => $this->fotoPortadaPdf($libro['diseno']['portada']['imagen']),
                 'ancho' => $ancho, 'alto' => $alto, 'doble' => $formato === 'libro', 'qr' => $qr, 'logoOscuro' => public_path('img/logo-kyrios-fondo-oscuro.png'), 'url' => $url,

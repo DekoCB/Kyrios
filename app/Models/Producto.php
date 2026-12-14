@@ -100,6 +100,11 @@ class Producto extends Model
 
     // En app/Models/Producto.php
 
+    public const STOCK_MINIMO_INICIAL = 2;
+
+    /** Stock que se ve en el listado: la suma de las variantes activas o, sin variantes, el del producto. */
+    public const SQL_STOCK_REAL = "coalesce((select sum(pv.stock_actual) from producto_variantes pv where pv.producto_id = productos.id and pv.estado = 'activo'), productos.stock_actual, 0)";
+
     // Relación con precios
     public function precios()
     {
@@ -156,7 +161,8 @@ class Producto extends Model
      */
     public function scopeStockBajo($query)
     {
-        return $query->whereRaw('stock_actual <= stock_minimo');
+        // Quedan unidades, pero no más que el mínimo: los que están en 0 se ven en «Sin Stock»
+        return $query->whereRaw(self::SQL_STOCK_REAL . ' between 1 and productos.stock_minimo');
     }
 
     /**
@@ -164,7 +170,7 @@ class Producto extends Model
      */
     public function scopeSinStock($query)
     {
-        return $query->where('stock_actual', 0);
+        return $query->whereRaw(self::SQL_STOCK_REAL . ' <= 0');
     }
 
     /**
@@ -184,6 +190,8 @@ class Producto extends Model
         return \App\Support\BuscadorProductos::aplicar($query, (string) $termino);
     }
     protected $appends = ['imagen_url'];
+
+    protected $attributes = ['stock_minimo' => self::STOCK_MINIMO_INICIAL];
 
     /**
      * Accessor: URL completa de la imagen

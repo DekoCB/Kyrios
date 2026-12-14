@@ -27,7 +27,7 @@
 <body>
     <header>
         <img src="{{ asset('img/logo-kyrios-fondo-oscuro.png') }}" alt="Kyrios">
-        <div><b>{{ $catalogo->nombre }}</b><br><span>{{ $catalogo->etiquetaTemporada() }}@if($catalogo->precio_enlace !== 'none') · precios sin IGV @endif</span></div>
+        <div><b>{{ $catalogo->nombre }}</b><br><span>{{ $catalogo->etiquetaTemporada() }}@if($catalogo->precio_enlace !== 'none' && $catalogo->disenoFinal()['precios']) · precios sin IGV @endif</span></div>
     </header>
     <main>
         @include('catalogos.partials.libro', ['catalogo' => $catalogo, 'libro' => $libro, 'modo' => $modo, 'qr' => $qr])

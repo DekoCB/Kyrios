@@ -19,7 +19,7 @@
     $portada = $diseno['portada'];
     $estiloPortada = $portada['estilo'] === 'foto' && !$fotoPortada ? ($brochure ? 'acento' : 'oscura') : $portada['estilo'];
     $precio = function (array $it) use ($modo) {
-        if ($modo === 'none') { return ''; }
+        if ($modo === 'none' || !$it['ver_precio']) { return ''; }
         $v = $modo === 'pen' ? $it['pen'] : $it['usd'];
         return $v === null ? 'Consultar' : ($modo === 'pen' ? 'S/ ' : 'US$ ') . number_format($v, 2);
     };
@@ -58,7 +58,15 @@
     $ordenFondos = ['tinte', 'acento', 'papel', 'tinte'];
     $codigo = fn (string $cod, float $tam = .78, ?string $fondo = null, ?string $letraColor = null) => new \Illuminate\Support\HtmlString(
         '<span style="display:inline-block; font-family:Courier, monospace; font-weight:bold; letter-spacing:.05em; white-space:nowrap; font-size:' . $tam . 'em; background:' . ($fondo ?? $c['tinta']) . '; color:' . ($letraColor ?? $c['acento']) . '; padding:' . $e(.3) . ' ' . $e(.75) . ';">' . e($cod) . '</span>');
-    $recuadro = function (array $a, float $x, float $y, float $w, float $h, string $fondo, float $codX, float $codY, float $tamCod = .78, bool $disco = true) use ($e, $c, $foto, $codigo, $extras) {
+    // Datos y precio opcionales de un producto del brochure, como líneas de texto
+    $lineasBro = function (array $a, int $max) use ($precio) {
+        $o = '';
+        foreach (array_slice($a['primero'], 0, $max) as $k => $v) { $o .= e($k) . ': <b>' . e($v) . '</b><br>'; }
+        $p = $precio($a);
+        if ($p !== '') { $o .= '<b style="font-size:1.25em;">' . e($p) . ($p === 'Consultar' ? '' : ' + IGV') . '</b>'; }
+        return $o;
+    };
+    $recuadro = function (array $a, float $x, float $y, float $w, float $h, string $fondo, float $codX, float $codY, float $tamCod = .78, bool $disco = true, int $max = 3) use ($e, $c, $foto, $codigo, $extras, $lineasBro) {
         $lado = min($w, $h * 0.78) * 0.8;
         $o = '<div style="position:absolute; left:' . $e($x) . '; top:' . $e($y) . '; width:' . $e($w) . '; height:' . $e($h) . '; background:' . $fondo . '; overflow:hidden;">';
         if ($disco && ($a['tam'] ?? '') !== 'completo') {
@@ -66,6 +74,10 @@
         }
         $o .= '<div style="position:absolute; left:0; top:' . $e($h * 0.05) . '; width:' . $e($w) . '; text-align:center;">' . $foto($a, $w * 0.86, $h * 0.72) . '</div>';
         $o .= $extras($a, $w, $h);
+        $texto = $lineasBro($a, $max);
+        if ($texto !== '') {
+            $o .= '<div style="position:absolute; left:' . $e(.5) . '; top:' . $e(2.4) . '; width:' . $e($w * .55) . ';"><div style="display:inline-block; font-size:.56em; line-height:1.3; background:#ffffff; color:#14130f; padding:3pt 5pt;">' . $texto . '</div></div>';
+        }
         $o .= '<div style="position:absolute; left:' . $e($codX) . '; top:' . $e($codY) . ';">' . $codigo($a['cod'], $tamCod) . '</div></div>';
         return new \Illuminate\Support\HtmlString($o);
     };
@@ -160,7 +172,7 @@ body { font-family: {!! $letra !!}; color: {{ $c['tinta'] }}; }
                 @elseif($t === 'uno')
                     @php($a = $q['items'][0] ?? null)
                     @if($a)
-                        {{ $recuadro($a, 0, 0, $W, $H * .79, $c['tinte'], $W / 2 - 3, $H * .79 + 1.6, 1.5) }}
+                        {{ $recuadro($a, 0, 0, $W, $H * .79, $c['tinte'], $W / 2 - 3, $H * .79 + 1.6, 1.5, true, 8) }}
                         <div class="caja" style="left:0; top:{{ $e($H * .79) }}; width:{{ $e($W) }}; height:{{ $e($H * .21) }}; background:{{ $c['tinta'] }}; text-align:center;">
                             <div style="padding-top:{{ $e($H * .07) }};">{{ $codigo($a['cod'], 1.5, $c['acento'], $c['sobre_acento']) }}</div>
                         </div>
@@ -268,7 +280,7 @@ body { font-family: {!! $letra !!}; color: {{ $c['tinta'] }}; }
                                 <td style="vertical-align:middle;">
                                     <div class="nombre" style="font-size:1.35em;">{{ $a['nombre'] }}</div>
                                     <div class="suave" style="font-size:.66em; margin:.15em 0 .5em;">{{ $a['sub'] }}</div>
-                                    <div class="suave" style="font-size:.64em; line-height:1.5;">@foreach(array_intersect_key($a['specs'], array_flip(['Acabado', 'Potencia', 'IP', 'Diámetro'])) as $kk => $vv){{ $kk }}: {{ $vv }}<br>@endforeach</div>
+                                    <div class="suave" style="font-size:.64em; line-height:1.5;">@foreach(array_slice($a['primero'], 0, 6) as $kk => $vv){{ $kk }}: {{ $vv }}<br>@endforeach</div>
                                     <div class="mono suave" style="font-size:.62em; margin-top:.6em;">{{ $a['cod'] }}</div>
                                     <div class="mono" style="font-size:1.1em; font-weight:bold; margin-top:.5em;">{{ $precio($a) }}</div>
                                 </td></tr></table>
@@ -284,6 +296,7 @@ body { font-family: {!! $letra !!}; color: {{ $c['tinta'] }}; }
                                 <td style="width:{{ $e($ancho1 / 2) }}; height:{{ $e($celdaH) }}; vertical-align:top; padding-right:{{ $j === 0 ? $e(.5) : '0pt' }}; padding-left:{{ $j === 1 ? $e(.5) : '0pt' }};">
                                     <div class="foto" style="width:{{ $e($ancho1 / 2 - .5) }}; height:{{ $e($celdaH * 0.58) }};">{{ $foto($a, $ancho1 / 2 - .8, $celdaH * 0.54) }}{{ $extras($a, $ancho1 / 2 - .5, $celdaH * 0.58) }}</div>
                                     <div class="nombre" style="font-size:1.05em; margin-top:.5em;">{{ $a['nombre'] }}</div>
+                                    @if($a['destacados'])<div class="suave" style="font-size:.6em; line-height:1.35;">@foreach(array_slice($a['destacados'], 0, 3) as $kk => $vv){{ $kk }}: {{ $vv }}<br>@endforeach</div>@endif
                                     <div class="mono suave" style="font-size:.62em;">{{ $a['cod'] }}</div>
                                     <div class="mono" style="font-size:.85em; font-weight:bold;">{{ $precio($a) }}</div>
                                 </td>

@@ -39,6 +39,7 @@ class DashboardController extends Controller
             Role::LOGISTICA      => redirect()->route('logistica.dashboard'),
             Role::OPERACIONES    => redirect()->route('operaciones.dashboard'),
             \App\Models\Role::MARKETING      => redirect()->route('marketing.dashboard'),
+            Role::PROYECTOS      => redirect()->route('proyectos.dashboard'),
             Role::CLIENTE        => redirect()->route('cliente.dashboard'),
             default              => abort(403, 'Rol no autorizado'),
         };
@@ -117,11 +118,12 @@ class DashboardController extends Controller
 
         // Productos bajo stock con nombre (top 5)
         $productosBajoStockLista = Producto::where('tipo_inventario', 'cantidad')
-            ->whereColumn('stock_actual', '<=', 'stock_minimo')
+            ->stockBajo()
             ->where('estado', 'activo')
-            ->orderBy('stock_actual')
+            ->orderByRaw(Producto::SQL_STOCK_REAL)
             ->limit(5)
-            ->get(['nombre', 'stock_actual', 'stock_minimo']);
+            ->selectRaw('productos.nombre, productos.stock_minimo, ' . Producto::SQL_STOCK_REAL . ' as stock_actual')
+            ->get();
 
         $productosBajoStock = $productosBajoStockLista->count();
 
@@ -164,11 +166,12 @@ class DashboardController extends Controller
 
         // Todos los productos bajo stock (para notificaciones)
         $notifStockBajo = Producto::where('tipo_inventario', 'cantidad')
-            ->whereColumn('stock_actual', '<=', 'stock_minimo')
+            ->stockBajo()
             ->where('estado', 'activo')
-            ->orderBy('stock_actual')
+            ->orderByRaw(Producto::SQL_STOCK_REAL)
             ->limit(10)
-            ->get(['id', 'nombre', 'stock_actual', 'stock_minimo']);
+            ->selectRaw('productos.id, productos.nombre, productos.stock_minimo, ' . Producto::SQL_STOCK_REAL . ' as stock_actual')
+            ->get();
 
         $totalNotificaciones = $notifCuotas->count() + $notifCuotasCobro->count() + $notifStockBajo->count();
 
@@ -301,6 +304,12 @@ class DashboardController extends Controller
     public function operaciones(): View
     {
         return view('dashboards.operaciones');
+    }
+
+    /** Encargado de proyectos: sus tareas, el calendario y los accesos básicos. */
+    public function proyectos(): View
+    {
+        return view('dashboards.proyectos');
     }
 
     /**

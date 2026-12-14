@@ -26,7 +26,7 @@ class CatalogoPublicoController extends Controller
         return view('catalogos.publico', [
             'catalogo' => $catalogo,
             'libro' => $servicio->construir($catalogo),
-            'modo' => $catalogo->precio_enlace,
+            'modo' => $catalogo->disenoFinal()['precios'] ? $catalogo->precio_enlace : 'none',
             'qr' => (string) QrCode::format('svg')->size(300)->margin(0)->errorCorrection('M')->generate($catalogo->url_publica),
         ]);
     }

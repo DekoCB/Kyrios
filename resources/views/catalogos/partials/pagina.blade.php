@@ -9,6 +9,9 @@
     $fotoPortada = $portada['imagen'] ? \Illuminate\Support\Facades\Storage::disk('public')->url($portada['imagen']) : null;
     $estiloPortada = $portada['estilo'] === 'foto' && !$fotoPortada ? 'oscura' : $portada['estilo'];
     $precio = function (array $it) {
+        if (!$it['ver_precio']) {
+            return '';
+        }
         $pen = $it['pen'] !== null ? 'S/ ' . number_format($it['pen'], 2) : 'Consultar';
         $usd = $it['usd'] !== null ? 'US$ ' . number_format($it['usd'], 2) : 'Consultar';
         return new \Illuminate\Support\HtmlString('<span class="cl-precio cl-pr"><span class="pen">' . e($pen) . '</span><span class="usd">' . e($usd) . '</span></span>');
@@ -29,7 +32,6 @@
     };
     $tope = new \Illuminate\Support\HtmlString('<div class="cl-tope"><span>' . ($lado === 'izq' ? 'Kyrios · Luces &amp; entorno' : e(mb_strtoupper($catalogo->etiquetaTemporada()))) . '</span><span>' . ($lado === 'izq' ? e(mb_strtoupper($catalogo->etiquetaTemporada())) : 'kyrios.com.pe') . '</span></div>');
     $pie = new \Illuminate\Support\HtmlString($idx === 0 ? '' : '<div class="cl-pie">' . ($lado === 'izq' ? '<span>' . $idx . '</span><span class="cl-igv">Precios sin IGV</span>' : '<span class="cl-igv">Precios sin IGV</span><span>' . $idx . '</span>') . '</div>');
-    $lista = fn (array $it, array $claves) => collect($claves)->filter(fn ($k) => isset($it['specs'][$k]))->mapWithKeys(fn ($k) => [$k => $it['specs'][$k]]);
 @endphp
 @if($t === 'portada')
     <div class="cl-pg cl-portada est-{{ $estiloPortada }}" @if($estiloPortada === 'foto') style="background-image: linear-gradient(rgba(20,19,15,.5), rgba(20,19,15,.78)), url('{{ $fotoPortada }}'); background-size: cover; background-position: center;" @endif>
@@ -67,14 +69,14 @@
     <div class="cl-pg cl-dos">{{ $tope }}
         @foreach($q['items'] as $a)
             <div class="fila"><div class="cl-foto tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}">{{ $foto($a) }}</div><div><div class="cl-nombre">{{ $a['nombre'] }}</div><div class="cl-sub">{{ $a['sub'] }}</div>
-                <div class="mini-specs">@foreach($lista($a, ['Acabado', 'Potencia', 'IP', 'Diámetro']) as $k => $v){{ $k }}: {{ $v }}<br>@endforeach</div>
+                <div class="mini-specs">@foreach(array_slice($a['primero'], 0, 6) as $k => $v){{ $k }}: {{ $v }}<br>@endforeach</div>
                 <div class="cl-cod" style="margin-top:.6em">{{ $a['cod'] }}</div><div style="font-size:1.1em;margin-top:.5em">{{ $precio($a) }}</div></div></div>
         @endforeach
         {{ $pie }}</div>
 @else
     <div class="cl-pg cl-cuatro">{{ $tope }}<div class="rejilla">
         @foreach($q['items'] as $a)
-            <div class="celda"><div class="cl-foto tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}">{{ $foto($a) }}</div><div><div class="cl-nombre">{{ $a['nombre'] }}</div><div class="cl-cod">{{ $a['cod'] }}</div><div style="font-size:.85em">{{ $precio($a) }}</div></div></div>
+            <div class="celda"><div class="cl-foto tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}">{{ $foto($a) }}</div><div><div class="cl-nombre">{{ $a['nombre'] }}</div>@if($a['destacados'])<div class="mini-specs">@foreach(array_slice($a['destacados'], 0, 3) as $k => $v){{ $k }}: {{ $v }}<br>@endforeach</div>@endif<div class="cl-cod">{{ $a['cod'] }}</div><div style="font-size:.85em">{{ $precio($a) }}</div></div></div>
         @endforeach
     </div>{{ $pie }}</div>
 @endif

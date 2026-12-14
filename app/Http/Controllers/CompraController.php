@@ -597,7 +597,7 @@ class CompraController extends Controller
                 'codigo_barras'    => $validated['codigo_barras'] ?? null,
                 'estado'           => 'activo',
                 'stock_actual'     => 0,
-                'stock_minimo'     => 0,
+                'stock_minimo'     => Producto::STOCK_MINIMO_INICIAL,
                 'stock_maximo'     => 0,
                 'creado_por'       => auth()->id(),
             ]);

@@ -54,6 +54,8 @@
                     @csrf
                     @method('PUT')
 
+                    @include('inventario.productos.partials.alertas-datos', ['producto' => $producto, 'enEdicion' => true])
+
                     @if ($errors->any())
                         <div class="mb-6 bg-red-50 border border-red-300 rounded-lg p-4">
                             <p class="text-sm font-semibold text-red-700 mb-2">
@@ -76,40 +78,37 @@
                         </h3>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Código del producto</label>
-                                <input type="text" value="{{ $producto->codigo }}" disabled
-                                       class="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 font-mono text-sm text-gray-700">
+                                <label for="codigo" class="block text-sm font-medium text-gray-700 mb-2">Código del producto</label>
+                                <input type="text" name="codigo" id="codigo" value="{{ old('codigo', $producto->codigo) }}" maxlength="50"
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500">
+                                @error('codigo')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de producto</label>
-                                @if($producto->tipo_producto_id)
-                                    <input type="text" value="{{ $producto->tipoProducto?->codigo }} — {{ $producto->tipoProducto?->nombre }}" disabled
-                                           class="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-700">
-                                @else
-                                    <select name="tipo_producto_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                                        <option value="">Sin definir</option>
-                                        @foreach($tiposProducto as $t)
-                                            <option value="{{ $t->id }}">{{ $t->codigo }} — {{ $t->nombre }}</option>
-                                        @endforeach
-                                    </select>
-                                @endif
+                                <label for="tipo_producto_id" class="block text-sm font-medium text-gray-700 mb-2">Tipo de producto</label>
+                                <select name="tipo_producto_id" id="tipo_producto_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                    <option value="">Sin definir</option>
+                                    @foreach($tiposProducto as $t)
+                                        <option value="{{ $t->id }}" @selected(old('tipo_producto_id', $producto->tipo_producto_id) == $t->id)>{{ $t->codigo }} — {{ $t->nombre }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de luminaria</label>
-                                @if($producto->tipo_luminaria_id || $producto->tipo_producto_id)
-                                    <input type="text" value="{{ $producto->tipoLuminaria ? $producto->tipoLuminaria->codigo . ' — ' . $producto->tipoLuminaria->nombre : '—' }}" disabled
-                                           class="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-700">
-                                @else
-                                    <select name="tipo_luminaria_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                                        <option value="">Sin definir</option>
-                                        @foreach($tiposLuminaria as $l)
-                                            <option value="{{ $l->id }}">{{ $l->codigo }} — {{ $l->nombre }}</option>
-                                        @endforeach
-                                    </select>
-                                @endif
+                                <label for="tipo_luminaria_id" class="block text-sm font-medium text-gray-700 mb-2">Tipo de luminaria</label>
+                                <select name="tipo_luminaria_id" id="tipo_luminaria_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                    <option value="">Sin definir</option>
+                                    @foreach($tiposLuminaria as $l)
+                                        <option value="{{ $l->id }}" @selected(old('tipo_luminaria_id', $producto->tipo_luminaria_id) == $l->id)>{{ $l->codigo }} — {{ $l->nombre }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
-                        <p class="mt-2 text-xs text-gray-500">Los códigos Kyrios se asignan una sola vez y no cambian al editar el producto. Cada variante tiene el suyo (ver "Variantes").</p>
+                        <label class="mt-3 flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" name="regenerar_codigo" value="1" @checked(old('regenerar_codigo')) class="rounded border-gray-300">
+                            Generar un código nuevo según el tipo, la luminaria y la marca elegidos
+                        </label>
+                        <p class="mt-2 text-xs text-gray-500">Puede escribir el código a mano o marcar la casilla para que se genere. Cada variante tiene el suyo (se cambia en "Variantes").</p>
                     </div>
 
                     <!-- INFORMACIÓN BÁSICA -->
@@ -337,6 +336,7 @@
                                        value="{{ old('stock_minimo', $producto->stock_minimo) }}" min="0"
                                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                                        required>
+                                <p class="mt-1 text-xs text-gray-500">Se marca como stock bajo cuando quedan entre 1 y este número. Con 0 no se marca.</p>
                                 @error('stock_minimo')
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror

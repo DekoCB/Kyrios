@@ -227,7 +227,9 @@ class CotizacionController extends Controller
         $tc = \App\Models\TipoCambio::ventaDelDia($cotizacion->fecha);
 
         // El texto de condiciones por defecto habla de soles con IGV incluido: solo se imprime si la persona lo cambió
-        $notas = filled($cotizacion->condiciones) && trim($cotizacion->condiciones) !== trim((string) config('kyrios.cotizacion.condiciones'))
+        // (se compara sin importar los saltos de línea: el formulario los envía distintos a como están en la configuración)
+        $plano = fn (?string $t) => preg_replace('/\s+/u', ' ', trim((string) $t));
+        $notas = filled($cotizacion->condiciones) && $plano($cotizacion->condiciones) !== $plano(config('kyrios.cotizacion.condiciones'))
             ? $cotizacion->condiciones : null;
 
         return \App\Support\ProformaPdf::generar([

@@ -13,6 +13,7 @@
             <label class="flex items-center gap-2 text-sm mb-1.5"><input type="radio" x-model="que" value="todo" class="text-yellow-500"> Todo el catálogo ({{ $L + 1 }} hojas)</label>
             <label class="flex items-center gap-2 text-sm"><input type="radio" x-model="que" value="algunas" class="text-yellow-500"> Solo las páginas que elija</label>
         </div>
+        @if($libro['diseno']['precios'])
         <div>
             <p class="text-xs font-semibold text-gray-600 mb-2">Precios en el PDF</p>
             <div class="cl-seg" x-data="{ v: 'none' }" role="group" aria-label="Precios en el PDF">
@@ -23,6 +24,9 @@
             </div>
             <p class="text-xs text-gray-500 mt-1">Puede imprimir con precios aunque en pantalla los oculte.</p>
         </div>
+        @else
+        <div><p class="text-xs font-semibold text-gray-600 mb-2">Precios en el PDF</p><p class="text-xs text-gray-500">Este catálogo está sin precios (se activan en «Editar → Diseño»).</p></div>
+        @endif
         <div><label class="block text-xs font-semibold text-gray-600 mb-2" for="i-tam">Tamaño de hoja</label>
             <select id="i-tam" name="tam" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 shadow-sm text-sm"><option>A4</option><option>A5</option><option>Carta</option></select></div>
         <div><label class="block text-xs font-semibold text-gray-600 mb-2" for="i-for">Formato</label>

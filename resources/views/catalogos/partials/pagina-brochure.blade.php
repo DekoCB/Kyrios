@@ -21,6 +21,19 @@
         }
         return new \Illuminate\Support\HtmlString($h);
     };
+    // Datos y precio del producto (solo si el brochure los tiene activados): $max recorta en los recuadros chicos
+    $datos = function (array $it, int $max) {
+        $h = '';
+        foreach (array_slice($it['primero'], 0, $max) as $k => $v) {
+            $h .= '<span>' . e($k) . ': <b>' . e($v) . '</b></span>';
+        }
+        if ($it['ver_precio']) {
+            $pen = $it['pen'] !== null ? 'S/ ' . number_format($it['pen'], 2) . ' + IGV' : 'Consultar';
+            $usd = $it['usd'] !== null ? 'US$ ' . number_format($it['usd'], 2) . ' + IGV' : 'Consultar';
+            $h .= '<span class="cl-precio cl-pr"><span class="pen">' . e($pen) . '</span><span class="usd">' . e($usd) . '</span></span>';
+        }
+        return new \Illuminate\Support\HtmlString($h === '' ? '' : '<div class="cb-datos">' . $h . '</div>');
+    };
 @endphp
 @if($t === 'portada')
     <div class="cl-pg cb cb-portada est-{{ $estiloPortada }}" @if($estiloPortada === 'foto') style="background-image: linear-gradient(rgba(20,19,15,.35), rgba(20,19,15,.8)), url('{{ $fotoPortada }}'); background-size: cover; background-position: center;" @endif>
@@ -58,6 +71,7 @@
         @if($a)
             <div class="escena tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}"><span class="disco"></span>{{ $foto($a) }}</div>
             <div class="franja"><span class="cb-cod grande">{{ $a['cod'] }}</span></div>
+            {{ $datos($a, 8) }}
         @endif
         {{ $numero }}
     </div>
@@ -67,6 +81,7 @@
             <div class="banda {{ $i % 2 ? 'inv' : '' }} fondo-{{ $fondos[$i % 4] }}">
                 <div class="escena tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}"><span class="disco"></span>{{ $foto($a) }}</div>
                 <span class="cb-cod">{{ $a['cod'] }}</span>
+                {{ $datos($a, 5) }}
             </div>
         @endforeach
         {{ $numero }}
@@ -77,6 +92,7 @@
             <div class="tile t{{ $i }} fondo-{{ $fondos[$i % 4] }}">
                 <div class="escena tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}"><span class="disco"></span>{{ $foto($a) }}</div>
                 <span class="cb-cod">{{ $a['cod'] }}</span>
+                {{ $datos($a, $i === 0 ? 6 : 3) }}
             </div>
         @endforeach
         {{ $numero }}
@@ -87,6 +103,7 @@
             <div class="tile fondo-{{ $fondos[$i % 4] }}">
                 <div class="escena tam-{{ $a['tam'] }}" style="--esc: {{ $a['esc'] }}"><span class="disco"></span>{{ $foto($a) }}</div>
                 <span class="cb-cod">{{ $a['cod'] }}</span>
+                {{ $datos($a, 3) }}
             </div>
         @endforeach
         {{ $numero }}

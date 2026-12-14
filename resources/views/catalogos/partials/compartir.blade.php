@@ -40,6 +40,7 @@
                     @foreach(\App\Models\CatalogoLibro::VENCIMIENTOS as $v => $t)<option value="{{ $v }}" @selected((string) $dias === (string) $v)>{{ $t }}</option>@endforeach
                 </select>
                 <p class="text-xs text-gray-500 mt-1">Al guardar, el plazo se cuenta desde hoy.</p>
+                @unless($sel->disenoFinal()['precios'])<p class="text-xs text-amber-700 mt-1">Este catálogo está sin precios: el enlace no los mostrará.</p>@endunless
             </div>
         </div>
         @if($puedeEditar)<div><button class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold text-sm px-5 py-2 rounded-lg">Guardar enlace</button></div>@endif

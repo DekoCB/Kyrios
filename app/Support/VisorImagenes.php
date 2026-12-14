@@ -17,10 +17,11 @@ class VisorImagenes
             'imagenes' => $v->imagenes->map(fn ($i) => [
                 'id' => $i->id, 'url' => $i->url, 'principal' => (bool) $i->es_principal,
                 'principal_url' => route('inventario.productos.imagenes.principal', $i),
+                'quitar_url' => route('inventario.productos.imagenes.destroy', $i),
             ])->values()->all(),
         ])->values()->all();
 
-        // Foto antigua del producto (campo imagen) cuando ninguna variante tiene fotos cargadas
+        // Foto del propio producto (campo imagen), la que se ve en el listado
         $antigua = $producto->imagen_url;
 
         return [
@@ -28,6 +29,7 @@ class VisorImagenes
             'codigo' => $producto->codigo,
             'variantes' => $variantes,
             'antigua' => $antigua,
+            'antigua_quitar' => $antigua ? route('inventario.productos.imagen-antigua.destroy', $producto) : null,
         ];
     }
 

@@ -23,7 +23,7 @@
     <p><b>NOTA:</b> En todos los casos, incluyendo cuando sea transferencia interbancaria y/o del extranjero, el proceso comienza a partir que el dinero esté disponible en nuestras cuentas y que la persona que lo atendió tome conocimiento del mismo, por lo que solicitamos sirva avisarle de inmediato.</p>
 
     <p class="cc-h">3. SOBRE LA GARANTÍA:</p>
-    <p>KYRIOS LUCES &amp; ENTORNO trabaja con productos de calidad y otorga garantía a los productos que comercializa por fallas de fábrica y según las condiciones del fabricante del producto. La garantía es válida a partir de la fecha de entrega y/o instalación, dicha vigencia varía según cada producto.</p>
+    <p>KYRIOS LUCES trabaja con productos de calidad y otorga garantía a los productos que comercializa por fallas de fábrica y según las condiciones del fabricante del producto. La garantía es válida a partir de la fecha de entrega y/o instalación, dicha vigencia varía según cada producto.</p>
     <p><b>KYRIOS REALIZA LA INSTALACIÓN.</b><br>
     LUMINARIAS: 01 Año<br>
     LÁMPARAS Y ACCESORIOS (transformador, driver, etc.): 06 meses o 75% vida útil del mismo según dato otorgado por el fabricante. Lo que se cumpla primero.</p>
@@ -41,7 +41,7 @@
     <p>El precio de los productos no incluye la instalación eléctrica.</p>
     <p>En caso el cliente contrate el servicio de instalación con Kyrios, y este sea por cantidad de puntos y/o tiempo, no se considera como "presupuesto a suma alzada" por lo que podría variar en la liquidación final.</p>
     <p>En los contratos de venta e instalación de luminarias en los que se incluya la supervisión por parte de nuestro personal se indicará la cantidad de visitas máxima, las cuales para su programación y realización deben ser solicitadas y/o aprobadas por el cliente. Teniendo las visitas adicionales costo.</p>
-    <p>KYRIOS LUCES &amp; ENTORNO cuenta con altos estándares en el nivel de su servicio, enviando personal calificado, uniformado y con identificación de la empresa, cumpliendo las leyes laborales y los requisitos de seguridad, contando con todos los seguros correspondientes sobre los trabajadores.</p>
+    <p>KYRIOS LUCES cuenta con altos estándares en el nivel de su servicio, enviando personal calificado, uniformado y con identificación de la empresa, cumpliendo las leyes laborales y los requisitos de seguridad, contando con todos los seguros correspondientes sobre los trabajadores.</p>
     <p>Consultar con su asesor comercial para mayores detalles sobre alguna otra restricción que pueda aplicarse para instalaciones fuera de Lima Metropolitana.</p>
     <p>* En caso de empresas: deben realizar la retención y enviarnos el certificado de la misma a nuestras oficinas.</p>
 
@@ -49,7 +49,7 @@
     <p>Kyrios considera como parte de su stock los productos en exhibición, los cuales se venden al mismo precio de nuestra única lista de precios. Los productos en exhibición se venden en el estado y condiciones que se observan al momento de su compra. Solo en casos especiales se puede aplicar algún descuento a productos en exhibición. Consultar con su asesor.</p>
 
     <p class="cc-h">7. SOBRE ALMACENAJE:</p>
-    <p>Salvo acuerdo diferente entre el cliente y KYRIOS LUCES &amp; ENTORNO S.A.C., las luminarias y/o productos los podremos tener en nuestro almacén un plazo máximo de 10 días hábiles. Luego de éste plazo se realizará el cobro por concepto de almacenaje según el siguiente criterio:<br>
+    <p>Salvo acuerdo diferente entre el cliente y KYRIOS LUCES S.A.C., las luminarias y/o productos los podremos tener en nuestro almacén un plazo máximo de 10 días hábiles. Luego de éste plazo se realizará el cobro por concepto de almacenaje según el siguiente criterio:<br>
     Costo mínimo S/. 30 + I.G.V. por día<br>
     Costo por cada m3 o fracción S/. 50 + I.G.V. por día</p>
 

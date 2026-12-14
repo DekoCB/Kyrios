@@ -94,8 +94,8 @@
         </details>
 
         <div>
-            <label class="block text-xs font-medium text-gray-600 mb-1">Observaciones</label>
-            <textarea name="observaciones" rows="2" class="{{ $clase }}">{{ $v('observaciones') }}</textarea>
+            <label class="block text-xs font-medium text-orange-700 mb-1"><i class="fas fa-comment-dots mr-1"></i>Observaciones (se ven en anaranjado en el detalle)</label>
+            <textarea name="observaciones" id="observaciones" rows="2" class="w-full px-3 py-2 border border-orange-300 bg-orange-50 text-orange-900 rounded-lg text-sm focus:ring-2 focus:ring-orange-400">{{ $v('observaciones') }}</textarea>
         </div>
     </div>
 </details>

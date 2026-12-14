@@ -29,7 +29,7 @@ class RolesNuevosTest extends TestCase
         $this->seed(\Database\Seeders\RoleSeeder::class);
         $this->seed(\Database\Seeders\RoleSeeder::class);
 
-        $this->assertEqualsCanonicalizing(['Administración', 'Contador', 'Logística', 'Operaciones', 'Marketing', 'Ventas', 'Cliente'], Role::pluck('nombre')->all());
+        $this->assertEqualsCanonicalizing(['Administración', 'Contador', 'Logística', 'Operaciones', 'Marketing', 'Ventas', 'Encargado de proyectos', 'Cliente'], Role::pluck('nombre')->all());
     }
 
     /** @dataProvider matriz */

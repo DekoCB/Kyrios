@@ -54,8 +54,8 @@
             <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-900">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm text-gray-600 font-medium">Total Productos</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-2">{{ $productos->total() }}</p>
+                        <p class="text-sm text-gray-600 font-medium">{{ $porVariante ? 'Variantes en la lista' : 'Total Productos' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-2">{{ $porVariante ? $filas->total() : $productos->total() }}</p>
                     </div>
                     <div class="bg-blue-100 rounded-full p-3">
                         <i class="fas fa-box text-blue-900 text-2xl"></i>
@@ -112,6 +112,7 @@
         <!-- Filtros y búsqueda -->
         <div class="bg-white rounded-lg shadow-md p-6 mb-6">
             <form action="{{ route('inventario.productos.index') }}" method="GET" class="space-y-4">
+                @if($porVariante)<input type="hidden" name="vista" value="variantes">@endif
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <!-- Búsqueda -->
                     <div>
@@ -252,12 +253,18 @@
                         <i class="fas fa-list mr-2 text-blue-900"></i>
                         Listado de Productos
                     </h2>
+                    <div class="flex flex-wrap items-center gap-3">
+                    <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm" role="group" aria-label="Cómo ver la lista" data-selector-vista>
+                        <a href="{{ route('inventario.productos.index', request()->except('vista', 'page')) }}" class="px-3 py-1.5 {{ $porVariante ? 'bg-white text-gray-700 hover:bg-gray-50' : 'bg-blue-900 text-white' }}">Por producto</a>
+                        <a href="{{ route('inventario.productos.index', request()->except('page') + ['vista' => 'variantes']) }}" class="px-3 py-1.5 border-l border-gray-300 {{ $porVariante ? 'bg-blue-900 text-white' : 'bg-white text-gray-700 hover:bg-gray-50' }}">Por variante</a>
+                    </div>
                     @if($canCreate)
                         <a href="{{ route('inventario.productos.create') }}" class="bg-blue-900 text-white px-4 py-2 rounded-md hover:bg-blue-800 transition-colors flex items-center">
                             <i class="fas fa-plus mr-2"></i>
                             Nuevo Producto
                         </a>
                     @endif
+                    </div>
                 </div>
             </div>
 
@@ -281,6 +288,13 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
+                        @if($porVariante)
+                        @forelse($filas as $fila)
+                            @include('inventario.productos.partials.fila-variante', ['fila' => $fila])
+                        @empty
+                        <tr><td colspan="7" class="px-6 py-12 text-center text-gray-500">No se encontraron variantes con esos filtros.</td></tr>
+                        @endforelse
+                        @else
                         @forelse($productos as $producto)
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 whitespace-nowrap">
@@ -384,11 +398,14 @@
                                     }
                                     $colorClass = $stockTotal == 0
                                         ? 'bg-red-100 text-red-800'
-                                        : ($stockTotal <= 5 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800');
+                                        : ($stockTotal <= $producto->stock_minimo ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800');
                                 @endphp
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $colorClass }}">
                                     {{ $stockTotal }} unt
                                 </span>
+                                @if($canEdit)
+                                    <a href="{{ route('inventario.productos.edit', $producto) }}#stock_minimo" class="block text-[11px] text-gray-400 hover:text-blue-700 mt-0.5" title="Cambiar el stock mínimo">mín. {{ $producto->stock_minimo }} <i class="fas fa-pen text-[9px]"></i></a>
+                                @endif
                                 @if(!$almacenFiltro && $producto->variantesActivas->count() > 0)
                                     <div class="flex items-center justify-center gap-1 mt-1 flex-wrap">
                                         @foreach($producto->variantesActivas as $v)
@@ -490,16 +507,18 @@
                             </td>
                         </tr>
                         @endforelse
+                        @endif
                     </tbody>
                 </table>
             </div>
 
             <!-- Información adicional del listado -->
+            @php $lista = $porVariante ? $filas : $productos; @endphp
             <div class="px-6 py-3 bg-gray-50 border-t border-gray-200">
                 <div class="flex items-center justify-between text-sm text-gray-600">
                     <div>
                         <i class="fas fa-info-circle mr-1"></i>
-                        Mostrando {{ $productos->firstItem() ?? 0 }} - {{ $productos->lastItem() ?? 0 }} de {{ $productos->total() }} productos
+                        Mostrando {{ $lista->firstItem() ?? 0 }} - {{ $lista->lastItem() ?? 0 }} de {{ $lista->total() }} {{ $porVariante ? 'variantes' : 'productos' }}
                     </div>
                     <div class="flex space-x-4">
                         <span class="flex items-center">
@@ -519,9 +538,9 @@
             </div>
 
             <!-- Paginación -->
-            @if($productos->hasPages())
+            @if($lista->hasPages())
                 <div class="px-6 py-4 border-t border-gray-200">
-                    {{ $productos->appends(request()->query())->links() }}
+                    {{ $lista->appends(request()->query())->links() }}
                 </div>
             @endif
         </div>

@@ -118,6 +118,10 @@ class ProductoController extends Controller
             $query->where('tipo_inventario', $request->tipo_inventario);
         }
 
+        // «Ver por variante»: cada variante sale como una fila aparte. Es solo una forma de mirar; no cambia lo registrado.
+        $porVariante = $request->get('vista') === 'variantes';
+        $sinStockFiltrado = $porVariante ? (clone $query) : null;
+
         // Filtro por estado de stock
         if ($request->filled('stock_estado')) {
             switch ($request->stock_estado) {
@@ -140,6 +144,7 @@ class ProductoController extends Controller
         $categorias = Categoria::activas()->orderBy('nombre')->get();
         $almacenes  = Almacen::activos()->orderBy('nombre')->get();
         $almacenFiltro = $almacenFiltroId ? $almacenes->find($almacenFiltroId) : null;
+        $filas = $porVariante ? $this->filasPorVariante($sinStockFiltrado, $request) : null;
 
         // Productos inactivos/descontinuados — siempre se muestran al pie (sin paginación)
         $productosInactivos = Producto::with(['categoria'])
@@ -154,7 +159,67 @@ class ProductoController extends Controller
 
         $filtros = $this->opcionesFiltrosKyrios();
 
-        return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros'));
+        return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros', 'porVariante', 'filas'));
+    }
+
+    /**
+     * Las variantes de los productos filtrados, una por fila (los productos sin variantes salen tal cual).
+     * Los filtros propios de la variante (búsqueda, acabado, daño, stock, sede) se aplican a cada fila.
+     */
+    private function filasPorVariante($productos, Request $request)
+    {
+        $consulta = \DB::table('productos')
+            ->leftJoin('producto_variantes as pv', fn ($j) => $j->on('pv.producto_id', '=', 'productos.id')->where('pv.estado', 'activo'))
+            ->whereIn('productos.id', $productos->select('productos.id'));
+
+        if ($request->filled('buscar')) {
+            $coinciden = ProductoVariante::query()->select('producto_variantes.id');
+            \App\Support\BuscadorProductos::aplicarAVariantes($coinciden, (string) $request->buscar);
+            $consulta->where(fn ($w) => $w->whereNull('pv.id')->orWhereIn('pv.id', $coinciden));
+        }
+        foreach (['tamano', 'socket', 'estado_dano'] as $col) {
+            if ($request->filled($col)) {
+                $consulta->where("pv.{$col}", $request->input($col));
+            }
+        }
+        if ($request->filled('acabado')) {
+            $consulta->where(fn ($w) => $w->where('pv.acabado_1', $request->acabado)->orWhere('pv.acabado_2', $request->acabado));
+        }
+
+        $stock = 'coalesce(pv.stock_actual, productos.stock_actual, 0)';
+        if ($request->stock_estado === 'bajo') {
+            $consulta->whereRaw("{$stock} between 1 and productos.stock_minimo");
+        } elseif ($request->stock_estado === 'sin_stock') {
+            $consulta->whereRaw("{$stock} <= 0");
+        }
+
+        $almacenId = $request->filled('almacen_id') ? (int) $request->almacen_id : null;
+        if ($almacenId) {
+            $consulta->whereExists(fn ($q) => $q->selectRaw('1')->from('stock_almacen as sa')
+                ->whereColumn('sa.producto_id', 'productos.id')
+                ->where('sa.almacen_id', $almacenId)->where('sa.cantidad', '>', 0)
+                ->where(fn ($w) => $w->whereNull('pv.id')->orWhereColumn('sa.variante_id', 'pv.id')));
+        }
+
+        $filas = $consulta->select('productos.id as producto_id', 'pv.id as variante_id')
+            ->orderBy('productos.nombre')->orderBy('productos.id')->orderBy('pv.id')
+            ->paginate(\App\Support\Paginacion::cantidad(15));
+
+        $modelos = Producto::with(['categoria', 'tipoProducto', 'tipoLuminaria', 'marca', 'modelo', 'variantesActivas.color', 'variantesActivas.imagenPrincipal', 'variantesActivas.imagenes'])
+            ->findMany($filas->getCollection()->pluck('producto_id')->unique())->keyBy('id');
+        $enSede = $almacenId
+            ? \App\Models\StockAlmacen::where('almacen_id', $almacenId)->whereIn('producto_id', $modelos->keys())->get()
+            : null;
+
+        return $filas->through(function ($f) use ($modelos, $enSede) {
+            $producto = $modelos[$f->producto_id];
+            $variante = $f->variante_id ? $producto->variantesActivas->firstWhere('id', $f->variante_id) : null;
+            $stock = $enSede
+                ? (int) $enSede->where('producto_id', $producto->id)->when($variante, fn ($s) => $s->where('variante_id', $variante->id))->sum('cantidad')
+                : (int) ($variante ? $variante->stock_actual : $producto->stock_actual);
+
+            return (object) compact('producto', 'variante', 'stock');
+        });
     }
 
     /**
@@ -692,13 +757,24 @@ public function create()
         'stock_maximo' => 'required|integer|min:1',
         'ubicacion' => 'nullable|string|max:50',
         'estado' => 'required|in:activo,inactivo,descontinuado',
-    ] + $this->reglasKyrios());
+
+        // Codificación: el código se puede corregir a mano o generar de nuevo
+        'codigo' => ['nullable', 'string', 'max:50',
+            \Illuminate\Validation\Rule::unique('productos', 'codigo')->ignore($producto->id),
+            function ($campo, $valor, $fallo) use ($producto) {
+                if (ProductoVariante::where('producto_id', '!=', $producto->id)->where(fn ($q) => $q->where('codigo_kyrios', $valor)->orWhere('sku', $valor))->exists()) {
+                    $fallo('Ese código ya lo tiene una variante de otro producto.');
+                }
+            }],
+        'regenerar_codigo' => 'nullable|boolean',
+    ] + $this->reglasKyrios(), ['codigo.unique' => 'Ese código ya lo tiene otro producto.']);
 
     $validated = $this->normalizarListas($validated, $request);
 
-    // El código se genera una sola vez; cambiar tipo/marca no lo altera
-    if ($producto->tipo_producto_id) { unset($validated['tipo_producto_id']); }
-    if ($producto->tipo_luminaria_id) { unset($validated['tipo_luminaria_id']); }
+    // Cambiar solo el tipo o la marca no altera el código: hay que escribirlo o pedir uno nuevo
+    $codigoNuevo = trim((string) ($validated['codigo'] ?? ''));
+    $regenerar = $request->boolean('regenerar_codigo');
+    unset($validated['codigo'], $validated['regenerar_codigo']);
 
     // Subir nueva imagen si existe
     if ($request->hasFile('imagen')) {
@@ -711,6 +787,18 @@ public function create()
     // Actualizar producto
     $validated['modificado_por'] = auth()->id();
     $producto->update($validated);
+
+    $codigos = app(\App\Services\CodigoKyriosService::class);
+    if ($regenerar) {
+        $producto->load(['tipoProducto', 'tipoLuminaria', 'marca']);
+        if (!$producto->tipoProducto) {
+            return back()->withInput()->with('error', 'Elija el tipo de producto para generar el código.');
+        }
+        [$codigoNuevo] = $codigos->generar($producto->tipoProducto, $producto->tipoLuminaria, $producto->marca);
+    }
+    if ($codigoNuevo !== '') {
+        $codigos->cambiarCodigo($producto, $codigoNuevo);
+    }
 
     // Actualizar código de barras principal si cambió
     if ($producto->wasChanged('codigo_barras')) {
@@ -1051,12 +1139,31 @@ public function updateVariante(Request $request, ProductoVariante $variante)
         'color_id'    => 'nullable|exists:colores,id',
         'capacidad'   => 'nullable|string|max:50',
         'stock_minimo'=> 'nullable|integer|min:0',
+        'codigo_kyrios' => ['nullable', 'string', 'max:50',
+            function ($campo, $valor, $fallo) use ($variante) {
+                if (ProductoVariante::where('id', '!=', $variante->id)->where(fn ($q) => $q->where('codigo_kyrios', $valor)->orWhere('sku', $valor))->exists()
+                    || Producto::where('id', '!=', $variante->producto_id)->where('codigo', $valor)->exists()) {
+                    $fallo('Ese código ya está en uso.');
+                }
+            }],
     ] + $this->reglasVarianteKyrios());
 
-    // Variante con código Kyrios: se editan los atributos; el código no cambia
+    // Variante con código Kyrios: se editan los atributos y, si se quiere, el código
     if ($variante->codigo_kyrios) {
         $attrs = array_intersect_key($validated, $this->reglasVarianteKyrios());
         $variante->update($attrs + ['stock_minimo' => $validated['stock_minimo'] ?? $variante->stock_minimo]);
+
+        $nuevo = trim((string) ($validated['codigo_kyrios'] ?? ''));
+        if ($nuevo !== '' && $nuevo !== $variante->codigo_kyrios) {
+            $codigos = app(\App\Services\CodigoKyriosService::class);
+            // Si era el código del producto, el producto cambia con ella
+            if ($variante->producto->codigo === $variante->codigo_kyrios) {
+                $codigos->cambiarCodigo($variante->producto, $nuevo);
+                $variante->refresh();
+            } else {
+                $codigos->cambiarCodigoVariante($variante, $nuevo);
+            }
+        }
 
         return redirect()
             ->route('inventario.productos.variantes', $variante->producto_id)
@@ -1127,14 +1234,40 @@ public function destroyImagen(ProductoImagen $imagen)
 {
     $variante = $imagen->variante;
     $eraPrincipal = $imagen->es_principal;
-    Storage::disk('public')->delete($imagen->ruta);
+    $ruta = $imagen->ruta;
     $imagen->delete();
+    Producto::where('id', $imagen->producto_id)->where('imagen', $ruta)->update(['imagen' => null]);
+    $this->borrarArchivoSinUso($ruta);
 
     if ($eraPrincipal && ($siguiente = $variante->imagenes()->first())) {
         $siguiente->update(['es_principal' => true]);
     }
 
     return back()->with('success', 'Imagen eliminada');
+}
+
+/** DELETE /inventario/productos/{producto}/imagen-antigua — quita la foto del propio producto (campo imagen). */
+public function destroyImagenAntigua(Producto $producto)
+{
+    $ruta = $producto->imagen;
+    if ($ruta) {
+        $producto->update(['imagen' => null]);
+        $this->borrarArchivoSinUso($ruta);
+    }
+
+    return back()->with('success', 'Imagen eliminada');
+}
+
+/** El archivo solo se borra del disco si ninguna otra foto, producto o variante lo usa. */
+private function borrarArchivoSinUso(string $ruta): void
+{
+    $enUso = ProductoImagen::where('ruta', $ruta)->exists()
+        || Producto::where('imagen', $ruta)->exists()
+        || ProductoVariante::where('imagen', $ruta)->exists();
+
+    if (!$enUso) {
+        Storage::disk('public')->delete($ruta);
+    }
 }
 
 /** POST /inventario/productos/imagenes/{imagen}/principal */

@@ -105,7 +105,7 @@ class CronogramaController extends Controller
             'defectos'     => $defectos,
             'ventas'       => Venta::with('cliente:id,nombre')->where('estado_pago', '!=', 'anulado')->latest('id')->limit(100)->get(['id', 'codigo', 'cliente_id']),
             'clientes'     => Cliente::orderBy('nombre')->limit(500)->get(['id', 'nombre']),
-            'responsables' => User::where('estado', 'activo')->whereHas('role', fn ($q) => $q->whereIn('nombre', [Role::ADMINISTRACION, Role::LOGISTICA, Role::OPERACIONES]))->orderBy('name')->get(['id', 'name']),
+            'responsables' => User::where('estado', 'activo')->whereHas('role', fn ($q) => $q->whereIn('nombre', [Role::ADMINISTRACION, Role::LOGISTICA, Role::OPERACIONES, Role::PROYECTOS]))->orderBy('name')->get(['id', 'name']),
             'ordenes'      => Pedido::whereIn('estado', ['pendiente', 'aprobado'])->latest('id')->limit(100)->get(['id', 'codigo']),
         ]);
     }

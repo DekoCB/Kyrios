@@ -359,7 +359,7 @@ class ImportarProductosKyrios extends Command
                 'codigo' => $codigoKyrios, 'nombre' => $d['codigo'], 'nombre_fabrica' => null,
                 'categoria_id' => $categoriaLum->id, 'tipo_producto_id' => $tipoLuminaria->id,
                 'marca_id' => $marca->id, 'unidad_medida_id' => $unidad->id, 'tipo_inventario' => 'cantidad',
-                'stock_minimo' => 0, 'stock_maximo' => 1000, 'estado' => 'activo',
+                'stock_minimo' => 2, 'stock_maximo' => 1000, 'estado' => 'activo',
                 'linea' => $d['linea'] ?? null,
                 'observaciones' => 'Creado desde la hoja "Dañados" del Excel: faltan los datos técnicos del producto.',
             ]);

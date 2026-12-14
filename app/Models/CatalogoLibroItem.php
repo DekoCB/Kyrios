@@ -12,7 +12,7 @@ class CatalogoLibroItem extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['imagenes' => 'array', 'caracteristicas' => 'array'];
+    protected $casts = ['imagenes' => 'array', 'caracteristicas' => 'array', 'extras' => 'array', 'ocultar_precio' => 'boolean'];
 
     /** Tamaños de la foto del producto en la página: proporción de su caja (el «completo» la rellena). */
     public const TAMANOS = ['chico' => 0.6, 'medio' => 0.78, 'grande' => 0.92, 'completo' => 1.0];

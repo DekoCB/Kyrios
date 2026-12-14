@@ -75,6 +75,7 @@ Route::get('/dashboard', function () {
         \App\Models\Role::OPERACIONES    => redirect()->route('operaciones.dashboard'),
         \App\Models\Role::MARKETING      => redirect()->route('marketing.dashboard'),
         \App\Models\Role::VENTAS         => redirect()->route('ventas.create'),
+        \App\Models\Role::PROYECTOS      => redirect()->route('proyectos.dashboard'),
         \App\Models\Role::CLIENTE        => redirect()->route('cliente.dashboard'),
         default                            => redirect()->route('login'),
     };
@@ -136,7 +137,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{aprobacion}/rechazar', [\App\Http\Controllers\AprobacionController::class, 'rechazar'])->name('rechazar');
     });
 
-    Route::middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas')->group(function () {
+    Route::middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas,Encargado de proyectos')->group(function () {
         Route::get('/aprobaciones/mias', [\App\Http\Controllers\AprobacionController::class, 'mias'])->name('aprobaciones.mias');
         Route::get('/notificaciones', [\App\Http\Controllers\NotificacionController::class, 'index'])->name('notificaciones.index');
         Route::post('/notificaciones/leer-todas', [\App\Http\Controllers\NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
@@ -162,6 +163,10 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:Operaciones')->prefix('operaciones')->name('operaciones.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'operaciones'])->name('dashboard');
+    });
+
+    Route::middleware('role:Encargado de proyectos')->prefix('proyectos')->name('proyectos.')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'proyectos'])->name('dashboard');
     });
 
     /*
@@ -333,10 +338,10 @@ Route::middleware('auth')->group(function () {
                 Route::post('/productos/{producto}/proveedores', [ProductoController::class, 'asociarProveedor'])->name('productos.proveedores.asociar');
             });
 
-            Route::get('/productos/sugerencias', [ProductoController::class, 'sugerencias'])->middleware('role:Administración,Logística,Operaciones,Contador,Marketing,Ventas')->name('productos.sugerencias');
+            Route::get('/productos/sugerencias', [ProductoController::class, 'sugerencias'])->middleware('role:Administración,Logística,Operaciones,Contador,Marketing,Ventas,Encargado de proyectos')->name('productos.sugerencias');
 
             // Ventas consulta el listado, el stock por tienda y la ficha del producto
-            Route::middleware('role:Administración,Logística,Operaciones,Marketing,Ventas')->group(function () {
+            Route::middleware('role:Administración,Logística,Operaciones,Marketing,Ventas,Encargado de proyectos')->group(function () {
                 Route::get('/productos', [ProductoController::class, 'index'])->name('productos.index');
                 Route::get('/productos/buscar', [ProductoController::class, 'buscarAjax'])->name('productos.buscar-ajax');
                 Route::get('/productos/consulta-tienda', [ProductoController::class, 'consultaTienda'])->middleware('role:Administración,Logística,Ventas')->name('productos.consulta-tienda');
@@ -375,6 +380,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/productos/variantes/{variante}', [ProductoController::class, 'destroyVariante'])->middleware('aprobacion:variante_eliminacion')->name('productos.variantes.destroy');
             Route::post('/productos/variantes/{variante}/imagenes', [ProductoController::class, 'storeImagenes'])->name('productos.variantes.imagenes.store');
             Route::delete('/productos/imagenes/{imagen}', [ProductoController::class, 'destroyImagen'])->name('productos.imagenes.destroy');
+            Route::delete('/productos/{producto}/imagen-antigua', [ProductoController::class, 'destroyImagenAntigua'])->name('productos.imagen-antigua.destroy');
             Route::post('/productos/imagenes/{imagen}/principal', [ProductoController::class, 'principalImagen'])->name('productos.imagenes.principal');
         });
 
@@ -489,11 +495,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/clientes', [$c, 'clientes'])->name('clientes');
         Route::get('/equipo', [$c, 'equipoJson'])->name('equipo');
         Route::post('/', [$c, 'store'])->name('store');
+        Route::delete('/ficha/{persona}', [$c, 'quitarFicha'])->where('persona', '[uec][0-9]+')->name('ficha.destroy');
         Route::delete('/{registro}', [$c, 'destroy'])->whereNumber('registro')->name('destroy');
     });
 
     // Cronograma de instalaciones y entregas
-    Route::prefix('cronograma')->name('cronograma.')->middleware('role:Administración,Logística,Operaciones')->group(function () {
+    Route::prefix('cronograma')->name('cronograma.')->middleware('role:Administración,Logística,Operaciones,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\CronogramaController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::post('/{evento}/realizar', [$c, 'realizar'])->whereNumber('evento')->name('realizar');
@@ -652,7 +659,7 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // TABLERO DE TAREAS DIARIAS DEL EQUIPO
     // ========================================
-    Route::prefix('tareas')->name('tareas.')->middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas')->group(function () {
+    Route::prefix('tareas')->name('tareas.')->middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\TareaController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::post('/', [$c, 'store'])->name('store');
@@ -682,7 +689,7 @@ Route::middleware('auth')->group(function () {
         $doc = \App\Http\Controllers\Rrhh\EmpleadoDocumentoController::class;
 
         // Cada persona del equipo: marcar su asistencia y pedir permisos o vacaciones
-        Route::middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas')->group(function () use ($asi, $sol) {
+        Route::middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas,Encargado de proyectos')->group(function () use ($asi, $sol) {
             Route::get('/mi-asistencia', [$asi, 'mi'])->name('mi-asistencia');
             Route::post('/mi-asistencia/marcar', [$asi, 'marcar'])->name('marcar');
             Route::get('/marcaciones/{marcacion}/foto', [$asi, 'foto'])->whereNumber('marcacion')->name('marcaciones.foto');
@@ -965,7 +972,7 @@ Route::middleware('auth')->group(function () {
     // CATÁLOGOS DE TEMPORADA (libro 3D)
     // ========================================
     // Ver, imprimir y compartir: Administración, Marketing y Logística. Crear y editar: Administración y Marketing.
-    Route::prefix('catalogos')->name('catalogos.')->middleware('role:Administración,Marketing,Logística,Ventas')->group(function () {
+    Route::prefix('catalogos')->name('catalogos.')->middleware('role:Administración,Marketing,Logística,Ventas,Encargado de proyectos')->group(function () {
         Route::get('/', [\App\Http\Controllers\CatalogoLibroController::class, 'index'])->name('index');
         Route::get('/{catalogo}/pdf', [\App\Http\Controllers\CatalogoLibroController::class, 'pdf'])->whereNumber('catalogo')->name('pdf');
     });

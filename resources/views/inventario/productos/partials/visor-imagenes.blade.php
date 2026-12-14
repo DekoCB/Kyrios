@@ -41,6 +41,12 @@
                         @csrf
                         <button class="text-sm px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50">Mostrar esta foto como principal</button>
                     </form>
+                    <form x-show="fotos[i] && fotos[i].quitar_url" method="POST" :action="fotos[i] ? fotos[i].quitar_url : ''" class="mt-2 text-center"
+                          data-confirm="¿Quitar esta foto del producto? No se puede deshacer." data-quitar-foto>
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-sm px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50"><i class="fas fa-trash mr-1"></i>Quitar esta foto</button>
+                    </form>
                     @endif
                 </div>
             </template>
@@ -83,9 +89,12 @@
             abrir(datos) {
                 this.d = datos; this.i = 0;
                 this.fotos = datos.variantes.flatMap(v => v.imagenes.map(f => ({ ...f, variante: datos.variantes.length > 1 ? v.etiqueta : '' })));
-                if (!this.fotos.length && datos.antigua) { this.fotos = [{ id: 0, url: datos.antigua, principal: true, variante: '' }]; }
                 // Lleva primero las fotos principales
                 this.fotos.sort((a, b) => Number(b.principal) - Number(a.principal));
+                // La foto del propio producto va delante: es la que se ve en el listado
+                if (datos.antigua && !this.fotos.some(f => f.url === datos.antigua)) {
+                    this.fotos.unshift({ id: 0, url: datos.antigua, principal: !this.fotos.length, variante: '', quitar_url: datos.antigua_quitar });
+                }
                 this.varianteId = (datos.variantes.find(v => v.cupo > 0) || datos.variantes[0] || {}).id ?? null;
                 this.abierto = true;
             },
