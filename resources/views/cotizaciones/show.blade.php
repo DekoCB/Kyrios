@@ -167,7 +167,8 @@
                 @if(filled($c->condiciones))
                     <div class="bg-white rounded-xl shadow-sm p-5">
                         <h3 class="font-semibold text-gray-900 mb-2">Condiciones comerciales</h3>
-                        <p class="text-sm text-gray-600 whitespace-pre-line">{{ $c->condiciones }}</p>
+                        <p class="text-sm text-gray-600 whitespace-pre-line" x-show="$store.moneda.modo !== 'USD'">{{ \App\Support\CondicionesCotizacion::conCuenta($c->condiciones, 'PEN') }}</p>
+                        <p class="text-sm text-gray-600 whitespace-pre-line" x-show="$store.moneda.modo === 'USD'" x-cloak>{{ \App\Support\CondicionesCotizacion::conCuenta($c->condiciones, 'USD') }}</p>
                     </div>
                 @endif
             </div>

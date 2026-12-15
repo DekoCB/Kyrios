@@ -287,6 +287,7 @@
     </div>
 
 @php
+    $textosCondiciones = ['PEN' => \App\Support\CondicionesCotizacion::conCuenta($condiciones, 'PEN'), 'USD' => \App\Support\CondicionesCotizacion::conCuenta($condiciones, 'USD')];
     $clienteJs = $cliente ? $cliente->only(['id', 'nombre', 'tipo_documento', 'numero_documento']) : null;
     $lineasJs = $lineas->map(fn ($l) => [
         'producto_id' => (int) $l['producto_id'],
@@ -322,7 +323,18 @@ function cotizacionForm() {
         modalCliente: false, guardandoCliente: false, errorNuevo: '', enviando: false,
         nuevo: { tipo_documento: 'DNI', numero_documento: '', nombre: '', direccion: '', telefono: '', email: '' },
 
-        init() { if (this.almacenId && this.lineas.length) this.refrescarStock(); },
+        init() {
+            if (this.almacenId && this.lineas.length) this.refrescarStock();
+            // La cuenta bancaria de las condiciones sigue a la moneda elegida (si el texto no se personalizó)
+            const textos = @json($textosCondiciones);
+            const caja = document.getElementById('condiciones');
+            const igual = (a, b) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+            this.$watch('$store.moneda.modo', (modo) => {
+                const otro = modo === 'USD' ? 'PEN' : 'USD';
+                if (caja && igual(caja.value, textos[otro])) caja.value = textos[modo];
+            });
+            if (this.$store.moneda.modo === 'USD' && caja && igual(caja.value, textos.PEN)) caja.value = textos.USD;
+        },
 
         get total() { return this.lineas.reduce((s, l) => s + Number(l.cantidad || 0) * Number(l.precio || 0), 0); },
         get subtotal() { return this.total / IGV; },

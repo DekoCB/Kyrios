@@ -65,16 +65,7 @@ return [
 
     'cotizacion' => [
         'validez_dias' => 7,
-        'condiciones'  => "Precios en soles (PEN) e incluyen IGV.
-La disponibilidad está sujeta a stock al momento de confirmar la compra.
-Forma de pago: contado o transferencia.
-Banco INTERBANK, a nombre de KYRIOS LUCES S.A.C.:
-Cta. Cte. Soles S/ 2003007861603 · CCI 003-200-003007861603-31
-Cta. Cte. Dólares US$ 2003007861610 · CCI 003-200-003007861610-36",
-        // Textos anteriores del mismo valor por defecto: tampoco se imprimen como nota en la proforma
-        'condiciones_anteriores' => [
-            "Precios en soles (PEN) e incluyen IGV.\nLa disponibilidad está sujeta a stock al momento de confirmar la compra.\nForma de pago: contado o transferencia.",
-        ],
+        'condiciones'  => \App\Support\CondicionesCotizacion::BASE . "\n" . \App\Support\CondicionesCotizacion::SOLES,
     ],
 
     // Usuario de Administración inicial (php artisan db:seed). Se lee aquí para que funcione con config:cache.

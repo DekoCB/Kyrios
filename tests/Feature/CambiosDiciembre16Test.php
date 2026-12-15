@@ -78,10 +78,19 @@ class CambiosDiciembre16Test extends TestCase
         ])->render();
     }
 
-    public function test_condiciones_por_defecto_incluyen_la_cuenta_y_no_se_imprimen_como_nota(): void
+    public function test_condiciones_muestran_solo_la_cuenta_de_la_moneda_elegida(): void
     {
-        $this->assertStringContainsString('INTERBANK', config('kyrios.cotizacion.condiciones'));
-        $this->assertStringContainsString('2003007861603', config('kyrios.cotizacion.condiciones'));
+        $c = \App\Support\CondicionesCotizacion::class;
+        $soles = $c::conCuenta(config('kyrios.cotizacion.condiciones'), 'PEN');
+        $dolares = $c::conCuenta(config('kyrios.cotizacion.condiciones'), 'USD');
+        $this->assertStringContainsString('2003007861603', $soles);
+        $this->assertStringNotContainsString('2003007861610', $soles);
+        $this->assertStringContainsString('2003007861610', $dolares);
+        $this->assertStringNotContainsString('2003007861603', $dolares);
+        // Un texto personalizado no se toca, y el viejo sin cuenta la recibe
+        $this->assertSame('Pago a 30 días', $c::conCuenta('Pago a 30 días', 'USD'));
+        $this->assertStringContainsString('2003007861610', $c::conCuenta($c::BASE, 'USD'));
+        $this->assertContains($dolares, $c::defectos());
     }
 
     // ── 3. Caja chica ────────────────────────────────────────────────────
@@ -210,22 +219,22 @@ class CambiosDiciembre16Test extends TestCase
 
         $abiertos = fn () => collect(\App\Support\RevisionProducto::resumen(\App\Support\RevisionProducto::pendientes($p->fresh(), true))['sugeridos'])->pluck('clave');
         $this->assertContains('sunat', $abiertos());
-        $this->get(route('inventario.productos.show', $p))->assertSee('data-confirmar-dato="sunat"', false);
+        $this->get(route('inventario.productos.show', $p))->assertSee('data-validar-producto', false);
 
         // Sin la segunda confirmación no se guarda
-        $this->post(route('inventario.productos.confirmar-dato', $p), ['clave' => 'sunat', 'accion' => 'confirmar'])->assertSessionHas('error');
+        $this->post(route('inventario.productos.confirmar-dato', $p), ['clave' => '_todo', 'accion' => 'confirmar'])->assertSessionHas('error');
         $this->assertContains('sunat', $abiertos());
 
-        $this->post(route('inventario.productos.confirmar-dato', $p), ['clave' => 'sunat', 'accion' => 'confirmar', 'confirmo' => 1])->assertSessionHas('success');
+        $this->post(route('inventario.productos.confirmar-dato', $p), ['clave' => '_todo', 'accion' => 'confirmar', 'confirmo' => 1])->assertSessionHas('success');
         $this->assertNotContains('sunat', $abiertos());
         $this->get(route('inventario.productos.show', $p))->assertSee('data-datos-confirmados', false)->assertSee($this->admin->name);
 
         // Se puede volver a dejar pendiente
-        $this->post(route('inventario.productos.confirmar-dato', $p), ['clave' => 'sunat', 'accion' => 'retirar']);
+        $this->post(route('inventario.productos.confirmar-dato', $p), ['clave' => '_todo', 'accion' => 'retirar']);
         $this->assertContains('sunat', $abiertos());
 
         // Quien no completa productos no puede confirmar
-        $this->actingAs($this->usuario(Role::VENTAS))->post(route('inventario.productos.confirmar-dato', $p), ['clave' => 'sunat', 'accion' => 'confirmar', 'confirmo' => 1])->assertForbidden();
+        $this->actingAs($this->usuario(Role::VENTAS))->post(route('inventario.productos.confirmar-dato', $p), ['clave' => '_todo', 'accion' => 'confirmar', 'confirmo' => 1])->assertForbidden();
     }
 
     public function test_un_dato_que_falta_confirmado_saca_al_producto_de_incompletos(): void

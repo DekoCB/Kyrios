@@ -67,9 +67,10 @@ class RevisionProducto
         }
 
         // Lo que una persona ya revisó y confirmó a mano no vuelve a avisar (queda anotado quién y cuándo)
+        // «_todo» = una persona validó toda la información del producto (vale para todos los pendientes)
         $confirmados = (array) $p->datos_confirmados;
         foreach ($r as &$x) {
-            $x['confirmado'] = isset($confirmados[$x['clave']]) ? $confirmados[$x['clave']] : null;
+            $x['confirmado'] = $confirmados['_todo'] ?? $confirmados[$x['clave']] ?? null;
         }
 
         return $r;
@@ -112,6 +113,6 @@ class RevisionProducto
     /** Claves que se pueden confirmar a mano (las de datos que faltan). */
     public static function clavesConfirmables(Producto $p): array
     {
-        return array_column(self::pendientes($p, true), 'clave');
+        return array_merge(['_todo'], array_column(self::pendientes($p, true), 'clave'));
     }
 }

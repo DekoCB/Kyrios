@@ -190,7 +190,7 @@ class CotizacionController extends Controller
             'formato'     => \App\Support\SeccionesProforma::formatoValido(old('formato', $cotizacion?->formato)),
             'referencia'  => old('referencia', $cotizacion?->referencia),
             'validez'     => old('validez_dias', $cotizacion?->validez_dias ?? config('kyrios.cotizacion.validez_dias', 7)),
-            'condiciones' => old('condiciones', $cotizacion?->condiciones ?? config('kyrios.cotizacion.condiciones')),
+            'condiciones' => old('condiciones', $cotizacion?->condiciones ?? \App\Support\CondicionesCotizacion::porDefecto('PEN')),
         ];
     }
 
@@ -229,7 +229,7 @@ class CotizacionController extends Controller
         // El texto de condiciones por defecto habla de soles con IGV incluido: solo se imprime si la persona lo cambió
         // (se compara sin importar los saltos de línea: el formulario los envía distintos a como están en la configuración)
         $plano = fn (?string $t) => preg_replace('/\s+/u', ' ', trim((string) $t));
-        $porDefecto = collect([config('kyrios.cotizacion.condiciones'), ...config('kyrios.cotizacion.condiciones_anteriores', [])])->map($plano);
+        $porDefecto = collect(\App\Support\CondicionesCotizacion::defectos())->map($plano);
         $notas = filled($cotizacion->condiciones) && !$porDefecto->contains($plano($cotizacion->condiciones))
             ? $cotizacion->condiciones : null;
 
