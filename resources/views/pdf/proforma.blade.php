@@ -72,8 +72,8 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 
 @php
     \Carbon\Carbon::setLocale('es');
-    // En dólares los importes van sin símbolo (la moneda se indica en las condiciones); en soles llevan «S/»
-    $moneda = $enDolares ? '' : 'S/ ';
+    // Cada importe lleva el símbolo de su moneda: «US$» en dólares y «S/» en soles
+    $moneda = $enDolares ? 'US$ ' : 'S/ ';
     $m = fn ($n) => $moneda . number_format((float) $n, 2);
     // Los importes se guardan en soles: en dólares se convierten con el tipo de cambio del día de la venta
     $conv = fn ($soles) => $enDolares ? round((float) $soles / $tc, 2) : round((float) $soles, 2);
@@ -165,7 +165,7 @@ h2.anexo { font-size: 12pt; margin: 0 0 1mm; text-align: center; }
 <h2 class="cond">CONDICIONES COMERCIALES:</h2>
 <table class="cond">
     <tr><td colspan="2">Los precios están expresados en {{ $enDolares ? 'Dólares Americanos' : 'Soles' }} y NO INCLUYEN EL 18% I.G.V.</td></tr>
-    <tr><td class="e">Forma de Pago:</td><td>100% Con la orden de compra. Depósito o transferencia a Cta Cte del banco INTERBANK US$ 2003007861610 / CCI: US$ 003-200-003007861610-36 a nombre de la empresa KYRIOS LUCES S.A.C.</td></tr>
+    <tr><td class="e">Forma de Pago:</td><td>100% Con la orden de compra. Depósito o transferencia a Cta Cte del banco INTERBANK @if($enDolares)US$ 2003007861610 / CCI: US$ 003-200-003007861610-36 @else S/ 2003007861603 / CCI: S/ 003-200-003007861603-31 @endif a nombre de la empresa KYRIOS LUCES S.A.C.</td></tr>
     <tr><td class="e">Tiempo de Entrega:</td><td>A coordinar / vigencia a partir del conocimiento de realizado el depósito y/o transferencia en cta.</td></tr>
 </table>
 <p class="notas"><b>Notas:</b><br>GARANTIA LUMINARIAS: 01 Año (En caso realicemos la instalación), Lámpara 75% vida útil de lámpara @if(filled($doc->notas ?? null))<br>{!! nl2br(e($doc->notas)) !!}@endif</p>

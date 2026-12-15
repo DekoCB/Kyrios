@@ -51,6 +51,7 @@ class Producto extends Model
         'costo_promedio'      => 'decimal:2',
         'margen_minimo'       => 'decimal:2',
         'regulable'           => 'boolean',
+        'datos_confirmados'   => 'array',
         'estilos'             => 'array',
         'tipos_instalacion'   => 'array',
         'tipos_proyecto'      => 'array',

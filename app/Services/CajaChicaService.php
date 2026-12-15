@@ -36,7 +36,7 @@ class CajaChicaService
                 'codigo'         => $this->siguienteCodigo(),
                 'nombre'         => $datos['nombre'],
                 'tipo'           => $tipo,
-                'responsable_id' => $tipo === 'asignada' ? $datos['responsable_id'] : null,
+                'responsable_id' => $datos['responsable_id'] ?? null,
                 'observaciones'  => $datos['observaciones'] ?? null,
                 'estado'         => 'activa',
                 'creado_por'     => $creador->id,
@@ -335,6 +335,24 @@ class CajaChicaService
         $caja->update(['estado' => 'cerrada', 'cerrada_en' => now()]);
 
         return $caja;
+    }
+
+    /** Reabre una caja cerrada para corregirla. No puede haber otra general activa. */
+    public function reabrir(CajaChica $caja): CajaChica
+    {
+        return DB::transaction(function () use ($caja) {
+            $caja = CajaChica::lockForUpdate()->findOrFail($caja->id);
+            if ($caja->esta_activa) {
+                throw new DomainException('La caja chica ya está activa.');
+            }
+            if ($caja->tipo === 'general' && CajaChica::where('tipo', 'general')->where('estado', 'activa')->exists()) {
+                throw new DomainException('Ya existe una caja chica general activa: ciérrela antes de reabrir esta.');
+            }
+
+            $caja->update(['estado' => 'activa', 'cerrada_en' => null]);
+
+            return $caja;
+        });
     }
 
     private function exigirActiva(CajaChica $caja): void

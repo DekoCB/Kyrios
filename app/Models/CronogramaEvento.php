@@ -8,11 +8,55 @@ class CronogramaEvento extends Model
 {
     protected $table = 'cronograma_eventos';
 
-    protected $fillable = ['tipo', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'fecha', 'hora', 'responsable_id', 'estado', 'notas', 'creado_por'];
+    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'estado', 'notas', 'creado_por',
+        'fecha_original', 'reagendaciones', 'motivo_reagenda'];
 
-    protected $casts = ['fecha' => 'date'];
+    protected $casts = ['fecha' => 'date', 'fecha_original' => 'date'];
 
-    public const TIPOS = ['instalacion' => 'Instalación', 'entrega' => 'Entrega'];
+    /** Tipos que existen de fábrica; los demás se administran en «Tipos y relaciones». */
+    public const TIPOS = ['instalacion' => 'Instalación en clientes', 'entrega' => 'Entregas'];
+
+    /** clave => nombre de todos los tipos (también los desactivados). */
+    public static function tipos(): array
+    {
+        return CronogramaOpcion::nombres('tipo') ?: self::TIPOS;
+    }
+
+    public function getTipoNombreAttribute(): string
+    {
+        return self::tipos()[$this->tipo] ?? ucfirst(str_replace('_', ' ', (string) $this->tipo));
+    }
+
+    public function getOrigenNombreAttribute(): ?string
+    {
+        return $this->origen ? (CronogramaOpcion::nombres('origen')[$this->origen] ?? ucfirst($this->origen)) : null;
+    }
+
+    public function getColorAttribute(): string
+    {
+        return CronogramaOpcion::colores()[$this->tipo] ?? CronogramaOpcion::COLOR_NEUTRO;
+    }
+
+    public function getIconoAttribute(): string
+    {
+        return match ($this->tipo) {
+            'instalacion'   => 'fa-screwdriver-wrench',
+            'entrega'       => 'fa-truck',
+            'mantenimiento' => 'fa-toolbox',
+            'tarea'         => 'fa-list-check',
+            default         => 'fa-calendar-check',
+        };
+    }
+
+    /** «09:00 – 11:30», solo la de inicio o nada. */
+    public function getHorarioAttribute(): ?string
+    {
+        if (!$this->hora) {
+            return null;
+        }
+
+        return substr($this->hora, 0, 5) . ($this->hora_fin ? ' – ' . substr($this->hora_fin, 0, 5) : '');
+    }
 
     public function cliente()
     {
@@ -58,5 +102,10 @@ class CronogramaEvento extends Model
     public function getHoraCortaAttribute(): ?string
     {
         return $this->hora ? substr($this->hora, 0, 5) : null;
+    }
+
+    public function getHoraFinCortaAttribute(): ?string
+    {
+        return $this->hora_fin ? substr($this->hora_fin, 0, 5) : null;
     }
 }

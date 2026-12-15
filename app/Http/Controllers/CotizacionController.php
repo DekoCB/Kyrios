@@ -229,7 +229,8 @@ class CotizacionController extends Controller
         // El texto de condiciones por defecto habla de soles con IGV incluido: solo se imprime si la persona lo cambió
         // (se compara sin importar los saltos de línea: el formulario los envía distintos a como están en la configuración)
         $plano = fn (?string $t) => preg_replace('/\s+/u', ' ', trim((string) $t));
-        $notas = filled($cotizacion->condiciones) && $plano($cotizacion->condiciones) !== $plano(config('kyrios.cotizacion.condiciones'))
+        $porDefecto = collect([config('kyrios.cotizacion.condiciones'), ...config('kyrios.cotizacion.condiciones_anteriores', [])])->map($plano);
+        $notas = filled($cotizacion->condiciones) && !$porDefecto->contains($plano($cotizacion->condiciones))
             ? $cotizacion->condiciones : null;
 
         return \App\Support\ProformaPdf::generar([
@@ -474,6 +475,7 @@ class CotizacionController extends Controller
             'imagen'      => $v->imagenPrincipal?->url,
             'precio'      => $precioDe($v->producto_id, $v->id),
             'stock'       => $almacenId ? StockAlmacen::disponibleEn($v->producto_id, $almacenId, $v->id) : (int) $v->stock_actual,
+            'stock_total' => (int) $v->stock_actual,   // en todos los almacenes
             'dano'        => $v->estado_dano !== 'ninguno' ? $v->estado_dano : null,
         ]);
 
@@ -487,6 +489,7 @@ class CotizacionController extends Controller
             'imagen'      => $p->imagen_url,
             'precio'      => $precioDe($p->id, null),
             'stock'       => $almacenId ? StockAlmacen::disponibleTotalEn($p->id, $almacenId) : (int) $p->stock_actual,
+            'stock_total' => (int) $p->stock_actual,
             'dano'        => null,
         ]));
 

@@ -27,14 +27,10 @@
                     <option value="general">Caja general de la empresa</option>
                 </select>
             </div>
-            <div x-show="tipo === 'asignada'">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Responsable</label>
-                <select name="responsable_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    <option value="">— Elegir —</option>
-                    @foreach($usuarios as $u)
-                        <option value="{{ $u->id }}" @selected(old('responsable_id') == $u->id)>{{ $u->name }} ({{ $u->role?->nombre }})</option>
-                    @endforeach
-                </select>
+            <div class="md:col-span-2">
+                <x-selector-responsable :usuarios="$usuarios" :selected="old('responsable_id')" etiqueta="Encargado de la caja" vacio="— Elegir rol —" />
+                <p class="text-xs text-gray-500 mt-1" x-show="tipo === 'asignada'">Solo esa persona (y Administración) podrá ver y usar esta caja. Es obligatorio.</p>
+                <p class="text-xs text-gray-500 mt-1" x-show="tipo === 'general'" x-cloak>Opcional: sin encargado, la caja general la maneja Administración.</p>
             </div>
             <div class="md:col-span-2">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Nombre</label>

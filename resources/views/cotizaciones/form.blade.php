@@ -128,7 +128,8 @@
                                         </div>
                                         <div class="text-right shrink-0">
                                             <p class="text-sm font-semibold" :class="p.precio ? 'text-gray-900' : 'text-gray-400'" x-text="p.precio ? $store.moneda.fmt(p.precio) : 'sin precio'"></p>
-                                            <p class="text-xs" :class="p.stock > 0 ? 'text-emerald-600' : 'text-red-500'" x-text="p.stock + ' en stock'"></p>
+                                            <p class="text-xs" :class="p.stock > 0 ? 'text-emerald-600' : 'text-red-500'" x-text="p.stock + ' en este almacén'"></p>
+                                            <p class="text-[11px]" :class="p.stock_total > 0 ? 'text-gray-600' : 'text-red-500'" x-text="p.stock_total + ' en total (todos los almacenes)'"></p>
                                         </div>
                                     </button>
                                 </template>
@@ -158,7 +159,7 @@
                                                 <p class="font-medium text-gray-900" x-text="l.descripcion"></p>
                                                 <p class="text-xs font-mono text-gray-400" x-text="l.codigo"></p>
                                                 <p x-show="l.stock !== null && l.stock !== undefined && Number(l.cantidad) > l.stock" class="text-xs text-red-600 mt-0.5">
-                                                    <i class="fas fa-exclamation-triangle"></i> Solo hay <span x-text="l.stock"></span> en stock (se puede cotizar igual)
+                                                    <i class="fas fa-exclamation-triangle"></i> Solo hay <span x-text="l.stock"></span> en el almacén elegido (se puede cotizar igual)
                                                 </p>
                                                 <input type="hidden" :name="`detalles[${i}][producto_id]`" :value="l.producto_id">
                                                 <input type="hidden" :name="`detalles[${i}][variante_id]`" :value="l.variante_id || ''">

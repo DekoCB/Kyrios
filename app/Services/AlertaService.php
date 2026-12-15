@@ -113,7 +113,7 @@ class AlertaService
             $vigentes[] = $clave;
             $avisos += $this->avisar($internos, new AvisoSistema(
                 $clave,
-                ($ev->tipo === 'instalacion' ? 'Instalación' : 'Entrega') . ($d < 0 ? ' atrasada' : ' próxima'),
+                $ev->tipo_nombre . ($d < 0 ? ' · atrasado' : ' · próximo'),
                 "{$ev->titulo}: " . $cuando($d) . ' (' . $ev->fecha->format('d/m/Y') . ($ev->hora_corta ? " {$ev->hora_corta}" : '') . ').',
                 route('cronograma.index', ['mes' => $ev->fecha->format('Y-m')], false),
                 $d < 0 ? 'alerta' : 'info'

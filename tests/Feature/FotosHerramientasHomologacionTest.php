@@ -237,7 +237,8 @@ class FotosHerramientasHomologacionTest extends TestCase
 
         $this->get(route('cronograma.index', ['vista' => 'calendario']))->assertOk()->assertSee('data-calendario', false)->assertSee('Entrega calendario');
         $this->get(route('cronograma.index', ['vista' => 'lista']))->assertOk()->assertDontSee('data-calendario', false)->assertSee('Entrega calendario');
-        $this->get(route('cronograma.index'))->assertOk()->assertDontSee('data-calendario', false);
+        // Por defecto se abre el calendario
+        $this->get(route('cronograma.index'))->assertOk()->assertSee('data-calendario', false);
     }
 
     // ── 5 y 6. PDF de cotización y venta ──────────────────────────────────

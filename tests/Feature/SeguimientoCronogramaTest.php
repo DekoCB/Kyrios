@@ -330,7 +330,7 @@ class SeguimientoCronogramaTest extends TestCase
         $this->assertSame($this->logistica->id, $e->creado_por);
         $this->assertSame('09:30', $e->hora_corta);
         $aviso = $this->operaciones->unreadNotifications()->firstOrFail();
-        $this->assertSame('Tienes una instalación asignada', $aviso->data['titulo']);
+        $this->assertSame('Tienes una asignación: Instalación en clientes', $aviso->data['titulo']);
         $this->assertStringContainsString('09:30', $aviso->data['mensaje']);
         $this->assertSame(0, $this->logistica->unreadNotifications()->count(), 'quien programa no se avisa a sí mismo');
     }
@@ -405,7 +405,7 @@ class SeguimientoCronogramaTest extends TestCase
         $this->actingAs($this->admin)->get(route('cronograma.index', ['mes' => $mes]))->assertOk()
             ->assertSee('Entrega showroom')->assertSee('Estudio Rocha')->assertSee('Av. Lima 123');
         $this->get(route('cronograma.index', ['mes' => 'basura']))->assertOk();
-        $this->get(route('cronograma.index', ['mes' => $e->fecha->copy()->addMonths(2)->format('Y-m')]))->assertOk()->assertSee('No hay instalaciones ni entregas');
+        $this->get(route('cronograma.index', ['mes' => $e->fecha->copy()->addMonths(2)->format('Y-m')]))->assertOk()->assertSee('No hay programas');
         $this->get(route('cronograma.index', ['mes' => $mes, 'tipo' => 'instalacion']))->assertOk()->assertDontSee('Entrega showroom');
     }
 
@@ -413,7 +413,8 @@ class SeguimientoCronogramaTest extends TestCase
     {
         $e = $this->evento();
 
-        $this->actingAs($this->admin)->get(route('cronograma.edit', $e))->assertOk()->assertSee('value="09:30"', false)->assertSee($this->operaciones->name);
+        $this->actingAs($this->admin)->get(route('cronograma.edit', $e))->assertOk()->assertSee('value="09:30"', false)
+            ->assertSee("rol: 'Operaciones', usuario: '{$this->operaciones->id}'", false);
     }
 
     // ── Avisos por fechas: cronograma y pedidos internos ─────────────────────

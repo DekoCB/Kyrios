@@ -333,6 +333,35 @@ class ProductoController extends Controller
     }
 
     /** Pantalla para editar la ficha de una variante: aplicaciones, especificaciones e imágenes. */
+    /** Confirma a mano que un dato pendiente ya se revisó (o lo retira). Se pide dos veces en pantalla. */
+    public function confirmarDato(Request $request, Producto $producto)
+    {
+        $datos = $request->validate([
+            'clave'    => ['required', 'string', 'max:40'],
+            'accion'   => ['required', 'in:confirmar,retirar'],
+            'confirmo' => ['nullable', 'boolean'],
+        ]);
+
+        $confirmados = (array) $producto->datos_confirmados;
+        if ($datos['accion'] === 'retirar') {
+            unset($confirmados[$datos['clave']]);
+        } else {
+            if (!in_array($datos['clave'], \App\Support\RevisionProducto::clavesConfirmables($producto), true)) {
+                return back()->with('error', 'Ese dato ya no figura como pendiente.');
+            }
+            // Segunda confirmación obligatoria: sin ella no se guarda
+            if (!$request->boolean('confirmo')) {
+                return back()->with('error', 'Falta la segunda confirmación.');
+            }
+            $confirmados[$datos['clave']] = ['por' => $request->user()->name, 'por_id' => $request->user()->id, 'en' => now()->toDateTimeString()];
+        }
+
+        $producto->forceFill(['datos_confirmados' => $confirmados ?: null])->save();
+        \Illuminate\Support\Facades\Cache::forget('productos.ids_incompletos');
+
+        return back()->with('success', $datos['accion'] === 'retirar' ? 'Se volvió a marcar como pendiente.' : 'Dato confirmado como revisado.');
+    }
+
     public function fichaEditar(Request $request, Producto $producto)
     {
         $producto->load(['imagenes', 'variantesActivas.imagenes', 'variantesActivas.color']);

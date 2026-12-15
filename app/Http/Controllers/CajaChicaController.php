@@ -301,6 +301,13 @@ class CajaChicaController extends Controller
         return $this->conErrores(fn () => $this->service->cerrar($caja), 'Caja chica cerrada');
     }
 
+    public function reabrir(CajaChica $caja)
+    {
+        $this->soloAdmin();
+
+        return $this->conErrores(fn () => $this->service->reabrir($caja), 'Caja chica reactivada: ya admite movimientos otra vez');
+    }
+
     /** Sirve el archivo del comprobante solo a quien puede ver la caja. */
     public function adjunto(Request $request, CajaChicaAdjunto $adjunto)
     {

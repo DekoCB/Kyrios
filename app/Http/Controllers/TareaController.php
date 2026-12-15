@@ -52,7 +52,7 @@ class TareaController extends Controller
 
         $eventos = $this->veCronograma()
             ? CronogramaEvento::programados()->whereDate('fecha', '>=', today()->subDays(15))->orderBy('fecha')->limit(80)->get()
-                ->map(fn ($e) => ['id' => $e->id, 'titulo' => $e->titulo, 'tipo' => CronogramaEvento::TIPOS[$e->tipo] ?? $e->tipo, 'fecha' => $e->fecha->toDateString()])->all()
+                ->map(fn ($e) => ['id' => $e->id, 'titulo' => $e->titulo, 'tipo' => $e->tipo_nombre, 'fecha' => $e->fecha->toDateString()])->all()
             : [];
 
         return view('tareas.index', [

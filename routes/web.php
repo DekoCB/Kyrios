@@ -374,6 +374,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/productos/{producto}/variantes', [ProductoController::class, 'variantes'])->name('productos.variantes');
             Route::get('/productos/{producto}/fotos', [ProductoController::class, 'fotos'])->name('productos.fotos');
             Route::get('/productos/{producto}/ficha-tecnica/editar', [ProductoController::class, 'fichaEditar'])->name('productos.ficha.editar');
+            Route::post('/productos/{producto}/confirmar-dato', [ProductoController::class, 'confirmarDato'])->name('productos.confirmar-dato');
             Route::put('/productos/{producto}/ficha-tecnica', [ProductoController::class, 'fichaGuardar'])->name('productos.ficha.guardar');
             Route::post('/productos/{producto}/variantes', [ProductoController::class, 'storeVariante'])->middleware('aprobacion:variante_nueva')->name('productos.variantes.store');
             Route::put('/productos/variantes/{variante}', [ProductoController::class, 'updateVariante'])->middleware('aprobacion:variante_edicion')->name('productos.variantes.update');
@@ -504,7 +505,13 @@ Route::middleware('auth')->group(function () {
         $c = \App\Http\Controllers\CronogramaController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::post('/{evento}/realizar', [$c, 'realizar'])->whereNumber('evento')->name('realizar');
+        Route::post('/{evento}/reagendar', [$c, 'reagendar'])->whereNumber('evento')->name('reagendar');
         Route::middleware('role:Administración,Logística')->group(function () use ($c) {
+            Route::get('/clientes', [$c, 'clientes'])->name('clientes');
+            Route::get('/opciones', [$c, 'opciones'])->name('opciones');
+            Route::post('/opciones', [$c, 'guardarOpcion'])->name('opciones.store');
+            Route::put('/opciones/{opcion}', [$c, 'actualizarOpcion'])->whereNumber('opcion')->name('opciones.update');
+            Route::delete('/opciones/{opcion}', [$c, 'eliminarOpcion'])->whereNumber('opcion')->name('opciones.destroy');
             Route::get('/create', [$c, 'create'])->name('create');
             Route::post('/', [$c, 'store'])->name('store');
             Route::get('/{evento}/edit', [$c, 'edit'])->whereNumber('evento')->name('edit');
@@ -592,7 +599,7 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // CAJA CHICA (general y asignadas al personal, con foto o escaneo de comprobantes)
     // ========================================
-    Route::prefix('caja-chica')->name('caja-chica.')->middleware('role:Administración,Contador,Logística,Operaciones,Marketing')->group(function () {
+    Route::prefix('caja-chica')->name('caja-chica.')->middleware('role:Administración,Contador,Logística,Operaciones,Marketing,Ventas,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\CajaChicaController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::get('/nueva', [$c, 'create'])->name('create');
@@ -609,6 +616,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{caja}/ingreso', [$c, 'ingreso'])->name('ingreso');
         Route::post('/{caja}/gasto', [$c, 'gasto'])->name('gasto');
         Route::post('/{caja}/cerrar', [$c, 'cerrar'])->name('cerrar');
+        Route::post('/{caja}/reabrir', [$c, 'reabrir'])->name('reabrir');
         Route::post('/{caja}/aprobar-todo', [$c, 'aprobarTodo'])->name('aprobar-todo');
         Route::get('/{caja}/recibos', [$c, 'recibosCaja'])->name('recibos');
         Route::get('/{caja}/rendicion', [$c, 'rendicion'])->name('rendicion');

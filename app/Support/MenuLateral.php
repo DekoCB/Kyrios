@@ -425,6 +425,7 @@ class MenuLateral
             self::titulo('Consulta'),
             self::enlace('Productos y stock', 'fa-boxes', 'inventario.productos.index', ['inventario.productos.index', 'inventario.productos.consulta-tienda']),
             self::enlace('Catálogos de temporada', 'fa-book-open', 'catalogos.index', ['catalogos.*']),
+            ...self::cajaChicaPropia($userId),
 
             self::titulo('Equipo'),
             self::enlace('Tareas del día', 'fa-list-check', 'tareas.index', ['tareas.*']),

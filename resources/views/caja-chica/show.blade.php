@@ -86,7 +86,15 @@
                 @endif
             </div>
         @else
-            <div class="bg-gray-100 border-l-4 border-gray-400 text-gray-700 p-4 mb-6 rounded text-sm"><i class="fas fa-lock mr-2"></i>Caja cerrada el {{ $caja->cerrada_en?->format('d/m/Y H:i') }}. No admite más movimientos.</div>
+            <div class="bg-gray-100 border-l-4 border-gray-400 text-gray-700 p-4 mb-6 rounded text-sm flex flex-wrap items-center justify-between gap-3">
+                <span><i class="fas fa-lock mr-2"></i>Caja cerrada el {{ $caja->cerrada_en?->format('d/m/Y H:i') }}. No admite más movimientos.</span>
+                @if($esAdmin)
+                    <form method="POST" action="{{ route('caja-chica.reabrir', $caja) }}" data-confirm="¿Reactivar esta caja chica para corregirla? Volverá a admitir movimientos hasta que la cierre de nuevo.">
+                        @csrf
+                        <button class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm"><i class="fas fa-lock-open"></i> Reactivar caja</button>
+                    </form>
+                @endif
+            </div>
         @endif
 
         {{-- Movimientos --}}

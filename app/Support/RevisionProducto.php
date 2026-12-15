@@ -66,6 +66,12 @@ class RevisionProducto
             $sugerido('ambientes', 'Sectores y ambientes', $editar . '#ambientes');
         }
 
+        // Lo que una persona ya revisó y confirmó a mano no vuelve a avisar (queda anotado quién y cuándo)
+        $confirmados = (array) $p->datos_confirmados;
+        foreach ($r as &$x) {
+            $x['confirmado'] = isset($confirmados[$x['clave']]) ? $confirmados[$x['clave']] : null;
+        }
+
         return $r;
     }
 
@@ -81,7 +87,7 @@ class RevisionProducto
             $ids = [];
             Producto::with(['variantesActivas.imagenes'])->where('estado', 'activo')->chunkById(300, function ($lote) use (&$ids) {
                 foreach ($lote as $p) {
-                    if (collect(self::pendientes($p))->contains('nivel', 'falta')) {
+                    if (collect(self::pendientes($p))->contains(fn ($x) => $x['nivel'] === 'falta' && !$x['confirmado'])) {
                         $ids[] = $p->id;
                     }
                 }
@@ -91,12 +97,21 @@ class RevisionProducto
         });
     }
 
-    /** @return array{faltan:array,sugeridos:array} */
+    /** @return array{faltan:array,sugeridos:array,confirmados:array} */
     public static function resumen(array $pendientes): array
     {
+        $abiertos = array_filter($pendientes, fn ($x) => !$x['confirmado']);
+
         return [
-            'faltan' => array_values(array_filter($pendientes, fn ($x) => $x['nivel'] === 'falta')),
-            'sugeridos' => array_values(array_filter($pendientes, fn ($x) => $x['nivel'] === 'sugerido')),
+            'faltan' => array_values(array_filter($abiertos, fn ($x) => $x['nivel'] === 'falta')),
+            'sugeridos' => array_values(array_filter($abiertos, fn ($x) => $x['nivel'] === 'sugerido')),
+            'confirmados' => array_values(array_filter($pendientes, fn ($x) => $x['confirmado'])),
         ];
+    }
+
+    /** Claves que se pueden confirmar a mano (las de datos que faltan). */
+    public static function clavesConfirmables(Producto $p): array
+    {
+        return array_column(self::pendientes($p, true), 'clave');
     }
 }

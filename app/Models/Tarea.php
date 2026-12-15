@@ -150,7 +150,7 @@ class Tarea extends Model
             'horas_dia_auto' => $this->horas_dia_automaticas,
             'dias_hasta_vence' => $this->dias_hasta_vence,
             'horas_empleadas' => (float) $this->horas_empleadas,
-            'evento'     => $this->evento ? ['id' => $this->evento->id, 'titulo' => $this->evento->titulo, 'tipo' => CronogramaEvento::TIPOS[$this->evento->tipo] ?? $this->evento->tipo, 'fecha' => $this->evento->fecha->toDateString()] : null,
+            'evento'     => $this->evento ? ['id' => $this->evento->id, 'titulo' => $this->evento->titulo, 'tipo' => $this->evento->tipo_nombre, 'fecha' => $this->evento->fecha->toDateString()] : null,
             'grupos'     => $this->grupos->map(fn ($g) => ['id' => $g->id, 'titulo' => $g->titulo, 'fecha' => $g->fecha?->toDateString()])->values()->all(),
             'items'      => $this->items->map(fn ($i) => ['id' => $i->id, 'texto' => $i->texto, 'hecho' => (bool) $i->hecho, 'grupo_id' => $i->grupo_id])->values()->all(),
         ];

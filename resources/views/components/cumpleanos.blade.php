@@ -109,7 +109,7 @@
                             <div class="truncate text-emerald-700 font-medium leading-tight" data-evento-empresa><i class="fas fa-champagne-glasses text-[10px] mr-0.5"></i>{{ $e->nombre }}</div>
                         @endforeach
                         @foreach($evDia as $ev)
-                            <a href="{{ route('cronograma.index', ['mes' => $ref->format('Y-m')]) }}" @if($puedeAgregar) @click.stop @endif class="block truncate text-violet-700 font-medium leading-tight hover:underline" title="{{ \App\Models\CronogramaEvento::TIPOS[$ev->tipo] ?? $ev->tipo }}: {{ $ev->titulo }}{{ $ev->hora ? ' · ' . substr($ev->hora, 0, 5) : '' }}"><i class="fas fa-screwdriver-wrench text-[10px] mr-0.5"></i>{{ $ev->titulo }}</a>
+                            <a href="{{ route('cronograma.index', ['mes' => $ref->format('Y-m')]) }}" @if($puedeAgregar) @click.stop @endif class="block truncate text-violet-700 font-medium leading-tight hover:underline" title="{{ $ev->tipo_nombre }}: {{ $ev->titulo }}{{ $ev->hora ? ' · ' . substr($ev->hora, 0, 5) : '' }}"><i class="fas fa-screwdriver-wrench text-[10px] mr-0.5"></i>{{ $ev->titulo }}</a>
                         @endforeach
                     </div>
                 @endfor

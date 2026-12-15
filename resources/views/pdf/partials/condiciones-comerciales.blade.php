@@ -4,7 +4,7 @@
 
     <p class="cc-h">1. SOBRE LA FORMA DE PAGO Y VALIDEZ:</p>
     <p><b>FORMA DE PAGO:</b> 100% Transferencia y/o depósito.<br>
-    BANCO DE CRÉDITO:<br>
+    INTERBANK (a nombre de Kyrios Luces S.A.C.):<br>
     Cuenta Corriente Dólares US$2003007861610<br>
     Cuenta Corriente Soles S/. 2003007861603<br>
     CCI - Código Interbancario Dólares US$ 003200-003007861610-36<br>

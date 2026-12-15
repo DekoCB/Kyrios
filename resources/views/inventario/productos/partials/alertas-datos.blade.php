@@ -18,6 +18,7 @@
                         @else
                             <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800">{{ $x['texto'] }}</span>
                         @endif
+                        @if($puedeCompletar)@include('inventario.productos.partials.confirmar-dato', ['x' => $x])@endif
                     </li>
                 @endforeach
             </ul>
@@ -32,6 +33,7 @@
                         @else
                             <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">{{ $x['texto'] }}</span>
                         @endif
+                        @if($puedeCompletar)@include('inventario.productos.partials.confirmar-dato', ['x' => $x])@endif
                     </li>
                 @endforeach
             </ul>
@@ -39,6 +41,27 @@
     </div>
 @else
     <div class="mb-6 rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm text-green-800"><i class="fas fa-circle-check mr-2"></i>Producto con todos sus datos completos.</div>
+@endif
+
+@if($revision['confirmados'])
+    <div class="mb-6 rounded-lg border-l-4 border-gray-400 bg-gray-50 p-3 text-sm text-gray-700" data-datos-confirmados>
+        <p class="font-medium"><i class="fas fa-clipboard-check mr-2"></i>Datos revisados y confirmados a mano</p>
+        <ul class="mt-2 space-y-1">
+            @foreach($revision['confirmados'] as $x)
+                <li class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 rounded-full bg-gray-200">{{ $x['texto'] }}</span>
+                    <span class="text-gray-500">confirmó {{ $x['confirmado']['por'] ?? '—' }} · {{ \Carbon\Carbon::parse($x['confirmado']['en'] ?? now())->format('d/m/Y H:i') }}</span>
+                    @if($puedeCompletar)
+                        <form method="POST" action="{{ route('inventario.productos.confirmar-dato', $producto) }}" data-confirm="¿Volver a marcar «{{ $x['texto'] }}» como pendiente?">
+                            @csrf
+                            <input type="hidden" name="clave" value="{{ $x['clave'] }}"><input type="hidden" name="accion" value="retirar">
+                            <button class="text-blue-700 hover:underline">Volver a pendiente</button>
+                        </form>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    </div>
 @endif
 
 @if(filled($producto->observaciones))

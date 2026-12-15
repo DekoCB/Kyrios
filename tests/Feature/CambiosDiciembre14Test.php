@@ -199,8 +199,8 @@ class CambiosDiciembre14Test extends TestCase
 
         $html = view('pdf.proforma', ['doc' => $doc, 'empresa' => $empresa, 'enDolares' => true, 'tc' => $tc])->render();
 
-        $this->assertStringContainsString('<td class="l">TOTAL:</td><td class="v">100.00</td>', $html);
-        $this->assertStringContainsString('<td class="l">IGV:</td><td class="v">15.25</td>', $html);
+        $this->assertStringContainsString('<td class="l">TOTAL:</td><td class="v">US$ 100.00</td>', $html);
+        $this->assertStringContainsString('<td class="l">IGV:</td><td class="v">US$ 15.25</td>', $html);
         $this->assertStringNotContainsString('ENTORNO', $html);
     }
 
