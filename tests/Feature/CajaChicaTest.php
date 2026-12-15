@@ -48,6 +48,17 @@ class CajaChicaTest extends TestCase
         ], $conFoto ? ['adjuntos' => [UploadedFile::fake()->image('foto.jpg', 1200, 900)]] : [], $extra);
     }
 
+    public function test_yape_o_plin_es_un_tipo_de_comprobante_que_pide_la_captura(): void
+    {
+        $caja = $this->caja(100);
+        $this->actingAs($this->admin)->get(route('caja-chica.show', $caja))->assertOk()->assertSee('Yape / Plin');
+
+        $this->post(route('caja-chica.gasto', $caja), $this->gasto(['tipo_comprobante' => 'yape_plin', 'numero_comprobante' => null], false))->assertSessionHas('error');
+        $this->post(route('caja-chica.gasto', $caja), $this->gasto(['tipo_comprobante' => 'yape_plin', 'numero_comprobante' => null]))->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertSame('Yape / Plin', \App\Models\CajaChicaMovimiento::where('tipo_comprobante', 'yape_plin')->first()->comprobante_nombre);
+    }
+
     public function test_el_admin_asigna_una_caja_con_dinero(): void
     {
         $this->actingAs($this->admin)->post(route('caja-chica.store'), [

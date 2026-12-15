@@ -16,7 +16,7 @@ class CajaChicaMovimiento extends Model
     ];
 
     public const COMPROBANTES = [
-        'factura' => 'Factura', 'boleta' => 'Boleta', 'ticket' => 'Ticket', 'recibo' => 'Recibo', 'sin_comprobante' => 'Sin comprobante',
+        'factura' => 'Factura', 'boleta' => 'Boleta', 'ticket' => 'Ticket', 'recibo' => 'Recibo', 'yape_plin' => 'Yape / Plin', 'sin_comprobante' => 'Sin comprobante',
     ];
 
     protected $fillable = [
