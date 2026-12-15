@@ -655,6 +655,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/{cotizacion}/nota-pedido', [\App\Http\Controllers\NotaPedidoController::class, 'store'])->name('nota-pedido');
         Route::post('/{cotizacion}/lineas/{detalle}/personalizar', [$c, 'personalizarLinea'])->name('lineas.personalizar');
     });
+    // Precios de proyecto: Administración edita y aplica; Contador solo consulta
+    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador')->group(function () {
+        $pp = \App\Http\Controllers\PrecioProyectoController::class;
+        Route::get('/precios-proyecto/config', [$pp, 'config'])->name('precios-proyecto.config');
+        Route::put('/precios-proyecto/config', [$pp, 'guardarConfig'])->name('precios-proyecto.config.guardar');
+        Route::match(['get', 'post'], '/{cotizacion}/precios-proyecto', [$pp, 'show'])->name('precios-proyecto');
+        Route::post('/{cotizacion}/precios-proyecto/aplicar', [$pp, 'aplicar'])->name('precios-proyecto.aplicar');
+        Route::post('/{cotizacion}/precios-proyecto/revertir', [$pp, 'revertir'])->name('precios-proyecto.revertir');
+    });
     // Lectura: Administración, Contador y Ventas (esta, solo las propias)
     Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador,Ventas')->group(function () {
         $c = \App\Http\Controllers\CotizacionController::class;

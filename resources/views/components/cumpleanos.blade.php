@@ -76,11 +76,12 @@
     </div>
 
     <div class="grid lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-2 flex flex-col">
             <div class="grid grid-cols-7 text-center text-xs text-gray-400 uppercase mb-1">
                 @foreach(['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $d)<div>{{ $d }}</div>@endforeach
             </div>
-            <div class="grid grid-cols-7 gap-1">
+            {{-- Las filas se reparten el alto disponible: si la lista de la derecha crece, el calendario crece con ella --}}
+            <div class="grid grid-cols-7 gap-1 flex-1" style="grid-auto-rows: minmax(3.25rem, 1fr)">
                 @for($i = 1; $i < $primerDia; $i++)<div></div>@endfor
                 @for($dia = 1; $dia <= $diasMes; $dia++)
                     @php

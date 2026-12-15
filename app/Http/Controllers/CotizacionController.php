@@ -33,6 +33,12 @@ class CotizacionController extends Controller
         return auth()->user()?->role?->nombre === \App\Models\Role::VENTAS;
     }
 
+    /** Solo Administración y Contador distinguen (y filtran) las listas de proyecto. */
+    private function veListasDeProyecto(): bool
+    {
+        return in_array(auth()->user()?->role?->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true);
+    }
+
     private function autorizar(Cotizacion $cotizacion): void
     {
         abort_if($this->esVentas() && (int) $cotizacion->user_id !== (int) auth()->id(), 403, 'Solo puedes ver las cotizaciones que registraste.');
@@ -76,6 +82,9 @@ class CotizacionController extends Controller
                 'pendiente', 'aceptada' => $query->where('estado', $request->estado)->whereDate('fecha_vencimiento', '>=', today()),
                 default    => $query->where('estado', $request->estado),
             };
+        }
+        if ($this->veListasDeProyecto() && in_array($request->lista_precios, ['lista', 'proyecto'], true)) {
+            $query->where('lista_precios', $request->lista_precios);
         }
         if ($request->filled('cliente_id')) {
             $query->where('cliente_id', $request->cliente_id);

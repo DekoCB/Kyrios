@@ -105,6 +105,11 @@ class CotizacionService
                 $previa && $nueva->update(['especificaciones' => $previa->especificaciones, 'imagenes' => $previa->imagenes]);
             }
 
+            // Si ya tenía precios de proyecto, los productos o cantidades pudieron cambiar: se avisa que hay que recalcular
+            if ($cotizacion->lista_precios === 'proyecto' && is_array($cotizacion->proyecto_calculo)) {
+                $cotizacion->update(['proyecto_calculo' => ['desactualizado' => true] + $cotizacion->proyecto_calculo]);
+            }
+
             return $cotizacion->fresh(['detalles', 'cliente']);
         });
     }
@@ -303,6 +308,10 @@ class CotizacionService
             ])->all();
 
             $venta = $this->ventas->crearVenta($datosVenta, $detalles, $pendiente ? null : ['metodo_pago' => $metodo]);
+
+            if ($cotizacion->lista_precios === 'proyecto') {
+                \DB::table('ventas')->where('id', $venta->id)->update(['lista_precios' => 'proyecto']);
+            }
 
             $cotizacion->update([
                 'estado'                      => 'convertida',

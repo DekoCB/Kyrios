@@ -104,6 +104,17 @@
                     </select>
                 </div>
 
+                @if(in_array(auth()->user()->role->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true))
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Lista de precios</label>
+                    <select name="lista_precios" class="w-full py-2 px-3 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Todas</option>
+                        <option value="lista" @selected(request('lista_precios') === 'lista')>Precios de lista</option>
+                        <option value="proyecto" @selected(request('lista_precios') === 'proyecto')>Precios de proyecto</option>
+                    </select>
+                </div>
+                @endif
+
                 {{-- Fecha desde --}}
                 <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Desde</label>

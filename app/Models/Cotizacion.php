@@ -18,7 +18,7 @@ class Cotizacion extends Model
         'fecha', 'fecha_vencimiento', 'validez_dias',
         'subtotal', 'igv', 'total',
         'condiciones', 'observaciones',
-        'estado', 'motivo_estado', 'formato', 'referencia', 'proforma_numero', 'proforma_correlativo',
+        'estado', 'lista_precios', 'proyecto_calculo', 'motivo_estado', 'formato', 'referencia', 'proforma_numero', 'proforma_correlativo',
         'venta_id', 'tipo_comprobante_convertido', 'convertida_en', 'convertida_por',
     ];
 
@@ -29,6 +29,7 @@ class Cotizacion extends Model
         'subtotal'          => 'decimal:2',
         'igv'               => 'decimal:2',
         'total'             => 'decimal:2',
+        'proyecto_calculo'  => 'array',
     ];
 
     // ── Relaciones ────────────────────────────────────────────────────────

@@ -58,6 +58,16 @@
                     @endforeach
                 </select>
             </div>
+            @if(in_array(auth()->user()->role->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true))
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Lista de precios</label>
+                <select name="lista_precios" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    <option value="">Todas</option>
+                    <option value="lista" @selected(request('lista_precios') === 'lista')>Precios de lista</option>
+                    <option value="proyecto" @selected(request('lista_precios') === 'proyecto')>Precios de proyecto</option>
+                </select>
+            </div>
+            @endif
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Desde</label>
                 <input type="date" name="desde" value="{{ request('desde') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
@@ -104,7 +114,7 @@
                                 <a href="{{ route('cotizaciones.show', $c) }}" class="hover:text-blue-700">{{ $c->codigo }}</a>
                             </td>
                             <td class="px-4 py-3 text-sm text-gray-700">
-                                <div class="font-medium">{{ $c->cliente->nombre }}</div>
+                                <div class="font-medium">{{ $c->cliente->nombre }} @if($c->lista_precios === 'proyecto' && in_array(auth()->user()->role->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true)) <span class="ml-1 text-[10px] font-semibold uppercase bg-indigo-100 text-indigo-700 rounded px-1.5 py-0.5">Proyecto</span>@endif</div>
                                 <div class="text-xs text-gray-400">{{ $c->cliente->tipo_documento }} {{ $c->cliente->numero_documento }}</div>
                             </td>
                             <td class="px-4 py-3 text-sm text-gray-500">{{ $c->vendedor?->name }}</td>

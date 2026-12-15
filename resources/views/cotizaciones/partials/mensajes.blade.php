@@ -12,3 +12,9 @@
         </ul>
     </div>
 @endif
+@if(isset($cotizacion) && ($cotizacion->proyecto_calculo['desactualizado'] ?? false) && in_array(auth()->user()?->role?->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true))
+    <div class="bg-amber-100 border-l-4 border-amber-500 text-amber-800 p-4 mb-6 rounded">
+        <i class="fas fa-triangle-exclamation mr-2"></i>Esta cotización se editó después de aplicar los precios de proyecto: revise y vuelva a aplicarlos en
+        <a href="{{ route('cotizaciones.precios-proyecto', $cotizacion) }}" class="font-semibold underline">Precios de proyecto</a>.
+    </div>
+@endif

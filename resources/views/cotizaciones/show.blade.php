@@ -50,6 +50,11 @@
                     <i class="fas fa-edit"></i> Editar
                 </a>
             @endif
+            @if(in_array(auth()->user()->role?->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true))
+                <a href="{{ route('cotizaciones.precios-proyecto', $c) }}" class="inline-flex items-center gap-2 border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
+                    <i class="fas fa-calculator"></i> Precios de proyecto @if($c->lista_precios === 'proyecto') <span class="text-[10px] font-bold uppercase">(aplicados)</span>@endif
+                </a>
+            @endif
             <form method="POST" action="{{ route('cotizaciones.duplicar', $c) }}" class="inline">@csrf
                 <button class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 px-2.5 py-2 rounded-xl text-[13px] whitespace-nowrap font-medium shadow-sm">
                     <i class="fas fa-copy"></i> Duplicar

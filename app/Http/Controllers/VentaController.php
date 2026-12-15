@@ -55,6 +55,10 @@ class VentaController extends Controller
             $query->where('estado_pago', $request->estado_pago);
         }
 
+        if (in_array($request->lista_precios, ['lista', 'proyecto'], true) && in_array($user->role?->nombre, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::CONTADOR], true)) {
+            $query->where('lista_precios', $request->lista_precios);
+        }
+
         if ($request->filled('tipo_comprobante')) {
             $query->where('tipo_comprobante', $request->tipo_comprobante);
         }
