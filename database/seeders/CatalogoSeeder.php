@@ -78,7 +78,7 @@ class CatalogoSeeder extends Seeder
             ['nombre' => 'Kilogramo',  'abreviatura' => 'KG',  'categoria' => 'peso',     'permite_decimales' => true],
             ['nombre' => 'Gramo',      'abreviatura' => 'GR',  'categoria' => 'peso',     'permite_decimales' => true],
             ['nombre' => 'Litro',      'abreviatura' => 'LT',  'categoria' => 'volumen',  'permite_decimales' => true],
-            ['nombre' => 'Mililitro',  'abreviatura' => 'ML',  'categoria' => 'volumen',  'permite_decimales' => true],
+            ['nombre' => 'Metro lineal', 'abreviatura' => 'ML',  'categoria' => 'longitud', 'permite_decimales' => true],
             ['nombre' => 'Metro',      'abreviatura' => 'MT',  'categoria' => 'longitud', 'permite_decimales' => true],
             ['nombre' => 'Centímetro', 'abreviatura' => 'CM',  'categoria' => 'longitud', 'permite_decimales' => true],
             ['nombre' => 'Pulgada',    'abreviatura' => 'IN',  'categoria' => 'longitud', 'permite_decimales' => true],

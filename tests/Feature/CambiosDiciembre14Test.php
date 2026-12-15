@@ -204,6 +204,17 @@ class CambiosDiciembre14Test extends TestCase
         $this->assertStringNotContainsString('ENTORNO', $html);
     }
 
+    // ── Unidades ─────────────────────────────────────────────────────────
+
+    public function test_ml_es_metro_lineal(): void
+    {
+        $u = \App\Models\Catalogo\UnidadMedida::create(['nombre' => 'Mililitro', 'abreviatura' => 'ML', 'categoria' => 'volumen', 'permite_decimales' => true]);
+        (require database_path('migrations/2026_12_15_100000_ml_es_metro_lineal.php'))->up();
+
+        $u->refresh();
+        $this->assertSame(['Metro lineal', 'longitud'], [$u->nombre, $u->categoria]);
+    }
+
     // ── Calendario ───────────────────────────────────────────────────────
 
     public function test_se_anaden_feriados_y_se_quitan_cumpleanos_que_vienen_de_la_ficha(): void
