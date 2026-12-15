@@ -12,7 +12,7 @@
       ]))"
       @adjuntos-ocupado="ocupados += $event.detail"
       @pageshow.window="enviando = false"
-      @submit="if (ocupados > 0) { $event.preventDefault(); return; } enviando = true">
+      @submit="if (ocupados > 0) { $event.preventDefault(); return; } enviando = true; lento = false; clearTimeout(temporizador); temporizador = setTimeout(() => lento = true, 20000)">
     @csrf
     @if(($metodo ?? null) === 'PUT') @method('PUT') @endif
 
@@ -135,6 +135,7 @@
     </div>
 
     <div class="md:col-span-6 flex justify-end items-center gap-3">
+        <span x-show="enviando && lento" x-cloak class="text-xs text-red-600 max-w-xs">Está tardando más de lo normal. Si no avanza, recarga la página, revisa en la lista que el gasto no esté ya registrado y vuelve a intentarlo (con una foto más liviana o sin foto).</span>
         <span x-show="ocupados > 0" x-cloak class="text-xs text-gray-500"><i class="fas fa-spinner fa-spin mr-1"></i>Preparando fotos…</span>
         <button :disabled="enviando || ocupados > 0" class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white text-sm font-semibold px-5 py-2 rounded-lg">
             <i class="fas mr-1" :class="enviando ? 'fa-spinner fa-spin' : 'fa-save'"></i><span x-text="enviando ? 'Guardando…' : @js($boton)"></span>
@@ -150,7 +151,7 @@ function gastoForm(c) {
     const nuevaLinea = (d = {}) => ({ uid: ++uid, concepto: d.concepto || '', monto: d.monto ?? '', categoria: d.categoria || 'otros' });
     return {
         tipo: c.tipo, total: c.total, categoria: c.categoria, concepto: c.concepto, emisor: c.emisor, numero: c.numero,
-        repartir: false, enviando: false, ocupados: 0, aviso: '',
+        repartir: false, enviando: false, lento: false, temporizador: null, ocupados: 0, aviso: '',
         lineas: [nuevaLinea(), nuevaLinea()],
         previosAbierto: false, previos: [], busquedaPrevios: '', cargandoPrevios: false,
         nuevaLinea,

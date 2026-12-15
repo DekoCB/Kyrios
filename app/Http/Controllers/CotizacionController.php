@@ -155,7 +155,7 @@ class CotizacionController extends Controller
         $almacenes = Almacen::activos()->orderBy('nombre')->get(['id', 'nombre', 'tipo']);
 
         $almacenPredeterminado = $cotizacion?->almacen_id
-            ?? ($user->almacen_id ?: ($almacenes->count() === 1 ? $almacenes->first()->id : null));
+            ?? ($user->almacen_id ?: $almacenes->first()?->id);  // solo sirve para mostrar el stock: no se descuenta nada al cotizar
 
         // Líneas iniciales: las de la cotización (edición) o las que se enviaron antes de un error de validación
         if ($enviadas = old('detalles')) {

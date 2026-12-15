@@ -36,6 +36,7 @@ document.addEventListener('alpine:init', () => {
         },
         /* Ctrl+V sobre el campo: toma las imágenes del portapapeles (un texto pegado no se toca). */
         pegar(ev) {
+            this.aviso = '';
             const imgs = Array.from(ev.clipboardData?.items || []).filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
             if (!imgs.length) return;
             ev.preventDefault();
@@ -54,7 +55,9 @@ document.addEventListener('alpine:init', () => {
                 if (!archivos.length) { this.aviso = 'No hay ninguna imagen copiada en el portapapeles.'; return; }
                 await this.procesar(archivos);
             } catch (e) {
-                this.aviso = 'El navegador no dejó leer el portapapeles. Haz clic en esta zona y presiona Ctrl+V.';
+                // Muchos navegadores no dejan leer el portapapeles con un botón: se deja la zona lista para Ctrl+V
+                this.aviso = 'Tu navegador no permite pegar con el botón. Presiona Ctrl+V ahora (o clic derecho → Pegar) y la imagen se adjunta sola.';
+                this.$el.focus();
             }
         },
         async procesar(nuevos) {

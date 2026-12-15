@@ -97,7 +97,8 @@
                                 <x-selector-moneda compacto />
                                 <label for="almacen_id" class="text-xs text-gray-500">Stock en</label>
                                 <select name="almacen_id" id="almacen_id" x-model="almacenId" @change="refrescarStock()" required
-                                        class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                                        :class="almacenId ? 'border-gray-300' : 'border-red-400 bg-red-50'"
+                                        class="px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                                     <option value="">Seleccione…</option>
                                     @foreach($almacenes as $a)
                                         <option value="{{ $a->id }}">{{ $a->nombre }}</option>
@@ -249,7 +250,7 @@
                             <i class="fas fa-save mr-1"></i><span x-text="enviando ? 'Guardando…' : 'Guardar'"></span>
                         </button>
                     </div>
-                    <p x-show="!puedeGuardar" x-cloak class="text-xs text-gray-500 text-center -mt-3" x-text="motivoNoGuardar"></p>
+                    <p x-show="!puedeGuardar" x-cloak class="text-sm text-red-600 font-medium text-center -mt-3" x-text="'Para guardar: ' + motivoNoGuardar.charAt(0).toLowerCase() + motivoNoGuardar.slice(1)"></p>
                 </div>
             </div>
 
