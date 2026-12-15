@@ -167,4 +167,14 @@ class PreciosProyectoTest extends TestCase
         $this->post(route('cotizaciones.precios-proyecto.aplicar', $c), ['p' => [], 'l' => []]);
         $this->assertArrayNotHasKey('desactualizado', $c->fresh()->proyecto_calculo);
     }
+
+    public function test_el_menu_de_precios_enlaza_y_lista_cotizaciones(): void
+    {
+        $c = $this->cotizacion();
+        $this->actingAs($this->usuario(Role::ADMINISTRACION));
+        $this->get(route('cotizaciones.precios-proyecto.config'))->assertOk()->assertSee($c->codigo)->assertSee('Cotizaciones para calcular');
+        $this->get(route('cotizaciones.index'))->assertOk()->assertSee('Precios de proyecto');
+        $this->actingAs($this->usuario(Role::CONTADOR));
+        $this->get(route('cotizaciones.index'))->assertOk()->assertSee('Precios de proyecto');
+    }
 }

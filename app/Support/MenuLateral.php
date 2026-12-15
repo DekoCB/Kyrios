@@ -183,6 +183,7 @@ class MenuLateral
             self::grupo('precios', 'Precios', 'fa-tags', [
                 self::enlace('Gestión de precios', 'fa-tags', 'precios.index', ['precios.index', 'precios.show', 'precios.edit', 'precios.historial']),
                 self::enlace('Costos y márgenes', 'fa-chart-line', 'precios.costos.index', ['precios.costos.*']),
+                self::enlace('Precios de proyecto', 'fa-calculator', 'cotizaciones.precios-proyecto.config', ['cotizaciones.precios-proyecto*']),
                 self::enlace('Tipo de cambio', 'fa-dollar-sign', 'tipo-cambio.index', ['tipo-cambio.*']),
             ]),
             self::grupo('facturacion', 'Facturación', 'fa-file-invoice-dollar', [
@@ -276,6 +277,7 @@ class MenuLateral
             self::grupo('cotizaciones', 'Cotizaciones', 'fa-file-contract', [
                 self::enlace('Cotizaciones', 'fa-file-contract', 'cotizaciones.index', ['cotizaciones.*']),
                 self::enlace('Notas de pedido', 'fa-clipboard-list', 'notas-pedido.index', ['notas-pedido.*']),
+                self::enlace('Precios de proyecto', 'fa-calculator', 'cotizaciones.precios-proyecto.config', ['cotizaciones.precios-proyecto*']),
             ]),
             self::enlace('Clientes', 'fa-users', 'clientes.index', ['clientes.*']),
             self::grupo('ventas', 'Ventas', 'fa-cash-register', [

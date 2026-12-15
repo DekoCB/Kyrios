@@ -72,7 +72,11 @@ class PrecioProyectoController extends Controller
 
     public function config()
     {
-        return view('cotizaciones.precios-proyecto-config', ['config' => PreciosProyectoConfig::actual(), 'editable' => $this->esAdmin()]);
+        $cotizaciones = Cotizacion::with('cliente')
+            ->where(fn ($q) => $q->where('lista_precios', 'proyecto')->orWhere('estado', 'pendiente'))
+            ->latest('fecha')->latest('id')->limit(25)->get();
+
+        return view('cotizaciones.precios-proyecto-config', ['config' => PreciosProyectoConfig::actual(), 'editable' => $this->esAdmin(), 'cotizaciones' => $cotizaciones]);
     }
 
     public function guardarConfig(Request $request)

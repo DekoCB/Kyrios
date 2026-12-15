@@ -16,7 +16,7 @@
     <div class="md:ml-64 p-4 md:p-8">
         <x-header title="Porcentajes base de precios de proyecto" subtitle="Valores por defecto de cada cálculo; cada cotización puede ajustarlos" />
         @include('cotizaciones.partials.mensajes')
-        <a href="{{ url()->previous() }}" class="text-sm text-gray-500 hover:text-gray-800"><i class="fas fa-arrow-left mr-1"></i>Volver</a>
+        
 
         <form method="POST" action="{{ route('cotizaciones.precios-proyecto.config.guardar') }}" class="bg-white rounded-xl shadow-sm p-5 mt-4 max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             @csrf @method('PUT')
@@ -43,6 +43,32 @@
                 <p class="sm:col-span-2 text-xs text-gray-500">Solo Administración puede cambiar estos valores.</p>
             @endif
         </form>
+
+        <div class="bg-white rounded-xl shadow-sm mt-6 overflow-x-auto">
+            <div class="px-4 py-3 border-b flex items-center justify-between">
+                <h3 class="font-semibold text-gray-800">Cotizaciones para calcular</h3>
+                <a href="{{ route('cotizaciones.index', ['lista_precios' => 'proyecto']) }}" class="text-xs text-indigo-600 hover:underline">Ver todas con precios de proyecto</a>
+            </div>
+            <table class="min-w-full divide-y divide-gray-100 text-sm">
+                <thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr>
+                    <th class="px-4 py-2 text-left">Cotización</th><th class="px-4 py-2 text-left">Cliente</th><th class="px-4 py-2 text-left">Estado</th><th class="px-4 py-2 text-left">Lista</th><th class="px-4 py-2 text-right">Total</th><th></th>
+                </tr></thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($cotizaciones as $c)
+                        <tr>
+                            <td class="px-4 py-2 font-mono font-semibold">{{ $c->codigo }}</td>
+                            <td class="px-4 py-2">{{ $c->cliente?->nombre }}</td>
+                            <td class="px-4 py-2 capitalize">{{ $c->estado }}</td>
+                            <td class="px-4 py-2">{{ $c->lista_precios === 'proyecto' ? 'Proyecto' : 'Lista' }}</td>
+                            <td class="px-4 py-2 text-right">S/ {{ number_format($c->total, 2) }}</td>
+                            <td class="px-4 py-2 text-right"><a href="{{ route('cotizaciones.precios-proyecto', $c) }}" class="text-indigo-600 hover:underline"><i class="fas fa-calculator mr-1"></i>Precios de proyecto</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">No hay cotizaciones pendientes.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </body>
 </html>
