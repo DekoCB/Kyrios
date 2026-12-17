@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Almacen;
+use App\Models\CajaChica;
+use App\Models\CajaChicaMovimiento;
+use App\Models\Categoria;
+use App\Models\Cliente;
+use App\Models\CronogramaEvento;
+use App\Models\OpcionStock;
+use App\Models\Producto;
+use App\Models\ProductoImagen;
+use App\Models\ProductoVariante;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\CajaChicaService;
+use App\Support\CondicionesCotizacion;
+use App\Support\NombrePropio;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/** Cambio de código con confirmación, caja chica sin restricciones para Administración, Pendientes, nombres, equipo/ubicación en programas, moneda en condiciones, guardado de producto, orden de fotos y stock exacto. */
+class CambiosDiciembre17Test extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = $this->usuario(Role::ADMINISTRACION);
+        $this->actingAs($this->admin);
+    }
+
+    private function usuario(string $rol): User
+    {
+        return User::factory()->create(['role_id' => Role::firstOrCreate(['nombre' => $rol])->id, 'estado' => 'activo']);
+    }
+
+    private function producto(string $codigo = 'KY-T-1', int $stock = 0): array
+    {
+        $cat = Categoria::firstOrCreate(['codigo' => 'CAT-T'], ['nombre' => 'Cat', 'estado' => 'activo']);
+        $p = Producto::create(['codigo' => $codigo, 'nombre' => 'Producto ' . $codigo, 'categoria_id' => $cat->id, 'tipo_inventario' => 'cantidad', 'stock_maximo' => 100, 'estado' => 'activo']);
+        $v = ProductoVariante::create(['producto_id' => $p->id, 'sku' => $codigo, 'codigo_kyrios' => $codigo, 'stock_actual' => $stock, 'estado' => 'activo']);
+
+        return [$p, $v];
+    }
+
+    // ── 1 y 8. Edición de producto ───────────────────────────────────────
+
+    public function test_la_edicion_del_producto_tiene_el_boton_guardar_dentro_de_su_formulario_y_pide_confirmar_el_codigo(): void
+    {
+        [$p] = $this->producto();
+        $html = $this->get(route('inventario.productos.edit', $p))->assertOk()->getContent();
+        $this->assertStringContainsString('data-confirmar-cambio', $html);
+
+        $doc = new \DOMDocument();
+        @$doc->loadHTML($html);
+        $form = null;
+        foreach ($doc->getElementsByTagName('form') as $f) {
+            if (str_contains($f->getAttribute('action'), '/productos/' . $p->id) && strtoupper($f->getAttribute('method')) === 'POST'
+                && $f->getElementsByTagName('input')->length > 5) {
+                $form = $f;
+            }
+        }
+        $this->assertNotNull($form, 'no se encontró el formulario principal');
+        $this->assertSame(0, $form->getElementsByTagName('form')->length, 'no debe haber formularios anidados');
+        $botones = array_filter(iterator_to_array($form->getElementsByTagName('button')), fn ($b) => str_contains($b->textContent, 'Guardar'));
+        $this->assertNotEmpty($botones, 'el botón Guardar debe estar dentro del formulario');
+    }
+
+    // ── 2. Caja chica ────────────────────────────────────────────────────
+
+    public function test_administracion_edita_cualquier_gasto_aunque_este_aprobado_o_la_caja_cerrada(): void
+    {
+        Storage::fake(CajaChicaService::DISCO);
+        $tecnico = $this->usuario(Role::OPERACIONES);
+        $svc = app(CajaChicaService::class);
+        $caja = $svc->abrir(['tipo' => 'asignada', 'nombre' => 'Caja', 'responsable_id' => $tecnico->id, 'monto_inicial' => 100], $this->admin);
+        $mov = $svc->registrarGasto($caja, ['fecha' => today()->toDateString(), 'monto' => 30, 'categoria' => 'otros', 'concepto' => 'Taxi', 'tipo_comprobante' => 'sin_comprobante'], [], $tecnico);
+        $svc->revisar($mov, 'aprobar', null, $this->admin);
+        $svc->cerrar($caja->fresh());
+
+        $this->get(route('caja-chica.gasto.edit', $mov))->assertOk();
+        // monto mayor al saldo: Administración igual puede corregirlo
+        $this->put(route('caja-chica.gasto.update', $mov), ['fecha' => today()->toDateString(), 'monto' => 500, 'categoria' => 'otros', 'concepto' => 'Taxi corregido', 'tipo_comprobante' => 'sin_comprobante'])->assertSessionHasNoErrors();
+        $mov = $mov->fresh();
+        $this->assertSame('Taxi corregido', $mov->concepto);
+        $this->assertSame('aprobado', $mov->estado);
+
+        // el técnico no puede en ese estado
+        $this->actingAs($tecnico)->get(route('caja-chica.gasto.edit', $mov))->assertRedirect();
+    }
+
+    // ── 3. Pendientes ────────────────────────────────────────────────────
+
+    public function test_el_dashboard_muestra_pendientes_de_clientes_y_productos(): void
+    {
+        Cliente::create(['nombre' => 'Sin Documento', 'tipo_cliente' => 'empresa', 'estado' => 'activo']);
+        $this->producto('KY-P-1', 3);
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-pendientes', false)->assertSee('Clientes sin DNI ni RUC')->assertSee('Variantes con stock y sin precio de venta');
+
+        // Ventas/Operaciones no ven datos que no pueden completar
+        $this->actingAs($this->usuario(Role::OPERACIONES))->get(route('operaciones.dashboard'))->assertOk()->assertDontSee('Clientes sin DNI ni RUC');
+    }
+
+    // ── 4. Nombres con iniciales en mayúscula ────────────────────────────
+
+    public function test_los_nombres_de_clientes_se_guardan_con_iniciales_en_mayuscula(): void
+    {
+        $this->assertSame('Juan Pérez De La Cruz', NombrePropio::formatear('JUAN PÉREZ DE LA CRUZ'));
+        $this->assertSame('Kyrios Luces S.A.C.', NombrePropio::formatear('kyrios luces s.a.c.'));
+        $c = Cliente::create(['nombre' => 'MARÍA LÓPEZ', 'contacto' => 'pedro gómez', 'tipo_cliente' => 'persona', 'estado' => 'activo']);
+        $this->assertSame('María López', $c->fresh()->nombre);
+        $this->assertSame('Pedro Gómez', $c->fresh()->contacto);
+    }
+
+    public function test_el_comando_de_normalizar_solo_cambia_con_aplicar(): void
+    {
+        $id = \DB::table('clientes')->insertGetId(['nombre' => 'ACME PERU', 'estado' => 'activo', 'created_at' => now(), 'updated_at' => now()]);
+        $this->artisan('clientes:normalizar-nombres')->assertSuccessful();
+        $this->assertSame('ACME PERU', \DB::table('clientes')->where('id', $id)->value('nombre'));
+        $this->artisan('clientes:normalizar-nombres', ['--aplicar' => true])->assertSuccessful();
+        $this->assertSame('Acme Peru', \DB::table('clientes')->where('id', $id)->value('nombre'));
+    }
+
+    // ── 5 y 6. Programas: equipo, distrito y provincia ───────────────────
+
+    public function test_un_programa_guarda_equipo_distrito_y_provincia_y_el_equipo_lo_ve(): void
+    {
+        $jefe = $this->usuario(Role::OPERACIONES);
+        $ayudante = $this->usuario(Role::OPERACIONES);
+        $ajeno = $this->usuario(Role::OPERACIONES);
+
+        $this->post(route('cronograma.store'), [
+            'tipo' => 'instalacion', 'titulo' => 'Instalar torre', 'fecha' => today()->addDay()->toDateString(),
+            'responsable_id' => $jefe->id, 'equipo' => [$ayudante->id, $jefe->id],
+            'direccion' => 'Av. Perú 123', 'distrito' => 'Surco', 'provincia' => 'Lima',
+        ])->assertSessionHasNoErrors();
+
+        $e = CronogramaEvento::firstOrFail();
+        $this->assertSame('Surco', $e->distrito);
+        $this->assertSame('Lima', $e->provincia);
+        $this->assertSame('Av. Perú 123, Surco, Lima', $e->ubicacion);
+        $this->assertSame([$ayudante->id], $e->equipo()->pluck('users.id')->all(), 'el responsable no entra en su propio equipo');
+
+        $this->actingAs($ayudante)->get(route('cronograma.index', ['mes' => $e->fecha->format('Y-m')]))->assertOk()->assertSee('Instalar torre');
+        $this->actingAs($ajeno)->get(route('cronograma.index', ['mes' => $e->fecha->format('Y-m')]))->assertOk()->assertDontSee('Instalar torre');
+        $this->assertSame(1, $ayudante->notifications()->count(), 'el trabajador recibe aviso');
+
+        // al editar se puede quitar al equipo
+        $this->actingAs($this->admin)->put(route('cronograma.update', $e), ['tipo' => 'instalacion', 'titulo' => 'Instalar torre', 'fecha' => $e->fecha->toDateString(), 'responsable_id' => $jefe->id])->assertSessionHasNoErrors();
+        $this->assertSame(0, $e->equipo()->count());
+    }
+
+    // ── 7. Moneda en condiciones comerciales ─────────────────────────────
+
+    public function test_las_condiciones_dicen_la_moneda_correcta(): void
+    {
+        $c = CondicionesCotizacion::class;
+        $soles = $c::conCuenta($c::porDefecto('PEN'), 'PEN');
+        $dolares = $c::conCuenta($c::porDefecto('PEN'), 'USD');
+        $this->assertStringContainsString('Precios en soles (PEN) e incluyen IGV.', $soles);
+        $this->assertStringContainsString('Precios en dólares (US$) e incluyen IGV.', $dolares);
+        $this->assertStringNotContainsString('Precios en soles', $dolares);
+        $this->assertSame('Pago a 30 días', $c::conCuenta('Pago a 30 días', 'USD'));
+    }
+
+    // ── 9. Orden de fotos ────────────────────────────────────────────────
+
+    public function test_se_puede_cambiar_el_orden_de_las_fotos_de_una_variante(): void
+    {
+        [, $v] = $this->producto('KY-F-1');
+        $ids = [];
+        foreach ([1, 2, 3] as $n) {
+            $ids[$n] = $v->imagenes()->create(['producto_id' => $v->producto_id, 'ruta' => "x/{$n}.jpg", 'orden' => $n, 'es_principal' => $n === 1])->id;
+        }
+        $this->postJson(route('inventario.productos.variantes.imagenes.orden', $v), ['ids' => [$ids[3], $ids[1], $ids[2]]])->assertOk();
+        $this->assertSame([$ids[3], $ids[1], $ids[2]], $v->imagenes()->orderBy('orden')->pluck('id')->all());
+        $this->assertSame([1, 2, 3], $v->imagenes()->orderBy('orden')->pluck('orden')->all());
+
+        // fotos de otra variante: rechazado
+        [, $otra] = $this->producto('KY-F-2');
+        $ajena = $otra->imagenes()->create(['producto_id' => $otra->producto_id, 'ruta' => 'x/a.jpg', 'orden' => 1])->id;
+        $this->postJson(route('inventario.productos.variantes.imagenes.orden', $v), ['ids' => [$ajena]])->assertStatus(422);
+    }
+
+    public function test_pegar_una_imagen_la_sube_y_responde_json(): void
+    {
+        Storage::fake('public');
+        [, $v] = $this->producto('KY-F-3');
+        $this->postJson(route('inventario.productos.variantes.imagenes.store', $v), ['imagenes' => [UploadedFile::fake()->image('pegada.png', 200, 200)]])->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame(1, $v->imagenes()->count());
+        $this->get(route('inventario.productos.fotos', $v->producto_id))->assertOk()->assertSee('data-fotos-lista', false);
+    }
+
+    // ── 10. Stock exacto ─────────────────────────────────────────────────
+
+    public function test_filtrar_por_cantidad_exacta_y_administrar_la_lista(): void
+    {
+        $this->producto('KY-S-5', 5);
+        $this->producto('KY-S-7', 7);
+
+        $this->assertContains(5, OpcionStock::cantidades());
+        $r = $this->get(route('inventario.productos.index', ['stock_estado' => 'n:5']))->assertOk();
+        $r->assertSee('KY-S-5')->assertDontSee('KY-S-7');
+        $this->get(route('inventario.productos.index'))->assertSee('Exactamente 5');
+
+        $this->post(route('inventario.productos.cantidades-stock.store'), ['cantidad' => 7])->assertSessionHasNoErrors();
+        $this->assertContains(7, OpcionStock::cantidades());
+        $this->get(route('inventario.productos.index', ['stock_estado' => 'n:7']))->assertSee('KY-S-7')->assertDontSee('KY-S-5');
+        $this->delete(route('inventario.productos.cantidades-stock.destroy', 7))->assertSessionHasNoErrors();
+        $this->assertNotContains(7, OpcionStock::cantidades());
+    }
+}

@@ -140,7 +140,7 @@ class ClientesProspectosTest extends TestCase
 
         $ok = Cliente::where('numero_documento', '41340629')->first();
         $this->assertSame('ok', $ok->verificacion);
-        $this->assertSame('LEE POLICK CESAR ALEJANDRO', $ok->nombre);
+        $this->assertSame('Lee Polick Cesar Alejandro', $ok->nombre);
 
         $dif = Cliente::where('numero_documento', '11112222')->first();
         $this->assertSame('discrepancia', $dif->verificacion);

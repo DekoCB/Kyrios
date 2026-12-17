@@ -68,7 +68,7 @@ class ClientesDuplicadosYAprobacionTest extends TestCase
         $this->assertNotNull(Cliente::find($otro->id));
         $a = Aprobacion::deClientes()->firstOrFail();
         $this->assertSame('cliente_eliminacion', $a->accion);
-        $this->assertStringContainsString('Otro cliente', $a->titulo);
+        $this->assertStringContainsString('Otro Cliente', $a->titulo);
     }
 
     public function test_las_bandejas_separan_productos_y_clientes_y_aprobar_elimina_al_cliente(): void
@@ -80,8 +80,8 @@ class ClientesDuplicadosYAprobacionTest extends TestCase
         Aprobacion::create(['accion' => 'producto_nuevo', 'ruta' => 'productos.store', 'titulo' => 'Producto nuevo: X', 'solicitante_id' => $contador->id]);
 
         $this->como('Administración');
-        $this->get(route('aprobaciones.clientes'))->assertOk()->assertSee('Eliminar cliente: Para borrar')->assertDontSee('Producto nuevo: X');
-        $this->get(route('aprobaciones.index'))->assertOk()->assertSee('Producto nuevo: X')->assertDontSee('Eliminar cliente: Para borrar');
+        $this->get(route('aprobaciones.clientes'))->assertOk()->assertSee('Eliminar cliente: Para Borrar')->assertDontSee('Producto nuevo: X');
+        $this->get(route('aprobaciones.index'))->assertOk()->assertSee('Producto nuevo: X')->assertDontSee('Eliminar cliente: Para Borrar');
 
         $this->post(route('aprobaciones.aprobar', $a))->assertRedirect(route('aprobaciones.clientes'))->assertSessionHas('success');
         $this->assertNull(Cliente::find($cliente->id));

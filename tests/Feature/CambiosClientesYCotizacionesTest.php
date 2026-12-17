@@ -235,8 +235,8 @@ class CambiosClientesYCotizacionesTest extends TestCase
         $c = Cliente::create(['nombre' => 'Sin codigo', 'estado' => 'activo']);
         $c->forceFill(['codigo' => null])->save();
 
-        $this->get(route('clientes.index'))->assertOk()->assertDontSee('Sin codigo');
-        $this->get(route('clientes.index', ['base' => 'completa']))->assertOk()->assertSee('Sin codigo')->assertSee('Sin ID');
+        $this->get(route('clientes.index'))->assertOk()->assertDontSee('Sin Codigo');
+        $this->get(route('clientes.index', ['base' => 'completa']))->assertOk()->assertSee('Sin Codigo')->assertSee('Sin ID');
         $this->get(route('clientes.show', $c))->assertOk();
     }
 
@@ -262,7 +262,7 @@ class CambiosClientesYCotizacionesTest extends TestCase
         $this->assertSame(1, Cliente::count());
         $c = Cliente::first();
         $this->assertSame($empresa->id, $c->id);
-        $this->assertSame('BOSCH ARQUITECTOS PERU S.R.L.', $c->nombre);
+        $this->assertSame('Bosch Arquitectos Peru S.R.L.', $c->nombre);
         $this->assertSame('Victor Vargas Miranda', $c->contacto);
         $this->assertSame('KYR872', $c->codigo);
         $this->assertSame('987654321', $c->telefono);
@@ -403,7 +403,7 @@ class CambiosClientesYCotizacionesTest extends TestCase
         $this->assertSame('Duque', $h->getCell('G3')->getValue());
         $this->assertSame('993501534', (string) $h->getCell('J3')->getValue());
         $this->assertSame('20100334381', (string) $h->getCell('T3')->getValue(), 'RUC');
-        $this->assertSame('COMINTER S.A.C.', $h->getCell('U3')->getValue(), 'EMPRESA');
+        $this->assertSame('Cominter S.A.C.', $h->getCell('U3')->getValue(), 'EMPRESA');
         $this->assertSame('AV. CAMINO REAL 348', $h->getCell('Z3')->getValue(), 'DIRECCIÓN EMPRESA');
         $this->assertSame('rsanchez@cominterperu.com', $h->getCell('AA3')->getValue(), 'CORREO EMPRESA');
         $this->assertSame('En seguimiento', $h->getCell('AK3')->getValue(), 'SITUACIÓN');

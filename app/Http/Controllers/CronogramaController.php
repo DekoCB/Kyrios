@@ -33,12 +33,13 @@ class CronogramaController extends Controller
     {
         $q = CronogramaEvento::query();
 
-        return $this->programa() ? $q : $q->where('responsable_id', auth()->id());
+        return $this->programa() ? $q : $q->where(fn ($w) => $w->where('responsable_id', auth()->id())
+            ->orWhereHas('equipo', fn ($e) => $e->where('users.id', auth()->id())));
     }
 
     private function autorizarVer(CronogramaEvento $evento): void
     {
-        abort_unless($this->programa() || $evento->responsable_id === auth()->id(), 403);
+        abort_unless($this->programa() || $evento->responsable_id === auth()->id() || $evento->equipo()->where('users.id', auth()->id())->exists(), 403);
     }
 
     private function reglas(): array
@@ -52,6 +53,10 @@ class CronogramaController extends Controller
             'pedido_id'      => 'nullable|exists:pedidos,id',
             'venta_id'       => 'nullable|exists:ventas,id',
             'direccion'      => 'nullable|string|max:255',
+            'distrito'       => 'nullable|string|max:80',
+            'provincia'      => 'nullable|string|max:80',
+            'equipo'         => 'nullable|array|max:30',
+            'equipo.*'       => 'integer|exists:users,id',
             'fecha'          => 'required|date',
             'hora'           => 'nullable|date_format:H:i',
             'hora_fin'       => 'nullable|date_format:H:i|after:hora',
@@ -64,7 +69,7 @@ class CronogramaController extends Controller
     {
         $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('mes')) ? Carbon::createFromFormat('Y-m-d', $request->query('mes') . '-01') : today()->startOfMonth();
 
-        $consulta = $this->visibles()->with(['cliente', 'responsable', 'pedido', 'venta', 'tareas.asignado:id,name'])->whereBetween('fecha', [$mes->copy()->startOfMonth(), $mes->copy()->endOfMonth()]);
+        $consulta = $this->visibles()->with(['cliente', 'responsable', 'equipo:id,name', 'pedido', 'venta', 'tareas.asignado:id,name'])->whereBetween('fecha', [$mes->copy()->startOfMonth(), $mes->copy()->endOfMonth()]);
         if (array_key_exists((string) $request->tipo, CronogramaEvento::tipos())) {
             $consulta->where('tipo', $request->tipo);
         }
@@ -120,6 +125,7 @@ class CronogramaController extends Controller
             'tipos'        => CronogramaOpcion::activas('tipo'),
             'origenes'     => CronogramaOpcion::activas('origen'),
             'responsables' => User::with('role:id,nombre')->where('estado', 'activo')->whereHas('role', fn ($q) => $q->whereIn('nombre', [Role::ADMINISTRACION, Role::LOGISTICA, Role::OPERACIONES, Role::PROYECTOS]))->orderBy('name')->get(['id', 'name', 'role_id']),
+            'personal'     => User::with('role:id,nombre')->where('estado', 'activo')->whereHas('role', fn ($q) => $q->where('nombre', '!=', Role::CLIENTE))->orderBy('name')->get(['id', 'name', 'role_id']),
             'ordenes'      => Pedido::whereIn('estado', ['pendiente', 'aprobado'])->latest('id')->limit(100)->get(['id', 'codigo']),
         ]);
     }
@@ -163,7 +169,11 @@ class CronogramaController extends Controller
     public function store(Request $request)
     {
         $datos = $this->normalizarRelacion($request->validate($this->reglas()));
+        $equipo = $this->equipoValido($datos);
+        unset($datos['equipo']);
         $evento = CronogramaEvento::create($datos + ['estado' => 'programado', 'creado_por' => $request->user()->id]);
+        $evento->equipo()->sync($equipo);
+        $this->avisarEquipo($evento, $equipo);
 
         // Quien va a instalar o entregar se entera apenas se le asigna
         $this->avisarAsignacion($evento);
@@ -193,7 +203,12 @@ class CronogramaController extends Controller
         }
         $datos = $request->validate($reglas);
         $datos = $this->normalizarRelacion($datos);
+        $equipo = $this->equipoValido($datos);
+        unset($datos['equipo']);
         $evento->update($datos);
+        $nuevos = array_diff($equipo, $evento->equipo()->pluck('users.id')->all());
+        $evento->equipo()->sync($equipo);
+        $this->avisarEquipo($evento, $nuevos);
 
         if ($evento->responsable_id !== $anterior) {
             $this->avisarAsignacion($evento);
@@ -323,6 +338,37 @@ class CronogramaController extends Controller
         $filas = CronogramaEvento::whereKey($evento->id)->where('estado', 'programado')->update(['estado' => 'cancelado', 'updated_at' => now()]);
 
         return back()->with($filas ? 'success' : 'error', $filas ? 'Cancelado.' : 'Solo se pueden cancelar los eventos programados.');
+    }
+
+    /** Ids del equipo: personas activas, sin repetir y sin el propio responsable. */
+    private function equipoValido(array $datos): array
+    {
+        $ids = array_map('intval', (array) ($datos['equipo'] ?? []));
+        if (!$ids) {
+            return [];
+        }
+
+        return User::where('estado', 'activo')->whereIn('id', $ids)
+            ->when(!empty($datos['responsable_id']), fn ($q) => $q->where('id', '!=', (int) $datos['responsable_id']))
+            ->pluck('id')->all();
+    }
+
+    /** Los trabajadores que se suman a una actividad reciben el aviso. */
+    private function avisarEquipo(CronogramaEvento $evento, array $ids): void
+    {
+        $ids = array_values(array_diff($ids, [auth()->id()]));
+        if (!$ids) {
+            return;
+        }
+        foreach (User::whereIn('id', $ids)->get() as $u) {
+            app(AlertaService::class)->avisar([], new AvisoSistema(
+                "cron-equipo:{$evento->id}:{$u->id}",
+                'Te sumaron a una actividad: ' . $evento->tipo_nombre,
+                "{$evento->titulo}: {$evento->fecha->format('d/m/Y')}" . ($evento->horario ? " · {$evento->horario}" : '') . ($evento->responsable ? ". Responsable: {$evento->responsable->name}." : '.'),
+                route('cronograma.index', ['mes' => $evento->fecha->format('Y-m')], false),
+                'info'
+            ), [$u], unaVez: true);
+        }
     }
 
     private function avisarAsignacion(CronogramaEvento $evento): void

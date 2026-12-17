@@ -371,6 +371,9 @@ Route::middleware('auth')->group(function () {
 
         // VARIANTES DE PRODUCTOS
         Route::middleware('role:Administración,Logística')->group(function () {
+            Route::post('/productos/cantidades-stock', [ProductoController::class, 'guardarCantidadStock'])->name('productos.cantidades-stock.store');
+            Route::delete('/productos/cantidades-stock/{cantidad}', [ProductoController::class, 'eliminarCantidadStock'])->whereNumber('cantidad')->name('productos.cantidades-stock.destroy');
+            Route::post('/productos/variantes/{variante}/imagenes/orden', [ProductoController::class, 'ordenarImagenes'])->name('productos.variantes.imagenes.orden');
             Route::get('/productos/{producto}/variantes', [ProductoController::class, 'variantes'])->name('productos.variantes');
             Route::get('/productos/{producto}/fotos', [ProductoController::class, 'fotos'])->name('productos.fotos');
             Route::get('/productos/{producto}/ficha-tecnica/editar', [ProductoController::class, 'fichaEditar'])->name('productos.ficha.editar');

@@ -96,9 +96,34 @@
             <div class="md:col-span-2">
                 <x-selector-responsable :usuarios="$responsables" :selected="$v('responsable_id')" etiqueta="Responsable" vacio="Sin asignar" />
             </div>
+            {{-- Trabajadores a cargo del responsable en esta actividad --}}
+            @php $equipoActual = array_map('strval', (array) old('equipo', $evento?->equipo->pluck('id')->all() ?? [])); @endphp
+            <div class="md:col-span-2" x-data="{ q: '', elegidos: @js($equipoActual) }">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Trabajadores a cargo del responsable</label>
+                <p class="text-xs text-gray-500 mb-2">Marque a quienes trabajan con el responsable en esta actividad: reciben un aviso y la ven en su calendario.</p>
+                <input type="text" x-model="q" placeholder="Buscar trabajador…" class="{{ $clase }} mb-2" data-equipo-buscar>
+                <div class="max-h-44 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100" data-equipo>
+                    @foreach($personal as $p)
+                        <label class="flex items-center gap-3 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-50" x-show="!q || '{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($p->name)) }}'.includes(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))">
+                            <input type="checkbox" name="equipo[]" value="{{ $p->id }}" x-model="elegidos" class="rounded border-gray-300">
+                            <span class="flex-1">{{ $p->name }}</span>
+                            <span class="text-xs text-gray-400">{{ $p->role?->nombre }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <p class="text-xs text-gray-500 mt-1" x-show="elegidos.length" x-cloak><span x-text="elegidos.length"></span> trabajador(es) a cargo.</p>
+            </div>
             <div class="md:col-span-2">
                 <label for="direccion" class="block text-sm font-medium text-gray-700 mb-2">Dirección</label>
                 <input id="direccion" type="text" name="direccion" value="{{ $v('direccion') }}" maxlength="255" class="{{ $clase }}">
+            </div>
+            <div>
+                <label for="distrito" class="block text-sm font-medium text-gray-700 mb-2">Distrito</label>
+                <input id="distrito" type="text" name="distrito" value="{{ $v('distrito') }}" maxlength="80" class="{{ $clase }}" placeholder="Ej. Surco">
+            </div>
+            <div>
+                <label for="provincia" class="block text-sm font-medium text-gray-700 mb-2">Provincia</label>
+                <input id="provincia" type="text" name="provincia" value="{{ $v('provincia') }}" maxlength="80" class="{{ $clase }}" placeholder="Ej. Lima">
             </div>
 
             {{-- Relación: venta, auspicio, consignación o donación (administrable) --}}

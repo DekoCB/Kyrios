@@ -162,3 +162,34 @@ document.addEventListener('submit', (e) => {
     }
     pedir(e, form, e.submitter);
 }, true);
+
+// ── data-confirmar-cambio="mensaje": pide confirmar al guardar si el campo cambió (ej. el código de un producto) ──
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+    if (form.dataset.kyrCambioOk) {
+        delete form.dataset.kyrCambioOk;
+        return;
+    }
+    const cambiados = [...form.querySelectorAll('[data-confirmar-cambio]')].filter((c) => (
+        c.type === 'checkbox' || c.type === 'radio' ? c.checked !== c.defaultChecked : c.value.trim() !== c.defaultValue.trim()
+    ));
+    if (!cambiados.length) {
+        return;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const submitter = e.submitter;
+    window.kyrConfirm(cambiados.map((c) => c.dataset.confirmarCambio).join('\n\n'), {
+        titulo: 'Confirmar cambio',
+        aceptar: 'Sí, cambiar',
+        peligro: false,
+    }).then((ok) => {
+        if (ok) {
+            form.dataset.kyrCambioOk = '1';
+            form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+        }
+    });
+}, true);

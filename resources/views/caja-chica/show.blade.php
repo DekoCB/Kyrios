@@ -171,7 +171,7 @@
                                 @if($m->tipo === 'gasto' && $m->estado !== 'rechazado' && ($esAdmin || $m->user_id === auth()->id()))
                                     <a href="{{ route('caja-chica.recibo', $m) }}" target="_blank" class="text-amber-600 hover:text-amber-800 mr-2" title="Recibo de pago"><i class="fas fa-receipt"></i></a>
                                 @endif
-                                @if($puedeTocar && $m->tipo === 'gasto')
+                                @if(($puedeTocar || $esAdmin) && $m->tipo === 'gasto')
                                     <a href="{{ route('caja-chica.gasto.edit', $m) }}" class="text-yellow-600 hover:text-yellow-800 mr-2" title="Editar"><i class="fas fa-edit"></i></a>
                                 @endif
                                 @if($puedeTocar)

@@ -15,6 +15,7 @@
     <div class="md:ml-64 p-4 md:p-8">
         <x-header title="Panel de Proyectos" subtitle="Bienvenido, {{ auth()->user()->name }}" />
         <x-tareas-hoy />
+        <x-pendientes />
         <x-cumpleanos />
 
         <div class="bg-white rounded-lg shadow-md p-6 flex flex-wrap justify-center gap-3 text-sm">

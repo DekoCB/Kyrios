@@ -131,6 +131,11 @@ class ProductoController extends Controller
                 case 'sin_stock':
                     $query->sinStock();
                     break;
+                default:
+                    // «n:5» = exactamente 5 unidades (cantidades de la lista que administra el usuario)
+                    if (preg_match('/^n:(\d{1,6})$/', (string) $request->stock_estado, $m)) {
+                        $query->whereRaw(Producto::SQL_STOCK_REAL . ' = ?', [(int) $m[1]]);
+                    }
             }
         }
 
@@ -159,7 +164,23 @@ class ProductoController extends Controller
 
         $filtros = $this->opcionesFiltrosKyrios();
 
-        return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros', 'porVariante', 'filas'));
+        return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros', 'porVariante', 'filas') + ['cantidadesStock' => \App\Models\OpcionStock::cantidades()]);
+    }
+
+    /** Agrega una cantidad a la lista «Stock exacto» del listado de productos. */
+    public function guardarCantidadStock(Request $request)
+    {
+        $d = $request->validate(['cantidad' => 'required|integer|min:0|max:999999']);
+        \App\Models\OpcionStock::firstOrCreate(['cantidad' => (int) $d['cantidad']]);
+
+        return back()->with('success', 'Cantidad agregada a la lista.');
+    }
+
+    public function eliminarCantidadStock(int $cantidad)
+    {
+        \App\Models\OpcionStock::where('cantidad', $cantidad)->delete();
+
+        return back()->with('success', 'Cantidad quitada de la lista.');
     }
 
     /**
@@ -191,6 +212,8 @@ class ProductoController extends Controller
             $consulta->whereRaw("{$stock} between 1 and productos.stock_minimo");
         } elseif ($request->stock_estado === 'sin_stock') {
             $consulta->whereRaw("{$stock} <= 0");
+        } elseif (preg_match('/^n:(\d{1,6})$/', (string) $request->stock_estado, $m)) {
+            $consulta->whereRaw("{$stock} = ?", [(int) $m[1]]);
         }
 
         $almacenId = $request->filled('almacen_id') ? (int) $request->almacen_id : null;
@@ -1236,6 +1259,10 @@ public function storeImagenes(Request $request, ProductoVariante $variante)
     $libres = ProductoImagen::MAX_POR_VARIANTE - $existentes;
 
     if (count($archivos) > $libres) {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => "Esta variante admite máximo {$libres} imagen(es) más."], 422);
+        }
+
         return back()->with('error', sprintf(
             'Cada variante admite máximo %d imágenes. Tiene %d y intentó agregar %d.',
             ProductoImagen::MAX_POR_VARIANTE, $existentes, count($archivos)
@@ -1255,7 +1282,34 @@ public function storeImagenes(Request $request, ProductoVariante $variante)
         ]);
     }
 
+    if ($request->expectsJson()) {
+        return response()->json(['ok' => true]);
+    }
+
     return back()->with('success', 'Imágenes agregadas a ' . ($variante->codigo_kyrios ?? $variante->sku));
+}
+
+/** POST /inventario/productos/variantes/{variante}/imagenes/orden — ids de las fotos en el orden nuevo. */
+public function ordenarImagenes(Request $request, ProductoVariante $variante)
+{
+    $datos = $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'integer']);
+    $propias = $variante->imagenes()->pluck('id')->all();
+    $ids = array_values(array_unique(array_map('intval', $datos['ids'])));
+    abort_if(array_diff($ids, $propias) !== [], 422, 'Hay fotos que no son de esta variante.');
+    // las no mencionadas quedan al final, en su orden actual
+    $ids = array_merge($ids, array_values(array_diff($variante->imagenes()->orderBy('orden')->pluck('id')->all(), $ids)));
+
+    \Illuminate\Support\Facades\DB::transaction(function () use ($variante, $ids) {
+        // primero valores temporales para no chocar con unique(variante_id, orden)
+        foreach ($ids as $i => $id) {
+            $variante->imagenes()->where('id', $id)->update(['orden' => 100 + $i]);
+        }
+        foreach ($ids as $i => $id) {
+            $variante->imagenes()->where('id', $id)->update(['orden' => $i + 1]);
+        }
+    });
+
+    return response()->json(['ok' => true]);
 }
 
 /** DELETE /inventario/productos/imagenes/{imagen} */

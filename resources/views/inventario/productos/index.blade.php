@@ -151,7 +151,32 @@
                             <option value="">Todos</option>
                             <option value="bajo" {{ request('stock_estado') == 'bajo' ? 'selected' : '' }}>Stock Bajo</option>
                             <option value="sin_stock" {{ request('stock_estado') == 'sin_stock' ? 'selected' : '' }}>Sin Stock</option>
+                            @if(!empty($cantidadesStock))
+                                <optgroup label="Cantidad exacta">
+                                    @foreach($cantidadesStock as $n)
+                                        <option value="n:{{ $n }}" {{ request('stock_estado') === 'n:'.$n ? 'selected' : '' }}>Exactamente {{ $n }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
                         </select>
+                        @if($canEdit)
+                            <details class="mt-1 text-xs" data-lista-stock>
+                                <summary class="cursor-pointer text-blue-700 hover:underline">Gestionar lista de cantidades</summary>
+                                <div class="mt-2 p-2 border border-gray-200 rounded-lg bg-gray-50 space-y-2">
+                                    <div class="flex flex-wrap gap-1">
+                                        @foreach($cantidadesStock as $n)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white border rounded-full">{{ $n }}
+                                                <button type="submit" form="quitar-cantidad-{{ $n }}" class="text-red-500 hover:text-red-700" title="Quitar">&times;</button>
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                    <div class="flex gap-1">
+                                        <input type="number" min="0" max="999999" name="cantidad" form="agregar-cantidad" required id="nueva-cantidad-stock" placeholder="Nueva cantidad" class="flex-1 px-2 py-1 border border-gray-300 rounded">
+                                        <button type="submit" form="agregar-cantidad" class="px-2 py-1 bg-blue-900 text-white rounded">Agregar</button>
+                                    </div>
+                                </div>
+                            </details>
+                        @endif
                     </div>
                 </div>
 
@@ -243,6 +268,13 @@
                     </button>
                 </div>
             </form>
+            @if($canEdit)
+                {{-- Formularios de la lista «Stock exacto» (fuera del formulario de filtros: no se pueden anidar) --}}
+                <form id="agregar-cantidad" method="POST" action="{{ route('inventario.productos.cantidades-stock.store') }}" class="hidden">@csrf</form>
+                @foreach($cantidadesStock as $n)
+                    <form id="quitar-cantidad-{{ $n }}" method="POST" action="{{ route('inventario.productos.cantidades-stock.destroy', $n) }}" class="hidden">@csrf @method('DELETE')</form>
+                @endforeach
+            @endif
         </div>
 
         <!-- Tabla de Productos -->

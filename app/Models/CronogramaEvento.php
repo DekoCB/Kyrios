@@ -8,7 +8,7 @@ class CronogramaEvento extends Model
 {
     protected $table = 'cronograma_eventos';
 
-    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'estado', 'notas', 'creado_por',
+    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'distrito', 'provincia', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'estado', 'notas', 'creado_por',
         'fecha_original', 'reagendaciones', 'motivo_reagenda'];
 
     protected $casts = ['fecha' => 'date', 'fecha_original' => 'date'];
@@ -76,6 +76,20 @@ class CronogramaEvento extends Model
     public function responsable()
     {
         return $this->belongsTo(User::class, 'responsable_id');
+    }
+
+    /** Trabajadores a cargo del responsable en esta actividad. */
+    public function equipo()
+    {
+        return $this->belongsToMany(User::class, 'cronograma_evento_equipo', 'cronograma_evento_id', 'user_id')->withTimestamps();
+    }
+
+    /** «Av. Perú 123, Surco, Lima» */
+    public function getUbicacionAttribute(): ?string
+    {
+        $t = collect([$this->direccion, $this->distrito, $this->provincia])->filter(fn ($x) => filled($x))->implode(', ');
+
+        return $t !== '' ? $t : null;
     }
 
     public function creador()

@@ -31,7 +31,7 @@
         @endif
 
         <div class="flex items-center justify-between mb-4">
-            <p class="text-sm text-gray-600">Marca las fotos que quieres imprimir. La estrella indica la foto principal de la variante.</p>
+            <p class="text-sm text-gray-600">Marca las fotos que quieres imprimir. La estrella indica la foto principal. Arrastra una foto (o usa las flechas) para cambiar el orden. Con <kbd class="px-1 border rounded">Ctrl</kbd>+<kbd class="px-1 border rounded">V</kbd> pegas una imagen copiada en la variante bajo el cursor; con <kbd class="px-1 border rounded">Ctrl</kbd>+<kbd class="px-1 border rounded">C</kbd> copias la foto seleccionada (clic sobre ella).</p>
             <button type="button" onclick="abrirModalFotos()" class="px-4 py-2 bg-blue-900 text-white rounded-lg hover:bg-blue-800 text-sm"><i class="fas fa-print mr-2"></i>Imprimir fotos</button>
         </div>
 
@@ -46,9 +46,9 @@
                         </div>
                         <span class="text-xs text-gray-500"><i class="fas fa-images mr-1"></i>{{ $imgs->count() }}/{{ $max }}</span>
                     </div>
-                    <div class="p-5 flex flex-wrap gap-4">
+                    <div class="p-5 flex flex-wrap gap-4" data-fotos-lista data-orden-url="{{ route('inventario.productos.variantes.imagenes.orden', $variante) }}" data-subir-url="{{ route('inventario.productos.variantes.imagenes.store', $variante) }}" data-libres="{{ $max - $imgs->count() }}">
                         @foreach($imgs as $img)
-                            <div class="w-40">
+                            <div class="w-40 foto-item" data-foto="{{ $img->id }}" data-url="{{ $img->url }}" draggable="true" tabindex="0">
                                 <label class="block cursor-pointer">
                                     <div class="relative">
                                         <img src="{{ $img->url }}" alt="Foto {{ $img->orden }}" class="h-40 w-40 rounded-lg object-cover border-2 {{ $img->es_principal ? 'border-indigo-500' : 'border-gray-200' }}">
@@ -60,6 +60,8 @@
                                     </span>
                                 </label>
                                 <div class="mt-1 flex items-center gap-3 text-xs">
+                                    <button type="button" data-mover="-1" title="Mover antes" class="text-gray-500 hover:text-gray-900"><i class="fas fa-arrow-left"></i></button>
+                                    <button type="button" data-mover="1" title="Mover después" class="text-gray-500 hover:text-gray-900"><i class="fas fa-arrow-right"></i></button>
                                     @unless($img->es_principal)
                                         <form action="{{ route('inventario.productos.imagenes.principal', $img) }}" method="POST">@csrf<button class="text-indigo-700 hover:underline"><i class="fas fa-star mr-1"></i>Principal</button></form>
                                     @endunless
@@ -149,6 +151,82 @@
     </div>
 
     <script>
+        // ---- Orden, pegado y copiado de fotos ----
+        (function () {
+            const token = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
+            const listas = () => document.querySelectorAll('[data-fotos-lista]');
+            let ultima = null, arrastrada = null, seleccionada = null;
+
+            const guardarOrden = lista => {
+                const ids = [...lista.querySelectorAll('.foto-item')].map(e => e.dataset.foto);
+                return fetch(lista.dataset.ordenUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) })
+                    .then(r => { if (!r.ok) throw new Error(); }).catch(() => { alert('No se pudo guardar el nuevo orden. Recargue la página.'); });
+            };
+
+            document.addEventListener('click', e => {
+                const b = e.target.closest('[data-mover]');
+                if (b) {
+                    const item = b.closest('.foto-item'), lista = item.parentElement, d = parseInt(b.dataset.mover);
+                    const hermano = d < 0 ? item.previousElementSibling : item.nextElementSibling;
+                    if (hermano && hermano.classList.contains('foto-item')) {
+                        d < 0 ? lista.insertBefore(item, hermano) : lista.insertBefore(hermano, item);
+                        guardarOrden(lista).then(() => location.reload());
+                    }
+                    return;
+                }
+                const f = e.target.closest('.foto-item');
+                document.querySelectorAll('.foto-item.ring-2').forEach(x => x.classList.remove('ring-2', 'ring-indigo-400'));
+                seleccionada = null;
+                if (f && !e.target.closest('input,form,button,a')) { f.classList.add('ring-2', 'ring-indigo-400'); seleccionada = f; }
+            });
+
+            document.addEventListener('dragstart', e => { const f = e.target.closest?.('.foto-item'); if (f) { arrastrada = f; e.dataTransfer.effectAllowed = 'move'; } });
+            document.addEventListener('dragover', e => { if (arrastrada && e.target.closest?.('.foto-item')?.parentElement === arrastrada.parentElement) e.preventDefault(); });
+            document.addEventListener('drop', e => {
+                const destino = e.target.closest?.('.foto-item');
+                if (!arrastrada || !destino || destino === arrastrada || destino.parentElement !== arrastrada.parentElement) { arrastrada = null; return; }
+                e.preventDefault();
+                const lista = destino.parentElement, hijos = [...lista.querySelectorAll('.foto-item')];
+                hijos.indexOf(arrastrada) < hijos.indexOf(destino) ? destino.after(arrastrada) : destino.before(arrastrada);
+                arrastrada = null;
+                guardarOrden(lista).then(() => location.reload());
+            });
+
+            // Variante "activa": la que está bajo el cursor o la última tocada
+            document.addEventListener('mouseover', e => { const l = e.target.closest?.('[data-fotos-lista]'); if (l) ultima = l; });
+            document.addEventListener('click', e => { const l = e.target.closest?.('[data-fotos-lista]'); if (l) ultima = l; });
+
+            document.addEventListener('paste', e => {
+                if (/input|textarea|select/i.test(e.target.tagName)) return;
+                const archivos = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+                if (!archivos.length) return;
+                e.preventDefault();
+                const lista = ultima || (listas().length === 1 ? listas()[0] : null);
+                if (!lista) { alert('Pase el cursor sobre la variante donde quiere pegar la imagen.'); return; }
+                if (archivos.length > parseInt(lista.dataset.libres)) { alert('Esa variante ya no admite más fotos (máximo {{ $max }}).'); return; }
+                const fd = new FormData();
+                archivos.forEach((a, i) => fd.append('imagenes[]', a, a.name && a.name !== 'image.png' ? a.name : `pegada-${Date.now()}-${i}.${a.type.split('/')[1] || 'png'}`));
+                fetch(lista.dataset.subirUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }, body: fd })
+                    .then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'No se pudo subir la imagen.'); location.reload(); })
+                    .catch(err => alert(err.message));
+            });
+
+            // Ctrl+C sobre la foto seleccionada: la deja en el portapapeles del sistema como PNG
+            document.addEventListener('keydown', async e => {
+                if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'c' || !seleccionada) return;
+                if (window.getSelection()?.toString()) return;
+                try {
+                    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = seleccionada.dataset.url;
+                    await img.decode();
+                    const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+                    cv.getContext('2d').drawImage(img, 0, 0);
+                    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    seleccionada.classList.add('ring-green-500'); setTimeout(() => seleccionada?.classList.remove('ring-green-500'), 600);
+                } catch (err) { alert('No se pudo copiar la foto al portapapeles de este navegador.'); }
+            });
+        })();
+
         const marcadas = () => Array.from(document.querySelectorAll('input[name="fotos_imprimir[]"]:checked'));
 
         function actualizarTotalFotos() {

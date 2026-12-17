@@ -64,6 +64,17 @@ class Cliente extends Model
         'comision'         => 'decimal:2',
     ];
 
+    /** Nombres con solo la inicial de cada palabra en mayúscula. */
+    public function setNombreAttribute($valor): void
+    {
+        $this->attributes['nombre'] = \App\Support\NombrePropio::formatear(is_string($valor) ? $valor : null);
+    }
+
+    public function setContactoAttribute($valor): void
+    {
+        $this->attributes['contacto'] = \App\Support\NombrePropio::formatear(is_string($valor) ? $valor : null);
+    }
+
     /** Segmentos de la base comercial. */
     public const SEGMENTOS = [
         'ARQ' => 'Arquitecto', 'ING' => 'Ingeniero', 'DIS' => 'Diseñador', 'DEC' => 'Decorador',

@@ -65,7 +65,7 @@ return [
 
     'cotizacion' => [
         'validez_dias' => 7,
-        'condiciones'  => \App\Support\CondicionesCotizacion::BASE . "\n" . \App\Support\CondicionesCotizacion::SOLES,
+        'condiciones'  => \App\Support\CondicionesCotizacion::porDefecto('PEN'),
     ],
 
     // Usuario de Administración inicial (php artisan db:seed). Se lee aquí para que funcione con config:cache.

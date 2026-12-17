@@ -255,7 +255,7 @@ class CajaChicaController extends Controller
     public function editarGasto(CajaChicaMovimiento $mov)
     {
         $this->autorizarGasto($mov);
-        if ($mov->tipo !== 'gasto' || !in_array($mov->estado, ['pendiente', 'observado'], true) || !$mov->caja->esta_activa) {
+        if ($mov->tipo !== 'gasto' || (!$this->esAdmin() && (!in_array($mov->estado, ['pendiente', 'observado'], true) || !$mov->caja->esta_activa))) {
             return redirect()->route('caja-chica.show', $mov->caja)->with('error', 'Este gasto ya no se puede editar.');
         }
         $mov->load('adjuntos');

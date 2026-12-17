@@ -146,8 +146,8 @@ class Auditoria2CRegresionTest extends TestCase
         Cliente::create(['nombre' => 'Ana Torres', 'estado' => 'activo']);
         Cliente::create(['nombre' => 'Beto_Ruiz', 'estado' => 'activo']);
 
-        $this->assertSame(['Luz 100% LED'], Cliente::buscar('%')->pluck('nombre')->all());
-        $this->assertSame(['Beto_Ruiz'], Cliente::buscar('o_R')->pluck('nombre')->all());
+        $this->assertSame(['Luz 100% Led'], Cliente::buscar('%')->pluck('nombre')->all());
+        $this->assertSame(['Beto_ruiz'], Cliente::buscar('o_R')->pluck('nombre')->all());
         $this->assertSame([], Cliente::buscar('\\')->pluck('nombre')->all());
         $this->assertSame(['Ana Torres'], Cliente::buscar('torres')->pluck('nombre')->all());
         $this->assertCount(1, Cliente::buscar("O'Brien")->get()->concat([Cliente::create(['nombre' => "Pedro O'Brien", 'estado' => 'activo'])])->filter(fn ($c) => str_contains($c->nombre, "O'Brien")));

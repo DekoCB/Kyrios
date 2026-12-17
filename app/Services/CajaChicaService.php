@@ -198,16 +198,23 @@ class CajaChicaService
     {
         return DB::transaction(function () use ($mov, $datos, $archivos, $user) {
             $caja = CajaChica::lockForUpdate()->findOrFail($mov->caja_chica_id);
-            $this->exigirActiva($caja);
+            // Administración corrige cualquier gasto, en cualquier estado y aunque la caja esté cerrada o el saldo quede corto
+            $admin = $user->role?->nombre === 'Administración';
 
-            if ($mov->tipo !== 'gasto' || !in_array($mov->estado, ['pendiente', 'observado'], true)) {
-                throw new DomainException('Solo se puede editar un gasto pendiente u observado.');
+            if ($mov->tipo !== 'gasto') {
+                throw new DomainException('Solo se puede editar un gasto.');
+            }
+            if (!$admin) {
+                $this->exigirActiva($caja);
+                if (!in_array($mov->estado, ['pendiente', 'observado'], true)) {
+                    throw new DomainException('Solo se puede editar un gasto pendiente u observado.');
+                }
             }
 
             $this->validarGasto($datos, $mov->adjuntos()->count() + count($archivos), $mov);
 
             $disponible = $caja->saldo + (float) $mov->monto;
-            if ((float) $datos['monto'] > $disponible + 0.001) {
+            if (!$admin && (float) $datos['monto'] > $disponible + 0.001) {
                 throw new DomainException('Saldo insuficiente en la caja: disponible S/ ' . number_format($disponible, 2) . '.');
             }
 
