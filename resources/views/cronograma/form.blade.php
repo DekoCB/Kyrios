@@ -98,9 +98,11 @@
             </div>
             {{-- Trabajadores a cargo del responsable en esta actividad --}}
             @php $equipoActual = array_map('strval', (array) old('equipo', $evento?->equipo->pluck('id')->all() ?? [])); @endphp
-            <div class="md:col-span-2" x-data="{ q: '', elegidos: @js($equipoActual) }">
+            @php $otrosActuales = array_values(array_filter((array) old('equipo_otros', $evento?->equipo_otros ?? []))); @endphp
+            <div class="md:col-span-2" x-data="{ q: '', elegidos: @js($equipoActual), otros: @js($otrosActuales), nuevo: '',
+                 agregar() { const n = this.nuevo.trim(); if (n && !this.otros.some(o => o.toLowerCase() === n.toLowerCase())) this.otros.push(n); this.nuevo = ''; } }">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Trabajadores a cargo del responsable</label>
-                <p class="text-xs text-gray-500 mb-2">Marque a quienes trabajan con el responsable en esta actividad: reciben un aviso y la ven en su calendario.</p>
+                <p class="text-xs text-gray-500 mb-2">Marque a todos los que trabajan con el responsable en esta actividad (puede elegir varios): reciben un aviso y la ven en su calendario. Si alguien no está en el sistema, agréguelo en «Otro».</p>
                 <input type="text" x-model="q" placeholder="Buscar trabajador…" class="{{ $clase }} mb-2" data-equipo-buscar>
                 <div class="max-h-44 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100" data-equipo>
                     @foreach($personal as $p)
@@ -111,7 +113,24 @@
                         </label>
                     @endforeach
                 </div>
-                <p class="text-xs text-gray-500 mt-1" x-show="elegidos.length" x-cloak><span x-text="elegidos.length"></span> trabajador(es) a cargo.</p>
+                {{-- Otro: trabajadores que no están en el sistema (se escribe su nombre) --}}
+                <div class="mt-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Otro (no está en el sistema)</label>
+                    <div class="flex gap-2">
+                        <input type="text" x-model="nuevo" maxlength="100" placeholder="Escriba el nombre y presione Agregar" @keydown.enter.prevent="agregar()" class="{{ $clase }}" data-equipo-otro>
+                        <button type="button" @click="agregar()" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-sm whitespace-nowrap"><i class="fas fa-plus mr-1"></i>Agregar</button>
+                    </div>
+                    <ul class="flex flex-wrap gap-2 mt-2" x-show="otros.length" x-cloak>
+                        <template x-for="(o, k) in otros" :key="o + k">
+                            <li class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-100 text-sm">
+                                <span x-text="o"></span>
+                                <input type="hidden" name="equipo_otros[]" :value="o">
+                                <button type="button" @click="otros.splice(k, 1)" class="text-gray-400 hover:text-red-500" title="Quitar"><i class="fas fa-times"></i></button>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                <p class="text-xs text-gray-500 mt-1" x-show="elegidos.length || otros.length" x-cloak><span x-text="elegidos.length + otros.length"></span> trabajador(es) a cargo.</p>
             </div>
             <div class="md:col-span-2">
                 <label for="direccion" class="block text-sm font-medium text-gray-700 mb-2">Dirección</label>

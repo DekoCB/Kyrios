@@ -8,10 +8,10 @@ class CronogramaEvento extends Model
 {
     protected $table = 'cronograma_eventos';
 
-    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'distrito', 'provincia', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'estado', 'notas', 'creado_por',
+    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'distrito', 'provincia', 'equipo_otros', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'estado', 'notas', 'creado_por',
         'fecha_original', 'reagendaciones', 'motivo_reagenda'];
 
-    protected $casts = ['fecha' => 'date', 'fecha_original' => 'date'];
+    protected $casts = ['fecha' => 'date', 'fecha_original' => 'date', 'equipo_otros' => 'array'];
 
     /** Tipos que existen de fábrica; los demás se administran en «Tipos y relaciones». */
     public const TIPOS = ['instalacion' => 'Instalación en clientes', 'entrega' => 'Entregas'];

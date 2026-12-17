@@ -14,11 +14,8 @@ class VisorImagenes
             'etiqueta' => trim((EtiquetaProducto::nombreVariante($v) ?: '') . ' ' . ($v->codigo_kyrios ?? $v->sku)),
             'subir' => route('inventario.productos.variantes.imagenes.store', $v),
             'cupo' => max(0, \App\Models\ProductoImagen::MAX_POR_VARIANTE - $v->imagenes->count()),
-            'imagenes' => $v->imagenes->map(fn ($i) => [
-                'id' => $i->id, 'url' => $i->url, 'principal' => (bool) $i->es_principal,
-                'principal_url' => route('inventario.productos.imagenes.principal', $i),
-                'quitar_url' => route('inventario.productos.imagenes.destroy', $i),
-            ])->values()->all(),
+            'orden_url' => route('inventario.productos.variantes.imagenes.orden', $v),
+            'imagenes' => $v->imagenes->map(fn ($i) => self::imagen($i))->values()->all(),
         ])->values()->all();
 
         // Foto del propio producto (campo imagen), la que se ve en el listado
@@ -30,6 +27,16 @@ class VisorImagenes
             'variantes' => $variantes,
             'antigua' => $antigua,
             'antigua_quitar' => $antigua ? route('inventario.productos.imagen-antigua.destroy', $producto) : null,
+        ];
+    }
+
+    /** Datos de una foto para el visor. */
+    public static function imagen(\App\Models\ProductoImagen $i): array
+    {
+        return [
+            'id' => $i->id, 'url' => $i->url, 'principal' => (bool) $i->es_principal,
+            'principal_url' => route('inventario.productos.imagenes.principal', $i),
+            'quitar_url' => route('inventario.productos.imagenes.destroy', $i),
         ];
     }
 

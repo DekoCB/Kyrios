@@ -24,7 +24,7 @@
             'id' => $ev->id, 'titulo' => $ev->titulo, 'tipo' => $ev->tipo_nombre, 'color' => $ev->color, 'icono' => $ev->icono,
             'fecha' => ucfirst($ev->fecha->translatedFormat('l j \d\e F Y')), 'fecha_iso' => $ev->fecha->toDateString(),
             'horario' => $ev->horario, 'hora' => $ev->hora_corta, 'hora_fin' => $ev->hora_fin_corta,
-            'cliente' => $ev->cliente?->nombre, 'direccion' => $ev->ubicacion, 'responsable' => $ev->responsable?->name, 'equipo' => $ev->equipo->pluck('name')->values(),
+            'cliente' => $ev->cliente?->nombre, 'direccion' => $ev->ubicacion, 'responsable' => $ev->responsable?->name, 'equipo' => $ev->equipo->pluck('name')->merge(collect($ev->equipo_otros ?? [])->map(fn ($n) => $n . ' (externo)'))->values(),
             'origen' => $ev->origen_nombre, 'venta' => $ev->venta?->codigo, 'orden' => $ev->pedido?->codigo, 'notas' => $ev->notas,
             'estado' => $ev->estado, 'atrasado' => $ev->estado === 'programado' && $ev->dias_restantes < 0,
             'reagendaciones' => $ev->reagendaciones, 'fecha_original' => $ev->fecha_original?->format('d/m/Y'), 'motivo' => $ev->motivo_reagenda,

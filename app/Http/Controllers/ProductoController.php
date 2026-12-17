@@ -1330,7 +1330,13 @@ public function storeImagenes(Request $request, ProductoVariante $variante)
     }
 
     if ($request->expectsJson()) {
-        return response()->json(['ok' => true]);
+        $imgs = $variante->imagenes()->orderBy('orden')->get();
+
+        return response()->json([
+            'ok' => true,
+            'cupo' => max(0, ProductoImagen::MAX_POR_VARIANTE - $imgs->count()),
+            'imagenes' => $imgs->map(fn ($i) => \App\Support\VisorImagenes::imagen($i))->values()->all(),
+        ]);
     }
 
     return back()->with('success', 'Imágenes agregadas a ' . ($variante->codigo_kyrios ?? $variante->sku));
@@ -1354,6 +1360,9 @@ public function ordenarImagenes(Request $request, ProductoVariante $variante)
         foreach ($ids as $i => $id) {
             $variante->imagenes()->where('id', $id)->update(['orden' => $i + 1]);
         }
+        // La que queda primera es la principal (la que se ve en el listado)
+        $variante->imagenes()->update(['es_principal' => false]);
+        $variante->imagenes()->where('id', $ids[0])->update(['es_principal' => true]);
     });
 
     return response()->json(['ok' => true]);

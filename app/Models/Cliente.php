@@ -255,6 +255,13 @@ class Cliente extends Model
         return $query->whereNotNull('codigo');
     }
 
+    /** Cliente con datos por completar: sin DNI/RUC, o sin teléfono ni correo. */
+    public function scopeConDatosPorCompletar($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('numero_documento')->orWhere('numero_documento', '')
+            ->orWhere(fn ($s) => $s->where(fn ($t) => $t->whereNull('telefono')->orWhere('telefono', ''))->where(fn ($e) => $e->whereNull('email')->orWhere('email', ''))));
+    }
+
     public function scopeProspectos($query)
     {
         return $query->whereNull('numero_documento');

@@ -30,6 +30,7 @@ class ClienteController extends Controller
         return Cliente::query()
             ->when($this->base($request) === 'comercial', fn ($q) => $q->baseComercial())
             ->buscar($request->q)
+            ->when($request->boolean('incompletos'), fn ($q) => $q->conDatosPorCompletar())
             ->when($request->tipo_documento === 'SIN', fn ($q) => $q->whereNull('numero_documento'))
             ->when($request->filled('tipo_documento') && $request->tipo_documento !== 'SIN', fn ($q) => $q->where('tipo_documento', $request->tipo_documento))
             ->when($request->filled('segmento'), fn ($q) => $q->where('segmento', $request->segmento))

@@ -22,6 +22,9 @@
         $grupoAbierto = \App\Support\MenuLateral::grupoAbierto($menu);
         $indiceMenu = \App\Support\MenuLateral::indice($menu);
     @endphp
+    @if($role === \App\Models\Role::PROYECTOS)
+        @include('partials.solo-consulta')
+    @endif
 
     {{-- Sidebar --}}
     <div :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"

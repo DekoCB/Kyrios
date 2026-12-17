@@ -57,6 +57,8 @@ class CronogramaController extends Controller
             'provincia'      => 'nullable|string|max:80',
             'equipo'         => 'nullable|array|max:30',
             'equipo.*'       => 'integer|exists:users,id',
+            'equipo_otros'   => 'nullable|array|max:20',
+            'equipo_otros.*' => 'nullable|string|max:100',
             'fecha'          => 'required|date',
             'hora'           => 'nullable|date_format:H:i',
             'hora_fin'       => 'nullable|date_format:H:i|after:hora',
@@ -170,6 +172,7 @@ class CronogramaController extends Controller
     {
         $datos = $this->normalizarRelacion($request->validate($this->reglas()));
         $equipo = $this->equipoValido($datos);
+        $datos['equipo_otros'] = $this->otrosValidos($datos);
         unset($datos['equipo']);
         $evento = CronogramaEvento::create($datos + ['estado' => 'programado', 'creado_por' => $request->user()->id]);
         $evento->equipo()->sync($equipo);
@@ -204,6 +207,7 @@ class CronogramaController extends Controller
         $datos = $request->validate($reglas);
         $datos = $this->normalizarRelacion($datos);
         $equipo = $this->equipoValido($datos);
+        $datos['equipo_otros'] = $this->otrosValidos($datos);
         unset($datos['equipo']);
         $evento->update($datos);
         $nuevos = array_diff($equipo, $evento->equipo()->pluck('users.id')->all());
@@ -351,6 +355,14 @@ class CronogramaController extends Controller
         return User::where('estado', 'activo')->whereIn('id', $ids)
             ->when(!empty($datos['responsable_id']), fn ($q) => $q->where('id', '!=', (int) $datos['responsable_id']))
             ->pluck('id')->all();
+    }
+
+    /** Nombres de trabajadores que no están en el sistema: limpios, sin repetir y con inicial en mayúscula. */
+    private function otrosValidos(array $datos): ?array
+    {
+        $n = collect($datos['equipo_otros'] ?? [])->map(fn ($x) => \App\Support\NombrePropio::formatear(trim((string) $x)))->filter()->unique()->values()->all();
+
+        return $n ?: null;
     }
 
     /** Los trabajadores que se suman a una actividad reciben el aviso. */

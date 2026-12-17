@@ -102,10 +102,10 @@ class CambiosDiciembre17Test extends TestCase
     {
         Cliente::create(['nombre' => 'Sin Documento', 'tipo_cliente' => 'empresa', 'estado' => 'activo']);
         $this->producto('KY-P-1', 3);
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-pendientes', false)->assertSee('Clientes sin DNI ni RUC')->assertSee('Variantes con stock y sin precio de venta');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('data-pendientes', false)->assertSee('Clientes con datos por completar')->assertSee('Variantes con stock y sin precio de venta');
 
         // Ventas/Operaciones no ven datos que no pueden completar
-        $this->actingAs($this->usuario(Role::OPERACIONES))->get(route('operaciones.dashboard'))->assertOk()->assertDontSee('Clientes sin DNI ni RUC');
+        $this->actingAs($this->usuario(Role::OPERACIONES))->get(route('operaciones.dashboard'))->assertOk()->assertDontSee('Clientes con datos por completar');
     }
 
     // ── 4. Nombres con iniciales en mayúscula ────────────────────────────
@@ -186,6 +186,7 @@ class CambiosDiciembre17Test extends TestCase
         $this->postJson(route('inventario.productos.variantes.imagenes.orden', $v), ['ids' => [$ids[3], $ids[1], $ids[2]]])->assertOk();
         $this->assertSame([$ids[3], $ids[1], $ids[2]], $v->imagenes()->orderBy('orden')->pluck('id')->all());
         $this->assertSame([1, 2, 3], $v->imagenes()->orderBy('orden')->pluck('orden')->all());
+        $this->assertSame($ids[3], $v->imagenes()->where('es_principal', true)->value('id'), 'la primera pasa a ser la principal');
 
         // fotos de otra variante: rechazado
         [, $otra] = $this->producto('KY-F-2');
@@ -199,6 +200,9 @@ class CambiosDiciembre17Test extends TestCase
         [, $v] = $this->producto('KY-F-3');
         $this->postJson(route('inventario.productos.variantes.imagenes.store', $v), ['imagenes' => [UploadedFile::fake()->image('pegada.png', 200, 200)]])->assertOk()->assertJson(['ok' => true]);
         $this->assertSame(1, $v->imagenes()->count());
+        $r = $this->postJson(route('inventario.productos.variantes.imagenes.store', $v), ['imagenes' => [UploadedFile::fake()->image('otra.png', 200, 200)]])->assertOk();
+        $this->assertCount(2, $r->json('imagenes'));
+        $this->assertSame(\App\Models\ProductoImagen::MAX_POR_VARIANTE - 2, $r->json('cupo'));
         $this->get(route('inventario.productos.fotos', $v->producto_id))->assertOk()->assertSee('data-fotos-lista', false);
     }
 
@@ -212,7 +216,7 @@ class CambiosDiciembre17Test extends TestCase
         $this->assertContains(5, OpcionStock::cantidades());
         $r = $this->get(route('inventario.productos.index', ['stock_estado' => 'n:5']))->assertOk();
         $r->assertSee('KY-S-5')->assertDontSee('KY-S-7');
-        $this->get(route('inventario.productos.index'))->assertSee('Exactamente 5');
+        $this->get(route('inventario.productos.index'))->assertDontSee('Exactamente')->assertSee('<option value="n:5"', false);
 
         $this->post(route('inventario.productos.cantidades-stock.store'), ['cantidad' => 7])->assertSessionHasNoErrors();
         $this->assertContains(7, OpcionStock::cantidades());
@@ -297,5 +301,32 @@ class CambiosDiciembre17Test extends TestCase
         foreach (['Notas de pedido', 'Pisos y ambientes', 'Pedidos internos', 'Precios de proyecto', 'Tipo de cambio', 'Locales y stock', 'Cronograma', 'Herramientas', 'Mi asistencia', 'Usuarios (consulta)'] as $t) {
             $this->assertStringContainsString($t, $html, "falta {$t} en el menú");
         }
+    }
+
+    public function test_solo_el_encargado_de_proyectos_recibe_el_ocultador_de_acciones_de_consulta(): void
+    {
+        $this->actingAs($this->usuario(Role::PROYECTOS))->get(route('precios.index'))->assertOk()->assertSee('data-solo-consulta', false);
+        $this->actingAs($this->admin)->get(route('precios.index'))->assertOk()->assertDontSee('data-solo-consulta', false);
+    }
+
+    public function test_el_programa_acepta_varios_trabajadores_y_otros_que_no_estan_en_el_sistema(): void
+    {
+        $jefe = $this->usuario(Role::OPERACIONES);
+        $a = $this->usuario(Role::OPERACIONES);
+        $b = $this->usuario(Role::LOGISTICA);
+        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Con externos', 'fecha' => today()->addDay()->toDateString(), 'responsable_id' => $jefe->id,
+            'equipo' => [$a->id, $b->id], 'equipo_otros' => ['pedro  gómez', 'PEDRO GÓMEZ', 'maría luna']])->assertSessionHasNoErrors();
+        $e = CronogramaEvento::firstOrFail();
+        $this->assertCount(2, $e->equipo);
+        $this->assertSame(['Pedro Gómez', 'María Luna'], $e->equipo_otros);
+        $this->get(route('cronograma.edit', $e))->assertOk()->assertSee('Otro (no está en el sistema)')->assertSee('Pedro G');
+    }
+
+    public function test_el_filtro_de_clientes_con_datos_por_completar(): void
+    {
+        Cliente::create(['nombre' => 'Completo Uno', 'tipo_documento' => 'DNI', 'numero_documento' => '12345678', 'telefono' => '999', 'estado' => 'activo']);
+        Cliente::create(['nombre' => 'Sin Documento Dos', 'telefono' => '999', 'estado' => 'activo']);
+        Cliente::create(['nombre' => 'Sin Contacto Tres', 'tipo_documento' => 'DNI', 'numero_documento' => '87654321', 'estado' => 'activo']);
+        $this->get(route('clientes.index', ['incompletos' => 1, 'base' => 'completa']))->assertOk()->assertSee('Sin Documento Dos')->assertSee('Sin Contacto Tres')->assertDontSee('Completo Uno');
     }
 }

@@ -13,10 +13,8 @@
         $items[] = ['grupo' => 'Productos', 'icono' => 'fa-tags', 'texto' => 'Variantes con stock y sin precio de venta', 'total' => $sinPrecio, 'enlace' => route('precios.index'), 'accion' => 'Ponerles precio'];
     }
     if ($puedeClientes) {
-        $sinDoc = \App\Models\Cliente::where('estado', 'activo')->where(fn ($q) => $q->whereNull('numero_documento')->orWhere('numero_documento', ''))->count();
-        $sinContacto = \App\Models\Cliente::where('estado', 'activo')->where(fn ($q) => $q->whereNull('telefono')->orWhere('telefono', ''))->where(fn ($q) => $q->whereNull('email')->orWhere('email', ''))->count();
-        $items[] = ['grupo' => 'Clientes', 'icono' => 'fa-id-card', 'texto' => 'Clientes sin DNI ni RUC', 'total' => $sinDoc, 'enlace' => route('clientes.index', ['tipo_documento' => 'SIN', 'base' => 'completa']), 'accion' => 'Completar'];
-        $items[] = ['grupo' => 'Clientes', 'icono' => 'fa-phone', 'texto' => 'Clientes sin teléfono ni correo', 'total' => $sinContacto, 'enlace' => route('clientes.index', ['base' => 'completa']), 'accion' => 'Ver clientes'];
+        $clientesPend = \App\Models\Cliente::where('estado', 'activo')->conDatosPorCompletar()->count();
+        $items[] = ['grupo' => 'Clientes', 'icono' => 'fa-id-card', 'texto' => 'Clientes con datos por completar', 'total' => $clientesPend, 'enlace' => route('clientes.index', ['incompletos' => 1, 'base' => 'completa']), 'accion' => 'Completar'];
     }
 @endphp
 @if($items)
