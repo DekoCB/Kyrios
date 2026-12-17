@@ -174,7 +174,7 @@ document.addEventListener('submit', (e) => {
         return;
     }
     const cambiados = [...form.querySelectorAll('[data-confirmar-cambio]')].filter((c) => (
-        c.type === 'checkbox' || c.type === 'radio' ? c.checked !== c.defaultChecked : c.value.trim() !== c.defaultValue.trim()
+        c.type === 'checkbox' || c.type === 'radio' ? c.checked !== c.defaultChecked : c.value.trim() !== (c.dataset.original ?? c.defaultValue).trim()
     ));
     if (!cambiados.length) {
         return;

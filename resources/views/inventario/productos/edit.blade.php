@@ -82,9 +82,11 @@
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div>
                                 <label for="codigo" class="block text-sm font-medium text-gray-700 mb-2">Código del producto</label>
+                                @php $esAdminCodigo = auth()->user()->role?->nombre === 'Administración'; @endphp
                                 <input type="text" name="codigo" id="codigo" value="{{ old('codigo', $producto->codigo) }}" maxlength="50"
-                                       data-confirmar-cambio="Va a cambiar el código del producto. Cambia también el de su variante principal y el que se imprime en etiquetas, cotizaciones y reportes. ¿Desea continuar?"
-                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500">
+                                       @unless($esAdminCodigo) readonly title="Solo Administración puede cambiar el código" @endunless
+                                       @if($esAdminCodigo) data-confirmar-cambio="Va a cambiar el código del producto. Cambia también el de su variante principal y el que se imprime en etiquetas, cotizaciones y reportes. ¿Desea continuar?" @endif
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500 {{ $esAdminCodigo ? '' : 'bg-gray-100 text-gray-500' }}">
                                 @error('codigo')
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror
@@ -108,11 +110,13 @@
                                 </select>
                             </div>
                         </div>
+                        @if($esAdminCodigo)
                         <label class="mt-3 flex items-center gap-2 text-sm text-gray-700">
                             <input type="checkbox" name="regenerar_codigo" value="1" data-confirmar-cambio="Va a generar un código nuevo para este producto y se reemplazará el actual. ¿Desea continuar?" @checked(old('regenerar_codigo')) class="rounded border-gray-300">
                             Generar un código nuevo según el tipo, la luminaria y la marca elegidos
                         </label>
-                        <p class="mt-2 text-xs text-gray-500">Puede escribir el código a mano o marcar la casilla para que se genere. Cada variante tiene el suyo (se cambia en "Variantes").</p>
+                        @endif
+                        <p class="mt-2 text-xs text-gray-500">Solo Administración puede cambiar el código (a mano o generándolo). Cada variante tiene el suyo (se cambia en "Variantes").</p>
                     </div>
 
                     <!-- INFORMACIÓN BÁSICA -->

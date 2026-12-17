@@ -30,7 +30,7 @@ class CotizacionController extends Controller
     /** Ventas es el vendedor: solo ve y trabaja las cotizaciones que registró. */
     private function esVentas(): bool
     {
-        return auth()->user()?->role?->nombre === \App\Models\Role::VENTAS;
+        return in_array(auth()->user()?->role?->nombre, [\App\Models\Role::VENTAS, \App\Models\Role::PROYECTOS], true);
     }
 
     /** Solo Administración y Contador distinguen (y filtran) las listas de proyecto. */
@@ -400,6 +400,7 @@ class CotizacionController extends Controller
     public function convertir(Request $request, Cotizacion $cotizacion)
     {
         $this->autorizar($cotizacion);
+        abort_if(auth()->user()?->role?->nombre === \App\Models\Role::PROYECTOS, 403, 'Convertir a venta lo hace Administración o Ventas.');
         $datos = $request->validate([
             'tipo_comprobante' => 'required|in:nota_venta,boleta,factura',
             'condicion'        => 'nullable|in:contado,pendiente_cobro',

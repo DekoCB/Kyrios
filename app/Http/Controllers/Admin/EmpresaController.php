@@ -13,7 +13,7 @@ class EmpresaController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('role:Administración');
+        $this->middleware('role:Administración')->except('consulta');
     }
 
     public function consultarRuc(string $ruc)
@@ -49,6 +49,12 @@ class EmpresaController extends Controller
             'estado'           => $data['estado'] ?? '',
             'condicion'        => $data['condicion'] ?? '',
         ]);
+    }
+
+    /** Datos generales de la empresa, solo lectura (sin credenciales ni certificados). */
+    public function consulta()
+    {
+        return view('admin.empresa.consulta', ['empresa' => Empresa::first() ?? new Empresa()]);
     }
 
     public function edit()

@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'role' => CheckRole::class,
+            'consulta' => \App\Http\Middleware\SoloConsulta::class,
             'master' => VerifyMasterPassword::class,
             'aprobacion' => \App\Http\Middleware\ExigirAprobacion::class,
         ]);

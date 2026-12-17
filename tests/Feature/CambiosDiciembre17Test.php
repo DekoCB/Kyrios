@@ -220,4 +220,82 @@ class CambiosDiciembre17Test extends TestCase
         $this->delete(route('inventario.productos.cantidades-stock.destroy', 7))->assertSessionHasNoErrors();
         $this->assertNotContains(7, OpcionStock::cantidades());
     }
+
+    // ── Códigos solo para Administración ─────────────────────────────────
+
+    public function test_solo_administracion_cambia_el_codigo_del_producto(): void
+    {
+        [$p] = $this->producto('KY-C-1');
+        $logistica = $this->usuario(Role::LOGISTICA);
+        $this->actingAs($logistica)->get(route('inventario.productos.edit', $p))->assertOk()->assertSee('readonly', false)->assertDontSee('regenerar_codigo');
+        $this->actingAs($this->admin)->get(route('inventario.productos.edit', $p))->assertOk()->assertSee('regenerar_codigo', false);
+    }
+
+    // ── Filtro por rango de precio ───────────────────────────────────────
+
+    public function test_filtrar_productos_por_rango_de_precio(): void
+    {
+        [$barato] = $this->producto('KY-PR-1');
+        [$caro] = $this->producto('KY-PR-2');
+        foreach ([[$barato, 100], [$caro, 1000]] as [$prod, $precio]) {
+            \DB::table('producto_precios')->insert(['producto_id' => $prod->id, 'tipo_precio' => 'venta_regular', 'precio' => $precio, 'moneda' => 'PEN', 'incluye_igv' => 1, 'activo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $this->get(route('inventario.productos.index', ['precio_min' => 500]))->assertOk()->assertSee('KY-PR-2')->assertDontSee('KY-PR-1');
+        $this->get(route('inventario.productos.index', ['precio_max' => 200]))->assertSee('KY-PR-1')->assertDontSee('KY-PR-2');
+        $this->get(route('inventario.productos.index', ['precio_min' => 50, 'precio_max' => 2000]))->assertSee('KY-PR-1')->assertSee('KY-PR-2');
+        $this->get(route('inventario.productos.index', ['precio_min' => 50, 'vista' => 'variantes']))->assertOk();
+    }
+
+    // ── Perfil del Encargado de proyectos ────────────────────────────────
+
+    public function test_el_encargado_de_proyectos_tiene_su_perfil_de_accesos(): void
+    {
+        $e = $this->usuario(Role::PROYECTOS);
+        $this->actingAs($e);
+
+        // Puede ver
+        foreach (['cotizaciones.index', 'cotizaciones.create', 'notas-pedido.index', 'cotizaciones.ubicaciones.index', 'pedidos-internos.index', 'clientes.index', 'clientes.create',
+                  'precios.index', 'precios.costos.index', 'cotizaciones.precios-proyecto.config', 'tipo-cambio.index', 'inventario.categorias.index', 'inventario.almacenes.index',
+                  'inventario.productos.index', 'traslados.index', 'traslados.stock', 'cronograma.index', 'herramientas.index', 'rrhh.mi-asistencia', 'catalogos.index',
+                  'catalogo.colores.index', 'catalogo.marcas.index', 'users.consulta', 'admin.empresa.consulta', 'admin.dashboard'] as $ruta) {
+            $r = $this->get(route($ruta));
+            if ($ruta === 'admin.dashboard') {
+                $r->assertForbidden();
+            } else {
+                $this->assertContains($r->getStatusCode(), [200], "debe poder entrar a {$ruta} (dio {$r->getStatusCode()})");
+            }
+        }
+
+        // No puede cambiar ni eliminar
+        $this->post(route('tipo-cambio.store'), ['fecha' => today()->toDateString(), 'compra' => 3.7, 'venta' => 3.8])->assertForbidden();
+        $this->get(route('inventario.categorias.create'))->assertForbidden();
+        $this->get(route('catalogo.colores.create'))->assertForbidden();
+        $this->post(route('catalogo.colores.store'), ['nombre' => 'X'])->assertForbidden();
+        $this->get(route('users.index'))->assertForbidden();
+        $this->get(route('admin.empresa.edit'))->assertForbidden();
+        $this->get(route('traslados.create'))->assertForbidden();
+
+        // Registra clientes pero no los edita ni elimina
+        $c = Cliente::create(['nombre' => 'Cliente Uno', 'estado' => 'activo']);
+        $this->get(route('clientes.edit', $c))->assertForbidden();
+        $this->delete(route('clientes.destroy', $c))->assertForbidden();
+    }
+
+    public function test_el_encargado_de_proyectos_solo_ve_sus_cotizaciones(): void
+    {
+        $e = $this->usuario(Role::PROYECTOS);
+        $cli = Cliente::create(['nombre' => 'Cliente Dos', 'estado' => 'activo']);
+        $ajena = \App\Models\Cotizacion::forceCreate(['codigo' => 'COT-AJ', 'cliente_id' => $cli->id, 'user_id' => $this->admin->id, 'fecha' => today(), 'fecha_vencimiento' => today()->addDays(7), 'estado' => 'pendiente', 'subtotal' => 0, 'igv' => 0, 'total' => 0, 'almacen_id' => Almacen::create(['codigo' => 'ALM-X', 'nombre' => 'X', 'tipo' => 'deposito', 'estado' => 'activo'])->id]);
+        $this->actingAs($e)->get(route('cotizaciones.show', $ajena))->assertForbidden();
+        $this->actingAs($e)->post(route('cotizaciones.convertir', $ajena), ['tipo_comprobante' => 'nota_venta'])->assertForbidden();
+    }
+
+    public function test_el_menu_del_encargado_de_proyectos_sigue_su_perfil(): void
+    {
+        $e = $this->usuario(Role::PROYECTOS);
+        $html = $this->actingAs($e)->get(route('proyectos.dashboard'))->assertOk()->getContent();
+        foreach (['Notas de pedido', 'Pisos y ambientes', 'Pedidos internos', 'Precios de proyecto', 'Tipo de cambio', 'Locales y stock', 'Cronograma', 'Herramientas', 'Mi asistencia', 'Usuarios (consulta)'] as $t) {
+            $this->assertStringContainsString($t, $html, "falta {$t} en el menú");
+        }
+    }
 }

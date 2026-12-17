@@ -16,6 +16,17 @@ class UserController extends Controller
     /**
      * Display a listing of the resource.
      */
+    /** Lista de usuarios para consulta (nombre, correo, rol y estado), sin acciones. */
+    public function consulta(\Illuminate\Http\Request $request)
+    {
+        $users = User::with('role')
+            ->when(filled($request->q), fn ($q) => \App\Support\Buscador::aplicar($q, $request->q, ['name', 'email'], [], ['role' => [['nombre']]]))
+            ->orderBy('name')
+            ->paginate(\App\Support\Paginacion::cantidad(15))->withQueryString();
+
+        return view('users.consulta', compact('users'));
+    }
+
     public function index(\Illuminate\Http\Request $request)
     {
         $users = User::with(['role', 'almacen.sucursal', 'empleado'])

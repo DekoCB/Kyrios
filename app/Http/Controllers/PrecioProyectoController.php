@@ -25,8 +25,15 @@ class PrecioProyectoController extends Controller
         abort_unless($this->esAdmin(), 403, 'Solo Administración puede cambiar los precios de proyecto.');
     }
 
+    /** El Encargado de proyectos solo trabaja con sus propias cotizaciones. */
+    private function soloPropias(): bool
+    {
+        return auth()->user()?->role?->nombre === Role::PROYECTOS;
+    }
+
     public function show(Request $request, Cotizacion $cotizacion)
     {
+        abort_if($this->soloPropias() && (int) $cotizacion->user_id !== (int) auth()->id(), 403, 'Solo puedes ver las cotizaciones que registraste.');
         $cotizacion->load(['cliente', 'detalles.producto.proveedores', 'detalles.variante']);
 
         $enviado = $request->isMethod('post') && $this->esAdmin() && $cotizacion->puede_editarse;
@@ -74,6 +81,7 @@ class PrecioProyectoController extends Controller
     {
         $cotizaciones = Cotizacion::with('cliente')
             ->where(fn ($q) => $q->where('lista_precios', 'proyecto')->orWhere('estado', 'pendiente'))
+            ->when($this->soloPropias(), fn ($q) => $q->where('user_id', auth()->id()))
             ->latest('fecha')->latest('id')->limit(25)->get();
 
         return view('cotizaciones.precios-proyecto-config', ['config' => PreciosProyectoConfig::actual(), 'editable' => $this->esAdmin(), 'cotizaciones' => $cotizaciones]);

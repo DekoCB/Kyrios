@@ -439,18 +439,62 @@ class MenuLateral
 
     private static function proyectos(?int $userId): array
     {
+        $caja = self::cajaChicaPropia($userId);
+
         return [
             self::titulo('Principal'),
             self::dashboard('proyectos.dashboard'),
 
-            self::titulo('Trabajo'),
-            self::enlace('Cronograma', 'fa-calendar-days', 'cronograma.index', ['cronograma.*']),
-            self::enlace('Productos y stock', 'fa-boxes', 'inventario.productos.index', ['inventario.productos.*']),
-            self::enlace('Catálogos de temporada', 'fa-book-open', 'catalogos.index', ['catalogos.*']),
+            self::titulo('Comercial'),
+            self::grupo('cotizaciones', 'Cotizaciones', 'fa-file-contract', [
+                self::enlace('Cotizaciones', 'fa-file-contract', 'cotizaciones.index', ['cotizaciones.index', 'cotizaciones.create', 'cotizaciones.show', 'cotizaciones.edit', 'cotizaciones.homologacion*', 'cotizaciones.precios-proyecto*']),
+                self::enlace('Notas de pedido', 'fa-clipboard-list', 'notas-pedido.index', ['notas-pedido.*']),
+                self::enlace('Pisos y ambientes', 'fa-building', 'cotizaciones.ubicaciones.index', ['cotizaciones.ubicaciones.*']),
+                self::enlace('Pedidos internos', 'fa-dolly', 'pedidos-internos.index', ['pedidos-internos.*']),
+            ]),
+            self::enlace('Clientes', 'fa-users', 'clientes.index', ['clientes.*']),
+            self::grupo('precios', 'Precios', 'fa-tags', [
+                self::enlace('Gestión de precios', 'fa-tags', 'precios.index', ['precios.index', 'precios.historial']),
+                self::enlace('Costos y márgenes', 'fa-chart-line', 'precios.costos.index', ['precios.costos.*']),
+                self::enlace('Precios de proyecto', 'fa-calculator', 'cotizaciones.precios-proyecto.config', ['cotizaciones.precios-proyecto*']),
+                self::enlace('Tipo de cambio', 'fa-dollar-sign', 'tipo-cambio.index', ['tipo-cambio.*']),
+            ]),
+
+            self::titulo('Almacén y compras'),
+            self::grupo('inventario', 'Inventario', 'fa-boxes', [
+                self::enlace('Productos', 'fa-box', 'inventario.productos.index', ['inventario.productos.*']),
+                self::enlace('Categorías', 'fa-tags', 'inventario.categorias.index', ['inventario.categorias.*']),
+                self::enlace('Locales y stock', 'fa-warehouse', 'inventario.almacenes.index', ['inventario.almacenes.*']),
+            ]),
+            self::grupo('traslados', 'Traslados y guías', 'fa-truck-loading', [
+                self::enlace('Historial', 'fa-exchange-alt', 'traslados.index'),
+                self::enlace('Ver stock', 'fa-boxes', 'traslados.stock'),
+            ]),
+
+            ...($caja ? [self::titulo('Finanzas'), ...$caja] : []),
 
             self::titulo('Equipo'),
+            self::grupo('proyectos', 'Proyectos', 'fa-diagram-project', [
+                self::enlace('Cronograma', 'fa-calendar-days', 'cronograma.index', ['cronograma.*']),
+                self::enlace('Herramientas', 'fa-screwdriver-wrench', 'herramientas.index', ['herramientas.*']),
+            ]),
             self::asistencias(false),
-            ...self::cajaChicaPropia($userId),
+
+            self::titulo('Sistema'),
+            self::grupo('catalogo', 'Catálogo', 'fa-book', [
+                self::enlace('Catálogos de temporada', 'fa-book-open', 'catalogos.index', ['catalogos.*']),
+                self::enlace('Colores', 'fa-palette', 'catalogo.colores.index', ['catalogo.colores.*']),
+                self::enlace('Marcas', 'fa-trademark', 'catalogo.marcas.index', ['catalogo.marcas.*']),
+                self::enlace('Modelos', 'fa-lightbulb', 'catalogo.modelos.index', ['catalogo.modelos.*']),
+                self::enlace('Estilos', 'fa-wand-magic-sparkles', 'catalogo.estilos.index', ['catalogo.estilos.*']),
+                self::enlace('Unidades de medida', 'fa-ruler', 'catalogo.unidades.index', ['catalogo.unidades.*']),
+                self::enlace('Motivos de movimiento', 'fa-exchange-alt', 'catalogo.motivos.index', ['catalogo.motivos.*']),
+            ]),
+            self::grupo('sistema', 'Administración', 'fa-cogs', [
+                self::enlace('Usuarios (consulta)', 'fa-users', 'users.consulta'),
+                self::enlace('Empresa (consulta)', 'fa-building', 'admin.empresa.consulta'),
+                self::enlace('Mi Perfil', 'fa-user-circle', 'profile.edit', ['profile.*']),
+            ]),
         ];
     }
 

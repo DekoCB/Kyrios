@@ -118,6 +118,9 @@ class ProductoController extends Controller
             $query->where('tipo_inventario', $request->tipo_inventario);
         }
 
+        // Rango de precio de venta (S/ con IGV)
+        $this->filtrarPorPrecio($query, $request, 'productos.id', null);
+
         // «Ver por variante»: cada variante sale como una fila aparte. Es solo una forma de mirar; no cambia lo registrado.
         $porVariante = $request->get('vista') === 'variantes';
         $sinStockFiltrado = $porVariante ? (clone $query) : null;
@@ -165,6 +168,39 @@ class ProductoController extends Controller
         $filtros = $this->opcionesFiltrosKyrios();
 
         return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros', 'porVariante', 'filas') + ['cantidadesStock' => \App\Models\OpcionStock::cantidades()]);
+    }
+
+    /**
+     * Filtra por el precio de venta regular vigente, en soles y con IGV (lo expresado en dólares se convierte
+     * con el tipo de cambio actual; los precios de la lista oficial se guardan sin IGV).
+     */
+    private function filtrarPorPrecio($consulta, Request $request, string $columnaProducto, ?string $columnaVariante): void
+    {
+        $min = $request->filled('precio_min') ? max(0, (float) $request->precio_min) : null;
+        $max = $request->filled('precio_max') ? (float) $request->precio_max : null;
+        if ($min === null && $max === null) {
+            return;
+        }
+
+        $tc = (float) \App\Models\TipoCambio::actual();
+        $soles = "(pp.precio * IF(pp.incluye_igv, 1, 1.18) * IF(pp.moneda = 'USD', {$tc}, 1))";
+
+        $consulta->whereExists(function ($q) use ($columnaProducto, $columnaVariante, $soles, $min, $max) {
+            $q->selectRaw('1')->from('producto_precios as pp')
+                ->whereColumn('pp.producto_id', $columnaProducto)
+                ->where('pp.tipo_precio', 'venta_regular')->where('pp.activo', 1)
+                ->where(fn ($w) => $w->whereNull('pp.fecha_inicio')->orWhere('pp.fecha_inicio', '<=', now()))
+                ->where(fn ($w) => $w->whereNull('pp.fecha_fin')->orWhere('pp.fecha_fin', '>=', now()));
+            if ($columnaVariante) {
+                $q->where(fn ($w) => $w->whereNull('pp.variante_id')->orWhereColumn('pp.variante_id', $columnaVariante));
+            }
+            if ($min !== null) {
+                $q->whereRaw("{$soles} >= ?", [$min]);
+            }
+            if ($max !== null) {
+                $q->whereRaw("{$soles} <= ?", [$max]);
+            }
+        });
     }
 
     /** Agrega una cantidad a la lista «Stock exacto» del listado de productos. */
@@ -215,6 +251,9 @@ class ProductoController extends Controller
         } elseif (preg_match('/^n:(\d{1,6})$/', (string) $request->stock_estado, $m)) {
             $consulta->whereRaw("{$stock} = ?", [(int) $m[1]]);
         }
+
+        // Con precio en el rango: el de la variante o, si no tiene propio, el general del producto
+        $this->filtrarPorPrecio($consulta, $request, 'productos.id', 'pv.id');
 
         $almacenId = $request->filled('almacen_id') ? (int) $request->almacen_id : null;
         if ($almacenId) {
@@ -826,6 +865,11 @@ public function create()
     // Cambiar solo el tipo o la marca no altera el código: hay que escribirlo o pedir uno nuevo
     $codigoNuevo = trim((string) ($validated['codigo'] ?? ''));
     $regenerar = $request->boolean('regenerar_codigo');
+    // Solo Administración cambia códigos
+    if (auth()->user()->role?->nombre !== 'Administración') {
+        $codigoNuevo = '';
+        $regenerar = false;
+    }
     unset($validated['codigo'], $validated['regenerar_codigo']);
 
     // Subir nueva imagen si existe
@@ -1206,6 +1250,9 @@ public function updateVariante(Request $request, ProductoVariante $variante)
         $variante->update($attrs + ['stock_minimo' => $validated['stock_minimo'] ?? $variante->stock_minimo]);
 
         $nuevo = trim((string) ($validated['codigo_kyrios'] ?? ''));
+        if (auth()->user()->role?->nombre !== 'Administración') {
+            $nuevo = '';
+        }
         if ($nuevo !== '' && $nuevo !== $variante->codigo_kyrios) {
             $codigos = app(\App\Services\CodigoKyriosService::class);
             // Si era el código del producto, el producto cambia con ella

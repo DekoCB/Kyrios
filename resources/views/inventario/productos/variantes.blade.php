@@ -43,6 +43,9 @@
                     <div x-show="form.codigo_kyrios">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Código Kyrios</label>
                         <input type="text" name="codigo_kyrios" x-model="form.codigo_kyrios" maxlength="50"
+                               @if(auth()->user()->role?->nombre === 'Administración')
+                               :data-original="form.codigo_original" data-confirmar-cambio="Va a cambiar el código de esta variante. Se imprime en etiquetas, cotizaciones y reportes. ¿Desea continuar?"
+                               @else readonly title="Solo Administración puede cambiar el código" @endif
                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500">
                     </div>
                     @include('inventario.productos.partials.campos-variante-kyrios', ['modo' => 'editar'])
@@ -441,7 +444,7 @@ function editModal() {
         form: { color_id: '', capacidad: '', stock_minimo: 0, codigo_kyrios: '' },
         openEdit(variante) {
             this.formAction = '{{ url("inventario/productos/variantes") }}/' + variante.id;
-            this.form = Object.assign({}, variante);
+            this.form = Object.assign({}, variante, { codigo_original: variante.codigo_kyrios || '' });
             this.open = true;
         }
     }

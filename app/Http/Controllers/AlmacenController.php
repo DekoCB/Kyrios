@@ -15,7 +15,7 @@ class AlmacenController extends Controller
      */
     public function __construct()
     {
-        $this->middleware('role:Administración,Logística');
+        $this->middleware('role:Administración,Logística,Encargado de proyectos');
     }
 
     /**

@@ -111,6 +111,12 @@ Route::middleware('guest')->group(function () {
 // ========================================
 // MÓDULO DE USUARIOS
 // ========================================
+// Solo lectura para el Encargado de proyectos: lista de usuarios y datos de la empresa
+Route::middleware(['auth', 'role:Administración,Encargado de proyectos'])->group(function () {
+    Route::get('/consulta/usuarios', [App\Http\Controllers\UserController::class, 'consulta'])->name('users.consulta');
+    Route::get('/consulta/empresa', [App\Http\Controllers\Admin\EmpresaController::class, 'consulta'])->name('admin.empresa.consulta');
+});
+
 Route::middleware(['auth', 'role:Administración'])->prefix('users')->name('users.')->group(function () {
     Route::get('/', [App\Http\Controllers\UserController::class, 'index'])->name('index');
     Route::get('/create', [App\Http\Controllers\UserController::class, 'create'])->name('create');
@@ -306,8 +312,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/confirmar', [\App\Http\Controllers\RecepcionEscanerController::class, 'retirar'])->name('confirmar');
         });
 
-        // CATEGORÍAS
-        Route::middleware('role:Administración,Logística')->group(function () {
+        // CATEGORÍAS (el Encargado de proyectos solo consulta)
+        Route::middleware(['role:Administración,Logística,Encargado de proyectos', 'consulta:Encargado de proyectos'])->group(function () {
             Route::get('/categorias', [CategoriaController::class, 'index'])->name('categorias.index');
             Route::get('/categorias/create', [CategoriaController::class, 'create'])->name('categorias.create');
             Route::post('/categorias', [CategoriaController::class, 'store'])->name('categorias.store');
@@ -358,8 +364,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/api/stock-actual', [MovimientoInventarioController::class, 'getStockActual'])->name('movimientos.stock-actual');
         });
 
-        // ALMACENES
-        Route::middleware('role:Administración,Logística')->group(function () {
+        // ALMACENES (el Encargado de proyectos solo consulta)
+        Route::middleware(['role:Administración,Logística,Encargado de proyectos', 'consulta:Encargado de proyectos'])->group(function () {
             Route::get('/almacenes', [AlmacenController::class, 'index'])->name('almacenes.index');
             Route::get('/almacenes/create', [AlmacenController::class, 'create'])->name('almacenes.create');
             Route::post('/almacenes', [AlmacenController::class, 'store'])->name('almacenes.store');
@@ -415,9 +421,13 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // MÓDULO DE CLIENTES
     // ========================================
-    Route::prefix('clientes')->name('clientes.')->middleware('role:Administración,Ventas')->group(function () {
+    // Registrar: Administración, Ventas y Encargado de proyectos (este no edita ni elimina)
+    Route::prefix('clientes')->name('clientes.')->middleware('role:Administración,Ventas,Encargado de proyectos')->group(function () {
         Route::get('/create', [ClienteController::class, 'create'])->name('create');
         Route::post('/', [ClienteController::class, 'store'])->name('store');
+        Route::post('/consultar-documento', [ClienteController::class, 'consultarDocumento'])->name('consultar-documento');
+    });
+    Route::prefix('clientes')->name('clientes.')->middleware('role:Administración,Ventas')->group(function () {
         Route::get('/{cliente}/edit', [ClienteController::class, 'edit'])->name('edit');
         Route::put('/{cliente}', [ClienteController::class, 'update'])->name('update');
         // Proyectos y seguimiento comercial cargados a mano desde la ficha
@@ -425,7 +435,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/{cliente}/proyectos/{proyecto}', [App\Http\Controllers\ClienteComercialController::class, 'proyectoUpdate'])->whereNumber('cliente')->name('proyectos.update');
         Route::post('/{cliente}/seguimientos', [App\Http\Controllers\ClienteComercialController::class, 'seguimientoStore'])->whereNumber('cliente')->name('seguimientos.store');
         Route::put('/{cliente}/seguimientos/{seguimiento}', [App\Http\Controllers\ClienteComercialController::class, 'seguimientoUpdate'])->whereNumber('cliente')->name('seguimientos.update');
-        Route::post('/consultar-documento', [ClienteController::class, 'consultarDocumento'])->name('consultar-documento');
     });
     Route::prefix('clientes')->name('clientes.')->middleware('role:Administración')->group(function () {
         Route::get('/opciones', [App\Http\Controllers\OpcionClienteController::class, 'index'])->name('opciones.index');
@@ -439,7 +448,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/duplicados', [ClienteController::class, 'duplicados'])->name('duplicados');
     });
     // Lectura: Administración, Contador, Marketing y Ventas (el listado y la ficha)
-    Route::prefix('clientes')->name('clientes.')->middleware('role:Administración,Contador,Marketing,Ventas')->group(function () {
+    Route::prefix('clientes')->name('clientes.')->middleware('role:Administración,Contador,Marketing,Ventas,Encargado de proyectos')->group(function () {
         Route::get('/', [ClienteController::class, 'index'])->name('index');
         Route::get('/sugerencias', [ClienteController::class, 'sugerencias'])->name('sugerencias');
         Route::get('/{cliente}', [ClienteController::class, 'show'])->whereNumber('cliente')->name('show');
@@ -477,7 +486,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Inventario de herramientas de instalación (salidas a técnicos y retornos)
-    Route::prefix('herramientas')->name('herramientas.')->middleware('role:Administración,Logística,Operaciones')->group(function () {
+    Route::prefix('herramientas')->name('herramientas.')->middleware('role:Administración,Logística,Operaciones,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\HerramientaController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::get('/salidas', [$c, 'salidas'])->name('salidas');
@@ -526,7 +535,7 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // PEDIDOS INTERNOS: un almacén o área pide mercadería a otro; atenderlo genera el traslado
     // ========================================
-    Route::prefix('pedidos-internos')->name('pedidos-internos.')->middleware('role:Administración,Logística,Operaciones')->group(function () {
+    Route::prefix('pedidos-internos')->name('pedidos-internos.')->middleware('role:Administración,Logística,Operaciones,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\PedidoInternoController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::get('/create', [$c, 'create'])->name('create');
@@ -628,7 +637,7 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // MÓDULO DE COTIZACIONES (propio; se convierten a nota de venta, boleta o factura)
     // ========================================
-    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Ventas')->group(function () {
+    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Ventas,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\CotizacionController::class;
         // Opciones de piso y ambiente (antes del comodín /{cotizacion})
         $u = \App\Http\Controllers\OpcionUbicacionController::class;
@@ -659,7 +668,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{cotizacion}/lineas/{detalle}/personalizar', [$c, 'personalizarLinea'])->name('lineas.personalizar');
     });
     // Precios de proyecto: Administración edita y aplica; Contador solo consulta
-    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador')->group(function () {
+    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador,Encargado de proyectos')->group(function () {
         $pp = \App\Http\Controllers\PrecioProyectoController::class;
         Route::get('/precios-proyecto/config', [$pp, 'config'])->name('precios-proyecto.config');
         Route::put('/precios-proyecto/config', [$pp, 'guardarConfig'])->name('precios-proyecto.config.guardar');
@@ -668,7 +677,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{cotizacion}/precios-proyecto/revertir', [$pp, 'revertir'])->name('precios-proyecto.revertir');
     });
     // Lectura: Administración, Contador y Ventas (esta, solo las propias)
-    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador,Ventas')->group(function () {
+    Route::prefix('cotizaciones')->name('cotizaciones.')->middleware('role:Administración,Contador,Ventas,Encargado de proyectos')->group(function () {
         $c = \App\Http\Controllers\CotizacionController::class;
         Route::get('/', [$c, 'index'])->name('index');
         Route::get('/{cotizacion}', [$c, 'show'])->name('show');
@@ -770,7 +779,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/{nota}/preparar', [$c, 'preparar'])->name('preparar');
             Route::post('/{nota}/estado', [$c, 'estado'])->name('estado');
         });
-        Route::middleware('role:Administración,Contador,Logística')->group(function () use ($c) {
+        Route::middleware('role:Administración,Contador,Logística,Encargado de proyectos')->group(function () use ($c) {
             Route::get('/', [$c, 'index'])->name('index');
             Route::get('/{nota}', [$c, 'show'])->name('show');
             Route::get('/{nota}/pdf', [$c, 'pdf'])->name('pdf');
@@ -886,8 +895,8 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{traslado}', [TrasladoController::class, 'eliminar'])->name('eliminar');
         });
 
-        // Lectura: Operaciones también (después de las rutas fijas)
-        Route::middleware('role:Administración,Logística,Operaciones')->group(function () {
+        // Lectura: Operaciones y Encargado de proyectos también (después de las rutas fijas)
+        Route::middleware('role:Administración,Logística,Operaciones,Encargado de proyectos')->group(function () {
             Route::get('/', [TrasladoController::class, 'index'])->name('index');
             Route::get('/stock', [TrasladoController::class, 'stock'])->name('stock');
             Route::get('/{traslado}', [TrasladoController::class, 'show'])->name('show');
@@ -1016,7 +1025,7 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // MÓDULO DE CATÁLOGO
     // ========================================
-    Route::prefix('catalogo')->name('catalogo.')->middleware('role:Administración,Logística')->group(function () {
+    Route::prefix('catalogo')->name('catalogo.')->middleware(['role:Administración,Logística,Encargado de proyectos', 'consulta:Encargado de proyectos'])->group(function () {
         // Creación rápida desde formularios (deben ir ANTES de los resource)
         Route::post('marcas/rapida',  [App\Http\Controllers\Catalogo\MarcaController::class,  'storeRapida'])->name('marcas.rapida');
         Route::post('modelos/rapida', [App\Http\Controllers\Catalogo\ModeloController::class, 'storeRapida'])->name('modelos.rapida');
@@ -1084,7 +1093,7 @@ Route::middleware('auth')->group(function () {
 
 
     // Tipo de cambio (USD → PEN): lo actualiza Administración y lo usan los precios en dólares
-    Route::prefix('tipo-cambio')->name('tipo-cambio.')->middleware('role:Administración')->group(function () {
+    Route::prefix('tipo-cambio')->name('tipo-cambio.')->middleware(['role:Administración,Encargado de proyectos', 'consulta:Encargado de proyectos'])->group(function () {
         Route::get('/', [App\Http\Controllers\TipoCambioAdminController::class, 'index'])->name('index');
         Route::post('/', [App\Http\Controllers\TipoCambioAdminController::class, 'store'])->name('store');
         Route::post('/sunat', [App\Http\Controllers\TipoCambioAdminController::class, 'sincronizar'])->name('sunat');
@@ -1093,7 +1102,7 @@ Route::middleware('auth')->group(function () {
     // ========================================
     // MÓDULO DE PRECIOS
     // ========================================
-    Route::prefix('precios')->name('precios.')->middleware('role:Administración,Logística')->group(function () {
+    Route::prefix('precios')->name('precios.')->middleware(['role:Administración,Logística,Encargado de proyectos', 'consulta:Encargado de proyectos'])->group(function () {
         Route::get('/', [PrecioController::class, 'index'])->name('index');
         Route::get('/proveedores/buscar', [PrecioController::class, 'buscarProveedores'])->name('proveedores.buscar');
         Route::get('/producto/{producto}/ultimo-precio-compra', [PrecioController::class, 'ultimoPrecioCompra'])->name('ultimo-precio-compra');

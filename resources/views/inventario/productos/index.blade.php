@@ -144,6 +144,16 @@
                         </select>
                     </div>
 
+                    <!-- Rango de precio de venta -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Precio de venta (S/ con IGV)</label>
+                        <div class="flex gap-2" data-filtro-precio>
+                            <input type="number" name="precio_min" value="{{ request('precio_min') }}" min="0" step="0.01" placeholder="Mín." class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <input type="number" name="precio_max" value="{{ request('precio_max') }}" min="0" step="0.01" placeholder="Máx." class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">{{ request()->filled('precio_min') || request()->filled('precio_max') ? 'Solo productos con precio vigente en ese rango.' : 'Vacío = cualquier precio.' }}</p>
+                    </div>
+
                     <!-- Estado de Stock -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Stock</label>
