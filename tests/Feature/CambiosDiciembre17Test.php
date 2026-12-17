@@ -116,6 +116,10 @@ class CambiosDiciembre17Test extends TestCase
         $this->assertSame('Kyrios Luces S.A.C.', NombrePropio::formatear('kyrios luces s.a.c.'));
         $c = Cliente::create(['nombre' => 'MARÍA LÓPEZ', 'contacto' => 'pedro gómez', 'tipo_cliente' => 'persona', 'estado' => 'activo']);
         $this->assertSame('María López', $c->fresh()->nombre);
+        // razón social: se deja tal cual
+        $this->assertSame('KYRIOS LUCES S.A.C.', Cliente::create(['nombre' => 'KYRIOS LUCES S.A.C.', 'estado' => 'activo'])->fresh()->nombre);
+        $this->assertSame('ACME CONSTRUCTORES', Cliente::create(['nombre' => 'ACME CONSTRUCTORES', 'tipo_documento' => 'RUC', 'numero_documento' => '20100000002', 'estado' => 'activo'])->fresh()->nombre);
+        $this->assertSame('Carlos Ruiz', Cliente::create(['nombre' => 'CARLOS RUIZ', 'tipo_documento' => 'RUC', 'numero_documento' => '10412345678', 'estado' => 'activo'])->fresh()->nombre);
         $this->assertSame('Pedro Gómez', $c->fresh()->contacto);
     }
 

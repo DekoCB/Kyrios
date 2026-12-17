@@ -64,12 +64,6 @@ class Cliente extends Model
         'comision'         => 'decimal:2',
     ];
 
-    /** Nombres con solo la inicial de cada palabra en mayúscula. */
-    public function setNombreAttribute($valor): void
-    {
-        $this->attributes['nombre'] = \App\Support\NombrePropio::formatear(is_string($valor) ? $valor : null);
-    }
-
     public function setContactoAttribute($valor): void
     {
         $this->attributes['contacto'] = \App\Support\NombrePropio::formatear(is_string($valor) ? $valor : null);
@@ -140,6 +134,13 @@ class Cliente extends Model
     /** Al crear, asigna el siguiente ID correlativo: KYR001, KYR002… */
     protected static function booted(): void
     {
+        // Nombres ordinarios con solo la inicial en mayúscula; las razones sociales no se tocan
+        static::saving(function (Cliente $c) {
+            if (is_string($c->attributes['nombre'] ?? null)) {
+                $c->attributes['nombre'] = \App\Support\NombrePropio::nombreCliente($c->attributes['nombre'], $c->attributes['numero_documento'] ?? null);
+            }
+        });
+
         static::creating(function (Cliente $cliente) {
             // Solo la base comercial lleva ID correlativo; la lista de difusión no
             if (blank($cliente->codigo) && $cliente->en_base_comercial !== false) {

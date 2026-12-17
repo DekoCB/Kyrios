@@ -7,7 +7,7 @@ use App\Support\NombrePropio;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/** Deja los nombres (y contactos) de los clientes ya registrados con solo la inicial de cada palabra en mayúscula. */
+/** Deja los nombres ordinarios (no razones sociales) y contactos de los clientes ya registrados con solo la inicial de cada palabra en mayúscula. */
 class NormalizarNombresClientes extends Command
 {
     protected $signature = 'clientes:normalizar-nombres {--aplicar : Guardar los cambios (sin esto solo se simula)}';
@@ -26,7 +26,7 @@ class NormalizarNombresClientes extends Command
                     if ($actual === null || $actual === '') {
                         continue;
                     }
-                    $f = NombrePropio::formatear($actual);
+                    $f = $campo === 'nombre' ? NombrePropio::nombreCliente($actual, $c->getRawOriginal('numero_documento')) : NombrePropio::formatear($actual);
                     if ($f !== null && $f !== $actual) {
                         $nuevo[$campo] = $f;
                         if (count($muestra) < 25) {

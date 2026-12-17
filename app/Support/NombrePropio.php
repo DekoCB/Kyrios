@@ -8,6 +8,28 @@ class NombrePropio
     /** Siglas societarias que se conservan en mayúscula. */
     private const SIGLAS = ['S.A.C.', 'S.A.C', 'S.A.A.', 'S.A.', 'S.R.L.', 'S.R.L', 'E.I.R.L.', 'E.I.R.L', 'S.A.S.', 'SAC', 'SAA', 'SRL', 'EIRL', 'SCRL', 'S.C.R.L.', 'SA', 'SAS', 'EPS', 'ONG', 'AFP', 'UNI', 'PUCP', 'UPC'];
 
+    /**
+     * ¿Es una razón social? (RUC que empieza con 20, o el nombre trae sigla/forma societaria).
+     * Las razones sociales se dejan tal cual; solo los nombres ordinarios llevan inicial en mayúscula.
+     */
+    public static function esRazonSocial(?string $nombre, ?string $documento = null): bool
+    {
+        if (preg_match('/^20\d{9}$/', preg_replace('/\D/', '', (string) $documento))) {
+            return true;
+        }
+
+        return (bool) preg_match(
+            '/(^|[\s(\-])(S\.?\s?A\.?\s?C\.?|S\.?\s?A\.?\s?A\.?|S\.?\s?A\.?\s?S\.?|S\.?\s?R\.?\s?L\.?|E\.?\s?I\.?\s?R\.?\s?L\.?|S\.?\s?C\.?\s?R\.?\s?L\.?|S\.?\s?A\.?|S\.?\s?L\.?|EIRL|SOCIEDAD|ASOCIACION|ASOCIACIÓN|CORPORACION|CORPORACIÓN|INVERSIONES|CONSTRUCTORA|INMOBILIARIA|CONSORCIO|FUNDACION|FUNDACIÓN|COOPERATIVA)(?=[\s)\-,.]|$)/iu',
+            (string) $nombre
+        );
+    }
+
+    /** Nombre de cliente: la razón social queda igual; el nombre ordinario va con iniciales en mayúscula. */
+    public static function nombreCliente(?string $nombre, ?string $documento = null): ?string
+    {
+        return self::esRazonSocial($nombre, $documento) ? $nombre : self::formatear($nombre);
+    }
+
     public static function formatear(?string $texto): ?string
     {
         if ($texto === null) {
