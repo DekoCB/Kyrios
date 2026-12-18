@@ -137,7 +137,7 @@ class CambiosDiciembre16Test extends TestCase
         $this->assertSame('#aabbcc', $nuevo->color);
 
         // Se puede usar al programar y, mientras se use, no se borra
-        $this->post(route('cronograma.store'), ['tipo' => $nuevo->clave, 'titulo' => 'Curso de iluminación', 'fecha' => today()->addDay()->toDateString()])->assertRedirect();
+        $this->post(route('cronograma.store'), ['tipo' => $nuevo->clave, 'titulo' => 'Curso de iluminación', 'fecha' => today()->addDay()->toDateString()] + $this->responsablesPrograma())->assertRedirect();
         $this->delete(route('cronograma.opciones.destroy', $nuevo))->assertRedirect()->assertSessionHas('error');
         $this->assertTrue(CronogramaOpcion::whereKey($nuevo->id)->exists());
 
@@ -147,31 +147,31 @@ class CambiosDiciembre16Test extends TestCase
 
         // Un tipo desactivado ya no se acepta para programar
         $this->put(route('cronograma.opciones.update', $nuevo), ['nombre' => 'Capacitación', 'color' => '#aabbcc']);
-        $this->post(route('cronograma.store'), ['tipo' => $nuevo->clave, 'titulo' => 'Otro curso', 'fecha' => today()->toDateString()])->assertSessionHasErrors('tipo');
+        $this->post(route('cronograma.store'), ['tipo' => $nuevo->clave, 'titulo' => 'Otro curso', 'fecha' => today()->toDateString()] + $this->responsablesPrograma())->assertSessionHasErrors('tipo');
     }
 
     public function test_las_relaciones_son_venta_auspicio_consignacion_y_donacion(): void
     {
         $this->assertSame(['Venta relacionada', 'Auspicio', 'Consignación', 'Donación'], CronogramaOpcion::deGrupo('origen')->pluck('nombre')->all());
 
-        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'origen' => 'auspicio', 'titulo' => 'Entrega auspicio', 'fecha' => today()->toDateString()])->assertRedirect();
+        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'origen' => 'auspicio', 'titulo' => 'Entrega auspicio', 'fecha' => today()->toDateString()] + $this->responsablesPrograma())->assertRedirect();
         $this->assertSame('auspicio', CronogramaEvento::firstOrFail()->origen);
-        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'origen' => 'inexistente', 'titulo' => 'Mala', 'fecha' => today()->toDateString()])->assertSessionHasErrors('origen');
+        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'origen' => 'inexistente', 'titulo' => 'Mala', 'fecha' => today()->toDateString()] + $this->responsablesPrograma())->assertSessionHasErrors('origen');
     }
 
     public function test_el_programa_tiene_hora_de_inicio_y_fin(): void
     {
-        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Con horario', 'fecha' => today()->addDay()->toDateString(), 'hora' => '09:00', 'hora_fin' => '11:30'])->assertRedirect();
+        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Con horario', 'fecha' => today()->addDay()->toDateString(), 'hora' => '09:00', 'hora_fin' => '11:30'] + $this->responsablesPrograma())->assertRedirect();
         $e = CronogramaEvento::firstOrFail();
         $this->assertSame('09:00 – 11:30', $e->horario);
 
-        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Mal horario', 'fecha' => today()->toDateString(), 'hora' => '10:00', 'hora_fin' => '09:00'])->assertSessionHasErrors('hora_fin');
+        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Mal horario', 'fecha' => today()->toDateString(), 'hora' => '10:00', 'hora_fin' => '09:00'] + $this->responsablesPrograma())->assertSessionHasErrors('hora_fin');
     }
 
     public function test_un_programa_se_reagenda_a_otro_dia_y_avisa_al_responsable(): void
     {
         $tecnico = $this->usuario(Role::OPERACIONES);
-        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalar', 'fecha' => today()->addDay()->toDateString(), 'hora' => '09:00', 'responsable_id' => $tecnico->id]);
+        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalar', 'fecha' => today()->addDay()->toDateString(), 'hora' => '09:00', 'responsable_id' => $tecnico->id] + $this->responsablesPrograma());
         $e = CronogramaEvento::firstOrFail();
         $nueva = today()->addDays(5);
 
@@ -195,7 +195,7 @@ class CambiosDiciembre16Test extends TestCase
     public function test_el_calendario_de_programas_muestra_el_detalle_y_la_leyenda(): void
     {
         $c = Cliente::create(['nombre' => 'Hotel Sol', 'tipo_documento' => 'RUC', 'numero_documento' => '20123456789', 'estado' => 'activo']);
-        $this->post(route('cronograma.store'), ['tipo' => 'mantenimiento', 'titulo' => 'Revisión en almacén', 'fecha' => today()->toDateString(), 'hora' => '08:00', 'hora_fin' => '10:00', 'cliente_id' => $c->id]);
+        $this->post(route('cronograma.store'), ['tipo' => 'mantenimiento', 'titulo' => 'Revisión en almacén', 'fecha' => today()->toDateString(), 'hora' => '08:00', 'hora_fin' => '10:00', 'cliente_id' => $c->id] + $this->responsablesPrograma());
 
         $this->get(route('cronograma.index'))->assertOk()
             ->assertSee('data-leyenda', false)->assertSee('Mantenimiento o servicios a clientes en almacén')

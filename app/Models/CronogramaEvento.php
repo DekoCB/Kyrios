@@ -8,10 +8,15 @@ class CronogramaEvento extends Model
 {
     protected $table = 'cronograma_eventos';
 
-    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'distrito', 'provincia', 'equipo_otros', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'estado', 'notas', 'creado_por',
+    protected $fillable = ['tipo', 'origen', 'titulo', 'cliente_id', 'pedido_id', 'venta_id', 'direccion', 'distrito', 'provincia', 'equipo_otros', 'fecha', 'hora', 'hora_fin', 'responsable_id', 'responsable_comercial_id', 'estado', 'notas', 'creado_por',
         'fecha_original', 'reagendaciones', 'motivo_reagenda'];
 
     protected $casts = ['fecha' => 'date', 'fecha_original' => 'date', 'equipo_otros' => 'array'];
+
+    /** Roles que pueden ser responsable de cada área. */
+    public const ROLES_OPERATIVA = [Role::ADMINISTRACION, Role::LOGISTICA, Role::OPERACIONES];
+
+    public const ROLES_COMERCIAL = [Role::ADMINISTRACION, Role::PROYECTOS];
 
     /** Tipos que existen de fábrica; los demás se administran en «Tipos y relaciones». */
     public const TIPOS = ['instalacion' => 'Instalación en clientes', 'entrega' => 'Entregas'];
@@ -78,7 +83,18 @@ class CronogramaEvento extends Model
         return $this->belongsTo(User::class, 'responsable_id');
     }
 
-    /** Trabajadores a cargo del responsable en esta actividad. */
+    public function responsableComercial()
+    {
+        return $this->belongsTo(User::class, 'responsable_comercial_id');
+    }
+
+    /** Los dos responsables (Área Operativa y Proyectos Comerciales), sin repetir. */
+    public function responsables()
+    {
+        return collect([$this->responsable, $this->responsableComercial])->filter()->unique('id')->values();
+    }
+
+    /** Trabajadores a cargo de los responsables en esta actividad. */
     public function equipo()
     {
         return $this->belongsToMany(User::class, 'cronograma_evento_equipo', 'cronograma_evento_id', 'user_id')->withTimestamps();

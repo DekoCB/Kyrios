@@ -103,7 +103,7 @@ class AlertaService
         }
 
         // Instalaciones y entregas programadas
-        $eventos = \App\Models\CronogramaEvento::with('responsable', 'equipo')->programados()->get();
+        $eventos = \App\Models\CronogramaEvento::with('responsable', 'responsableComercial', 'equipo')->programados()->get();
         foreach ($eventos as $ev) {
             $d = $ev->dias_restantes;
             if ($d > self::DIAS_ANTES) {
@@ -117,7 +117,7 @@ class AlertaService
                 "{$ev->titulo}: " . $cuando($d) . ' (' . $ev->fecha->format('d/m/Y') . ($ev->hora_corta ? " {$ev->hora_corta}" : '') . ').',
                 route('cronograma.index', ['mes' => $ev->fecha->format('Y-m')], false),
                 $d < 0 ? 'alerta' : 'info'
-            ), array_merge([$ev->responsable], $ev->equipo->all()), unaVez: true);
+            ), array_merge($ev->responsables()->all(), $ev->equipo->all()), unaVez: true);
         }
 
         // Pedidos internos que esperan y ya casi vencen (o vencieron)

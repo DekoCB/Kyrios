@@ -143,7 +143,7 @@ class CambiosDiciembre17Test extends TestCase
             'tipo' => 'instalacion', 'titulo' => 'Instalar torre', 'fecha' => today()->addDay()->toDateString(),
             'responsable_id' => $jefe->id, 'equipo' => [$ayudante->id, $jefe->id],
             'direccion' => 'Av. Perú 123', 'distrito' => 'Surco', 'provincia' => 'Lima',
-        ])->assertSessionHasNoErrors();
+        ] + $this->responsablesPrograma())->assertSessionHasNoErrors();
 
         $e = CronogramaEvento::firstOrFail();
         $this->assertSame('Surco', $e->distrito);
@@ -156,7 +156,7 @@ class CambiosDiciembre17Test extends TestCase
         $this->assertSame(1, $ayudante->notifications()->count(), 'el trabajador recibe aviso');
 
         // al editar se puede quitar al equipo
-        $this->actingAs($this->admin)->put(route('cronograma.update', $e), ['tipo' => 'instalacion', 'titulo' => 'Instalar torre', 'fecha' => $e->fecha->toDateString(), 'responsable_id' => $jefe->id])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('cronograma.update', $e), ['tipo' => 'instalacion', 'titulo' => 'Instalar torre', 'fecha' => $e->fecha->toDateString(), 'responsable_id' => $jefe->id] + $this->responsablesPrograma())->assertSessionHasNoErrors();
         $this->assertSame(0, $e->equipo()->count());
     }
 
@@ -297,7 +297,7 @@ class CambiosDiciembre17Test extends TestCase
         $a = $this->usuario(Role::OPERACIONES);
         $b = $this->usuario(Role::LOGISTICA);
         $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Con externos', 'fecha' => today()->addDay()->toDateString(), 'responsable_id' => $jefe->id,
-            'equipo' => [$a->id, $b->id], 'equipo_otros' => ['pedro  gómez', 'PEDRO GÓMEZ', 'maría luna']])->assertSessionHasNoErrors();
+            'equipo' => [$a->id, $b->id], 'equipo_otros' => ['pedro  gómez', 'PEDRO GÓMEZ', 'maría luna']] + $this->responsablesPrograma())->assertSessionHasNoErrors();
         $e = CronogramaEvento::firstOrFail();
         $this->assertCount(2, $e->equipo);
         $this->assertSame(['Pedro Gómez', 'María Luna'], $e->equipo_otros);
@@ -310,5 +310,27 @@ class CambiosDiciembre17Test extends TestCase
         Cliente::create(['nombre' => 'Sin Documento Dos', 'telefono' => '999', 'estado' => 'activo']);
         Cliente::create(['nombre' => 'Sin Contacto Tres', 'tipo_documento' => 'DNI', 'numero_documento' => '87654321', 'estado' => 'activo']);
         $this->get(route('clientes.index', ['incompletos' => 1, 'base' => 'completa']))->assertOk()->assertSee('Sin Documento Dos')->assertSee('Sin Contacto Tres')->assertDontSee('Completo Uno');
+    }
+
+    public function test_cada_programa_exige_un_responsable_de_cada_area(): void
+    {
+        $operativo = $this->usuario(Role::OPERACIONES);
+        $comercial = $this->usuario(Role::PROYECTOS);
+        $base = ['tipo' => 'instalacion', 'titulo' => 'Dos responsables', 'fecha' => today()->addDay()->toDateString()];
+
+        $this->post(route('cronograma.store'), $base)->assertSessionHasErrors(['responsable_id', 'responsable_comercial_id']);
+        $this->post(route('cronograma.store'), $base + ['responsable_id' => $operativo->id])->assertSessionHasErrors('responsable_comercial_id');
+        // cada lista solo admite gente de su área
+        $this->post(route('cronograma.store'), $base + ['responsable_id' => $comercial->id, 'responsable_comercial_id' => $operativo->id])
+            ->assertSessionHasErrors(['responsable_id', 'responsable_comercial_id']);
+        $this->assertSame(0, CronogramaEvento::count());
+
+        $this->post(route('cronograma.store'), $base + ['responsable_id' => $operativo->id, 'responsable_comercial_id' => $comercial->id])->assertSessionHasNoErrors();
+        $e = CronogramaEvento::firstOrFail();
+        $this->assertSame($comercial->id, $e->responsable_comercial_id);
+        $this->assertSame(1, $operativo->notifications()->count());
+        $this->assertSame(1, $comercial->notifications()->count());
+        $this->actingAs($comercial)->get(route('cronograma.index', ['mes' => $e->fecha->format('Y-m')]))->assertOk()->assertSee('Dos responsables');
+        $this->post(route('cronograma.realizar', $e))->assertSessionHas('success');
     }
 }

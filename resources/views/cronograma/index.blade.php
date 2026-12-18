@@ -24,7 +24,7 @@
             'id' => $ev->id, 'titulo' => $ev->titulo, 'tipo' => $ev->tipo_nombre, 'color' => $ev->color, 'icono' => $ev->icono,
             'fecha' => ucfirst($ev->fecha->translatedFormat('l j \d\e F Y')), 'fecha_iso' => $ev->fecha->toDateString(),
             'horario' => $ev->horario, 'hora' => $ev->hora_corta, 'hora_fin' => $ev->hora_fin_corta,
-            'cliente' => $ev->cliente?->nombre, 'direccion' => $ev->ubicacion, 'responsable' => $ev->responsable?->name, 'equipo' => $ev->equipo->pluck('name')->merge(collect($ev->equipo_otros ?? [])->map(fn ($n) => $n . ' (externo)'))->values(),
+            'cliente' => $ev->cliente?->nombre, 'direccion' => $ev->ubicacion, 'responsable' => $ev->responsable?->name, 'comercial' => $ev->responsableComercial?->name, 'equipo' => $ev->equipo->pluck('name')->merge(collect($ev->equipo_otros ?? [])->map(fn ($n) => $n . ' (externo)'))->values(),
             'origen' => $ev->origen_nombre, 'venta' => $ev->venta?->codigo, 'orden' => $ev->pedido?->codigo, 'notas' => $ev->notas,
             'estado' => $ev->estado, 'atrasado' => $ev->estado === 'programado' && $ev->dias_restantes < 0,
             'reagendaciones' => $ev->reagendaciones, 'fecha_original' => $ev->fecha_original?->format('d/m/Y'), 'motivo' => $ev->motivo_reagenda,
@@ -150,7 +150,7 @@
                                                 <i class="fas {{ $ev->icono }} mr-0.5"></i>@if($ev->horario){{ $ev->horario }} · @endif{{ $ev->titulo }}
                                             </span>
                                             @if($ev->cliente)<span class="block text-gray-700 truncate"><i class="fas fa-user mr-0.5 text-gray-500"></i>{{ $ev->cliente->nombre }}</span>@endif
-                                            <span class="block text-gray-600 truncate"><i class="fas fa-user-gear mr-0.5 text-gray-500"></i>{{ $ev->responsable?->name ?? 'sin asignar' }}</span>
+                                            <span class="block text-gray-600 truncate"><i class="fas fa-user-gear mr-0.5 text-gray-500"></i>{{ $ev->responsables()->pluck('name')->implode(' · ') ?: 'sin asignar' }}</span>
                                             @if($ev->ubicacion)<span class="block text-gray-500 truncate"><i class="fas fa-location-dot mr-0.5"></i>{{ $ev->ubicacion }}</span>@endif
                                             @if($atras)<span class="inline-block mt-0.5 text-[10px] font-bold text-red-700">ATRASADO</span>@endif
                                             @if($ev->reagendaciones)<span class="inline-block mt-0.5 text-[10px] font-semibold text-amber-800"><i class="fas fa-rotate"></i> reagendado</span>@endif
@@ -188,7 +188,7 @@
                                         @if($ev->ubicacion) · {{ $ev->ubicacion }}@endif
                                     </p>
                                     <p class="text-xs text-gray-500">
-                                        Responsable: {{ $ev->responsable?->name ?? 'sin asignar' }}
+                                        Área Operativa: {{ $ev->responsable?->name ?? 'sin asignar' }} · Proyectos Comerciales: {{ $ev->responsableComercial?->name ?? 'sin asignar' }}
                                         @if($ev->pedido) · Orden <a href="{{ route('pedidos.show', $ev->pedido) }}" class="text-blue-600 hover:underline">{{ $ev->pedido->codigo }}</a>@endif
                                         @if($ev->venta && $programa) · Venta <a href="{{ route('ventas.show', $ev->venta->id) }}" class="text-blue-600 hover:underline">{{ $ev->venta->codigo }}</a>@elseif($ev->venta) · Venta {{ $ev->venta->codigo }}@endif
                                     </p>
@@ -248,7 +248,8 @@
                             <div x-show="ficha.horario"><dt class="inline font-semibold text-gray-600">Horario: </dt><dd class="inline" x-text="ficha.horario"></dd></div>
                             <div x-show="ficha.cliente"><dt class="inline font-semibold text-gray-600">Cliente: </dt><dd class="inline" x-text="ficha.cliente"></dd></div>
                             <div x-show="ficha.direccion"><dt class="inline font-semibold text-gray-600">Dirección: </dt><dd class="inline" x-text="ficha.direccion"></dd></div>
-                            <div><dt class="inline font-semibold text-gray-600">Responsable: </dt><dd class="inline" x-text="ficha.responsable || 'sin asignar'"></dd></div>
+                            <div><dt class="inline font-semibold text-gray-600">Área Operativa: </dt><dd class="inline" x-text="ficha.responsable || 'sin asignar'"></dd></div>
+                            <div><dt class="inline font-semibold text-gray-600">Proyectos Comerciales: </dt><dd class="inline" x-text="ficha.comercial || 'sin asignar'"></dd></div>
                             <div x-show="ficha.equipo && ficha.equipo.length"><dt class="inline font-semibold text-gray-600">A su cargo: </dt><dd class="inline" x-text="(ficha.equipo || []).join(', ')"></dd></div>
                             <div x-show="ficha.venta || ficha.orden"><dt class="inline font-semibold text-gray-600">Relacionado: </dt><dd class="inline" x-text="[ficha.venta ? 'Venta ' + ficha.venta : '', ficha.orden ? 'Orden ' + ficha.orden : ''].filter(Boolean).join(' · ')"></dd></div>
                             <div x-show="ficha.notas"><dt class="inline font-semibold text-gray-600">Notas: </dt><dd class="inline whitespace-pre-line" x-text="ficha.notas"></dd></div>
@@ -276,7 +277,7 @@
                             </div>
                             <form x-show="reagendando" x-cloak method="POST" :action="ficha.url_reagendar" class="grid grid-cols-3 gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200" data-form-reagendar>
                                 @csrf
-                                <p class="col-span-3 text-xs text-amber-900">¿No se pudo terminar? Elija el nuevo día; el responsable recibe un aviso.</p>
+                                <p class="col-span-3 text-xs text-amber-900">¿No se pudo terminar? Elija el nuevo día; los responsables reciben un aviso.</p>
                                 <label class="col-span-3 text-xs font-medium text-gray-700">Nuevo día
                                     <input type="date" name="fecha" required :min="hoy" :value="ficha.fecha_iso" class="mt-1 w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white"></label>
                                 <label class="col-span-3 sm:col-span-1 text-xs font-medium text-gray-700">Inicio

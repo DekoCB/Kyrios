@@ -51,7 +51,7 @@
     if (in_array($rolActual, [\App\Models\Role::ADMINISTRACION, \App\Models\Role::LOGISTICA, \App\Models\Role::OPERACIONES, \App\Models\Role::PROYECTOS], true)) {
         $eventosPorDia = \App\Models\CronogramaEvento::where('estado', 'programado')
             ->whereBetween('fecha', [$ref->copy()->startOfMonth(), $ref->copy()->endOfMonth()])
-            ->when(in_array($rolActual, [\App\Models\Role::OPERACIONES, \App\Models\Role::PROYECTOS], true), fn ($q) => $q->where(fn ($w) => $w->where('responsable_id', auth()->id())->orWhereHas('equipo', fn ($e) => $e->where('users.id', auth()->id()))))
+            ->when(in_array($rolActual, [\App\Models\Role::OPERACIONES, \App\Models\Role::PROYECTOS], true), fn ($q) => $q->where(fn ($w) => $w->where('responsable_id', auth()->id())->orWhere('responsable_comercial_id', auth()->id())->orWhereHas('equipo', fn ($e) => $e->where('users.id', auth()->id()))))
             ->orderBy('hora')->get(['id', 'tipo', 'titulo', 'fecha', 'hora'])->groupBy(fn ($e) => $e->fecha->day)->all();
     }
     $color = fn ($p) => $p['tipo'] === 'clientes' ? ['text-amber-700', 'bg-amber-100', 'fa-user-tie'] : ['text-pink-700', 'bg-pink-100', 'fa-cake-candles'];

@@ -20,7 +20,7 @@
     @endphp
 
     <div class="md:ml-64 p-4 md:p-8">
-        <x-header :title="$evento ? 'Editar programación' : 'Programar actividad'" subtitle="Quien quede como responsable recibe un aviso" />
+        <x-header :title="$evento ? 'Editar programación' : 'Programar actividad'" subtitle="Los dos responsables reciben un aviso" />
 
         @if($errors->any())
             <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-lg">
@@ -94,15 +94,18 @@
             </div>
 
             <div class="md:col-span-2">
-                <x-selector-responsable :usuarios="$responsables" :selected="$v('responsable_id')" etiqueta="Responsable" vacio="Sin asignar" />
+                <x-selector-responsable :usuarios="$operativos" :selected="$v('responsable_id')" etiqueta="Responsable Área Operativa" vacio="— Elegir rol —" :requerido="true" />
             </div>
-            {{-- Trabajadores a cargo del responsable en esta actividad --}}
+            <div class="md:col-span-2">
+                <x-selector-responsable :usuarios="$comerciales" name="responsable_comercial_id" :selected="$v('responsable_comercial_id')" etiqueta="Responsable Proyectos Comerciales" vacio="— Elegir rol —" :requerido="true" />
+            </div>
+            {{-- Trabajadores a cargo de los responsables en esta actividad --}}
             @php $equipoActual = array_map('strval', (array) old('equipo', $evento?->equipo->pluck('id')->all() ?? [])); @endphp
             @php $otrosActuales = array_values(array_filter((array) old('equipo_otros', $evento?->equipo_otros ?? []))); @endphp
             <div class="md:col-span-2" x-data="{ q: '', elegidos: @js($equipoActual), otros: @js($otrosActuales), nuevo: '',
                  agregar() { const n = this.nuevo.trim(); if (n && !this.otros.some(o => o.toLowerCase() === n.toLowerCase())) this.otros.push(n); this.nuevo = ''; } }">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Trabajadores a cargo del responsable</label>
-                <p class="text-xs text-gray-500 mb-2">Marque a todos los que trabajan con el responsable en esta actividad (puede elegir varios): reciben un aviso y la ven en su calendario. Si alguien no está en el sistema, agréguelo en «Otro».</p>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Trabajadores a cargo de los responsables</label>
+                <p class="text-xs text-gray-500 mb-2">Marque a todos los que trabajan con los responsables en esta actividad (puede elegir varios): reciben un aviso y la ven en su calendario. Si alguien no está en el sistema, agréguelo en «Otro».</p>
                 <input type="text" x-model="q" placeholder="Buscar trabajador…" class="{{ $clase }} mb-2" data-equipo-buscar>
                 <div class="max-h-44 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100" data-equipo>
                     @foreach($personal as $p)

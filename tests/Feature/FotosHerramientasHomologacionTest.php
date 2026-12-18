@@ -215,7 +215,7 @@ class FotosHerramientasHomologacionTest extends TestCase
         $this->actingAs($this->logistica)->get(route('cronograma.create', ['venta_id' => $venta->id]))->assertOk()
             ->assertSee('Instalación ' . $venta->codigo, false)->assertSee('Av. Lima 123');
 
-        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalación X', 'fecha' => today()->addDays(10)->toDateString(), 'venta_id' => $venta->id, 'cliente_id' => $this->cliente->id])
+        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalación X', 'fecha' => today()->addDays(10)->toDateString(), 'venta_id' => $venta->id, 'cliente_id' => $this->cliente->id] + $this->responsablesPrograma())
             ->assertSessionHasNoErrors();
 
         $this->assertSame($venta->id, CronogramaEvento::firstOrFail()->venta_id);
@@ -225,7 +225,7 @@ class FotosHerramientasHomologacionTest extends TestCase
     public function test_instalacion_cancelada_devuelve_la_venta_a_la_lista(): void
     {
         $venta = $this->venta();
-        $this->actingAs($this->logistica)->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalación cancelable', 'fecha' => today()->addDay()->toDateString(), 'venta_id' => $venta->id]);
+        $this->actingAs($this->logistica)->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalación cancelable', 'fecha' => today()->addDay()->toDateString(), 'venta_id' => $venta->id] + $this->responsablesPrograma());
         $this->post(route('cronograma.cancelar', CronogramaEvento::first()));
 
         $this->get(route('cronograma.index'))->assertSee('data-ventas-por-programar', false);
@@ -233,7 +233,7 @@ class FotosHerramientasHomologacionTest extends TestCase
 
     public function test_vista_calendario_y_lista(): void
     {
-        $this->actingAs($this->logistica)->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'Entrega calendario', 'fecha' => today()->toDateString()]);
+        $this->actingAs($this->logistica)->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'Entrega calendario', 'fecha' => today()->toDateString()] + $this->responsablesPrograma());
 
         $this->get(route('cronograma.index', ['vista' => 'calendario']))->assertOk()->assertSee('data-calendario', false)->assertSee('Entrega calendario');
         $this->get(route('cronograma.index', ['vista' => 'lista']))->assertOk()->assertDontSee('data-calendario', false)->assertSee('Entrega calendario');

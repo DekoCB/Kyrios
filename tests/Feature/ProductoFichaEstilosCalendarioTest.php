@@ -272,16 +272,16 @@ class ProductoFichaEstilosCalendarioTest extends TestCase
     public function test_una_actividad_programada_desde_el_calendario_vuelve_al_dashboard_y_se_ve_en_el_dia(): void
     {
         $dia = now()->startOfMonth()->addDays(9);
-        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalación casa Miraflores', 'fecha' => $dia->toDateString(), 'volver' => '/admin/dashboard'])
+        $this->post(route('cronograma.store'), ['tipo' => 'instalacion', 'titulo' => 'Instalación casa Miraflores', 'fecha' => $dia->toDateString(), 'volver' => '/admin/dashboard'] + $this->responsablesPrograma())
             ->assertRedirect('/admin/dashboard')->assertSessionHas('success');
         $this->assertSame(1, CronogramaEvento::count());
 
         $this->get(route('admin.dashboard'))->assertSee('Instalación casa Miraflores');
 
         // solo vuelve a rutas propias
-        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'Entrega externa', 'fecha' => $dia->toDateString(), 'volver' => 'https://malo.example/x'])
+        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'Entrega externa', 'fecha' => $dia->toDateString(), 'volver' => 'https://malo.example/x'] + $this->responsablesPrograma())
             ->assertRedirect(route('cronograma.index', ['mes' => $dia->format('Y-m')]));
-        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'Entrega externa 2', 'fecha' => $dia->toDateString(), 'volver' => '//malo.example'])
+        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'Entrega externa 2', 'fecha' => $dia->toDateString(), 'volver' => '//malo.example'] + $this->responsablesPrograma())
             ->assertRedirect(route('cronograma.index', ['mes' => $dia->format('Y-m')]));
     }
 

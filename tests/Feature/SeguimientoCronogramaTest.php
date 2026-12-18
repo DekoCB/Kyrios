@@ -317,7 +317,7 @@ class SeguimientoCronogramaTest extends TestCase
         $this->actingAs($this->logistica)->post(route('cronograma.store'), array_merge([
             'tipo' => 'instalacion', 'titulo' => 'Instalación Torre Lima', 'fecha' => today()->addDays(5)->toDateString(),
             'hora' => '09:30', 'responsable_id' => $this->operaciones->id, 'direccion' => 'Av. Lima 123',
-        ], $extra))->assertSessionHasNoErrors();
+        ], $extra) + $this->responsablesPrograma())->assertSessionHasNoErrors();
 
         return CronogramaEvento::latest('id')->firstOrFail();
     }
@@ -337,7 +337,7 @@ class SeguimientoCronogramaTest extends TestCase
 
     public function test_la_programacion_se_valida(): void
     {
-        $this->actingAs($this->logistica)->post(route('cronograma.store'), ['tipo' => 'otro', 'titulo' => 'x', 'fecha' => 'ayer', 'hora' => '25:99'])
+        $this->actingAs($this->logistica)->post(route('cronograma.store'), ['tipo' => 'otro', 'titulo' => 'x', 'fecha' => 'ayer', 'hora' => '25:99'] + $this->responsablesPrograma())
             ->assertSessionHasErrors(['tipo', 'titulo', 'fecha', 'hora']);
         $this->assertSame(0, CronogramaEvento::count());
     }
@@ -352,7 +352,7 @@ class SeguimientoCronogramaTest extends TestCase
         $this->get(route('cronograma.index', ['mes' => today()->addDays(5)->format('Y-m')]))
             ->assertOk()->assertSee('Mía')->assertDontSee('Ajena');
         $this->get(route('cronograma.create'))->assertForbidden();
-        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'No', 'fecha' => today()->toDateString()])->assertForbidden();
+        $this->post(route('cronograma.store'), ['tipo' => 'entrega', 'titulo' => 'No', 'fecha' => today()->toDateString()] + $this->responsablesPrograma())->assertForbidden();
     }
 
     public function test_el_responsable_marca_realizado_pero_no_el_de_otro(): void
@@ -372,7 +372,7 @@ class SeguimientoCronogramaTest extends TestCase
         $e = $this->evento();
         $otro = $this->usuario('Operaciones');
 
-        $this->actingAs($this->admin)->put(route('cronograma.update', $e), ['tipo' => 'instalacion', 'titulo' => $e->titulo, 'fecha' => $e->fecha->toDateString(), 'responsable_id' => $otro->id])
+        $this->actingAs($this->admin)->put(route('cronograma.update', $e), ['tipo' => 'instalacion', 'titulo' => $e->titulo, 'fecha' => $e->fecha->toDateString(), 'responsable_id' => $otro->id] + $this->responsablesPrograma())
             ->assertSessionHasNoErrors();
 
         $this->assertSame($otro->id, $e->fresh()->responsable_id);
