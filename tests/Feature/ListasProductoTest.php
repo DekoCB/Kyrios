@@ -93,6 +93,20 @@ class ListasProductoTest extends TestCase
         $this->assertSame('TF', TipoProducto::where('nombre', 'Tira flexible')->value('codigo'));
     }
 
+    public function test_la_migracion_de_correccion_completa_solo_las_listas_vacias(): void
+    {
+        $total = OpcionProducto::count();
+        // Como quedó producción (solo ambientes) y con una lista ya tocada a mano
+        OpcionProducto::where('lista', 'not like', 'ambiente%')->delete();
+        OpcionProducto::create(['lista' => 'material', 'valor' => 'Propio', 'estado' => 'activo', 'orden' => 1]);
+
+        (require database_path('migrations/2026_12_18_170000_cargar_listas_de_producto_faltantes.php'))->up();
+
+        $this->assertSame(['Propio'], OpcionProducto::activas()['material']);
+        $this->assertCount(48, OpcionProducto::activas()['acabado']);
+        $this->assertSame($total - 28 + 1, OpcionProducto::count());
+    }
+
     public function test_otros_perfiles_no_gestionan_las_listas(): void
     {
         foreach ([Role::LOGISTICA, Role::PROYECTOS] as $rol) {

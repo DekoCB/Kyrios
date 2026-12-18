@@ -18,6 +18,8 @@ git pull --ff-only
 composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
 php artisan package:discover --ansi
 
+# Sin la configuración en caché de la versión anterior: las migraciones deben ver la nueva
+php artisan config:clear
 php artisan migrate --force
 # exec() también está desactivado, así que el enlace de storage se crea con ln (no con artisan storage:link)
 [ -e public/storage ] || ln -s ../storage/app/public public/storage
