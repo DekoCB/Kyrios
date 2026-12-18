@@ -8,7 +8,6 @@ use App\Models\CajaChicaMovimiento;
 use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\CronogramaEvento;
-use App\Models\OpcionStock;
 use App\Models\Producto;
 use App\Models\ProductoImagen;
 use App\Models\ProductoVariante;
@@ -206,23 +205,21 @@ class CambiosDiciembre17Test extends TestCase
         $this->get(route('inventario.productos.fotos', $v->producto_id))->assertOk()->assertSee('data-fotos-lista', false);
     }
 
-    // ── 10. Stock exacto ─────────────────────────────────────────────────
+    // ── 10. Rango de stock ───────────────────────────────────────────────
 
-    public function test_filtrar_por_cantidad_exacta_y_administrar_la_lista(): void
+    public function test_filtrar_productos_por_rango_de_stock(): void
     {
+        $this->producto('KY-S-2', 2);
         $this->producto('KY-S-5', 5);
-        $this->producto('KY-S-7', 7);
+        $this->producto('KY-S-9', 9);
 
-        $this->assertContains(5, OpcionStock::cantidades());
-        $r = $this->get(route('inventario.productos.index', ['stock_estado' => 'n:5']))->assertOk();
-        $r->assertSee('KY-S-5')->assertDontSee('KY-S-7');
-        $this->get(route('inventario.productos.index'))->assertDontSee('Exactamente')->assertSee('<option value="n:5"', false);
-
-        $this->post(route('inventario.productos.cantidades-stock.store'), ['cantidad' => 7])->assertSessionHasNoErrors();
-        $this->assertContains(7, OpcionStock::cantidades());
-        $this->get(route('inventario.productos.index', ['stock_estado' => 'n:7']))->assertSee('KY-S-7')->assertDontSee('KY-S-5');
-        $this->delete(route('inventario.productos.cantidades-stock.destroy', 7))->assertSessionHasNoErrors();
-        $this->assertNotContains(7, OpcionStock::cantidades());
+        foreach ([[], ['vista' => 'variantes']] as $vista) {
+            $this->get(route('inventario.productos.index', $vista + ['stock_min' => 3, 'stock_max' => 8]))->assertOk()
+                ->assertSee('KY-S-5')->assertDontSee('KY-S-2')->assertDontSee('KY-S-9');
+            $this->get(route('inventario.productos.index', $vista + ['stock_min' => 5]))->assertSee('KY-S-9')->assertDontSee('KY-S-2');
+            $this->get(route('inventario.productos.index', $vista + ['stock_max' => 5]))->assertSee('KY-S-2')->assertDontSee('KY-S-9');
+        }
+        $this->get(route('inventario.productos.index'))->assertSee('name="stock_min"', false)->assertDontSee('name="precio_min"', false);
     }
 
     // ── Códigos solo para Administración ─────────────────────────────────
@@ -233,21 +230,6 @@ class CambiosDiciembre17Test extends TestCase
         $logistica = $this->usuario(Role::LOGISTICA);
         $this->actingAs($logistica)->get(route('inventario.productos.edit', $p))->assertOk()->assertSee('readonly', false)->assertDontSee('regenerar_codigo');
         $this->actingAs($this->admin)->get(route('inventario.productos.edit', $p))->assertOk()->assertSee('regenerar_codigo', false);
-    }
-
-    // ── Filtro por rango de precio ───────────────────────────────────────
-
-    public function test_filtrar_productos_por_rango_de_precio(): void
-    {
-        [$barato] = $this->producto('KY-PR-1');
-        [$caro] = $this->producto('KY-PR-2');
-        foreach ([[$barato, 100], [$caro, 1000]] as [$prod, $precio]) {
-            \DB::table('producto_precios')->insert(['producto_id' => $prod->id, 'tipo_precio' => 'venta_regular', 'precio' => $precio, 'moneda' => 'PEN', 'incluye_igv' => 1, 'activo' => 1, 'created_at' => now(), 'updated_at' => now()]);
-        }
-        $this->get(route('inventario.productos.index', ['precio_min' => 500]))->assertOk()->assertSee('KY-PR-2')->assertDontSee('KY-PR-1');
-        $this->get(route('inventario.productos.index', ['precio_max' => 200]))->assertSee('KY-PR-1')->assertDontSee('KY-PR-2');
-        $this->get(route('inventario.productos.index', ['precio_min' => 50, 'precio_max' => 2000]))->assertSee('KY-PR-1')->assertSee('KY-PR-2');
-        $this->get(route('inventario.productos.index', ['precio_min' => 50, 'vista' => 'variantes']))->assertOk();
     }
 
     // ── Perfil del Encargado de proyectos ────────────────────────────────

@@ -118,12 +118,16 @@ class ProductoController extends Controller
             $query->where('tipo_inventario', $request->tipo_inventario);
         }
 
-        // Rango de precio de venta (S/ con IGV)
-        $this->filtrarPorPrecio($query, $request, 'productos.id', null);
-
         // «Ver por variante»: cada variante sale como una fila aparte. Es solo una forma de mirar; no cambia lo registrado.
         $porVariante = $request->get('vista') === 'variantes';
         $sinStockFiltrado = $porVariante ? (clone $query) : null;
+
+        // Rango de stock (en la vista por variante se aplica a cada fila, no al total del producto)
+        foreach (['stock_min' => '>=', 'stock_max' => '<='] as $campo => $op) {
+            if ($request->filled($campo)) {
+                $query->whereRaw(Producto::SQL_STOCK_REAL . " {$op} ?", [(int) $request->input($campo)]);
+            }
+        }
 
         // Filtro por estado de stock
         if ($request->filled('stock_estado')) {
@@ -134,11 +138,6 @@ class ProductoController extends Controller
                 case 'sin_stock':
                     $query->sinStock();
                     break;
-                default:
-                    // «n:5» = exactamente 5 unidades (cantidades de la lista que administra el usuario)
-                    if (preg_match('/^n:(\d{1,6})$/', (string) $request->stock_estado, $m)) {
-                        $query->whereRaw(Producto::SQL_STOCK_REAL . ' = ?', [(int) $m[1]]);
-                    }
             }
         }
 
@@ -167,56 +166,7 @@ class ProductoController extends Controller
 
         $filtros = $this->opcionesFiltrosKyrios();
 
-        return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros', 'porVariante', 'filas') + ['cantidadesStock' => \App\Models\OpcionStock::cantidades()]);
-    }
-
-    /**
-     * Filtra por el precio de venta regular vigente, en soles y con IGV (lo expresado en dólares se convierte
-     * con el tipo de cambio actual; los precios de la lista oficial se guardan sin IGV).
-     */
-    private function filtrarPorPrecio($consulta, Request $request, string $columnaProducto, ?string $columnaVariante): void
-    {
-        $min = $request->filled('precio_min') ? max(0, (float) $request->precio_min) : null;
-        $max = $request->filled('precio_max') ? (float) $request->precio_max : null;
-        if ($min === null && $max === null) {
-            return;
-        }
-
-        $tc = (float) \App\Models\TipoCambio::actual();
-        $soles = "(pp.precio * IF(pp.incluye_igv, 1, 1.18) * IF(pp.moneda = 'USD', {$tc}, 1))";
-
-        $consulta->whereExists(function ($q) use ($columnaProducto, $columnaVariante, $soles, $min, $max) {
-            $q->selectRaw('1')->from('producto_precios as pp')
-                ->whereColumn('pp.producto_id', $columnaProducto)
-                ->where('pp.tipo_precio', 'venta_regular')->where('pp.activo', 1)
-                ->where(fn ($w) => $w->whereNull('pp.fecha_inicio')->orWhere('pp.fecha_inicio', '<=', now()))
-                ->where(fn ($w) => $w->whereNull('pp.fecha_fin')->orWhere('pp.fecha_fin', '>=', now()));
-            if ($columnaVariante) {
-                $q->where(fn ($w) => $w->whereNull('pp.variante_id')->orWhereColumn('pp.variante_id', $columnaVariante));
-            }
-            if ($min !== null) {
-                $q->whereRaw("{$soles} >= ?", [$min]);
-            }
-            if ($max !== null) {
-                $q->whereRaw("{$soles} <= ?", [$max]);
-            }
-        });
-    }
-
-    /** Agrega una cantidad a la lista «Stock exacto» del listado de productos. */
-    public function guardarCantidadStock(Request $request)
-    {
-        $d = $request->validate(['cantidad' => 'required|integer|min:0|max:999999']);
-        \App\Models\OpcionStock::firstOrCreate(['cantidad' => (int) $d['cantidad']]);
-
-        return back()->with('success', 'Cantidad agregada a la lista.');
-    }
-
-    public function eliminarCantidadStock(int $cantidad)
-    {
-        \App\Models\OpcionStock::where('cantidad', $cantidad)->delete();
-
-        return back()->with('success', 'Cantidad quitada de la lista.');
+        return view('inventario.productos.index', compact('productos', 'categorias', 'almacenes', 'almacenFiltro', 'canCreate', 'canEdit', 'canDelete', 'productosInactivos', 'filtros', 'porVariante', 'filas'));
     }
 
     /**
@@ -248,12 +198,12 @@ class ProductoController extends Controller
             $consulta->whereRaw("{$stock} between 1 and productos.stock_minimo");
         } elseif ($request->stock_estado === 'sin_stock') {
             $consulta->whereRaw("{$stock} <= 0");
-        } elseif (preg_match('/^n:(\d{1,6})$/', (string) $request->stock_estado, $m)) {
-            $consulta->whereRaw("{$stock} = ?", [(int) $m[1]]);
         }
-
-        // Con precio en el rango: el de la variante o, si no tiene propio, el general del producto
-        $this->filtrarPorPrecio($consulta, $request, 'productos.id', 'pv.id');
+        foreach (['stock_min' => '>=', 'stock_max' => '<='] as $campo => $op) {
+            if ($request->filled($campo)) {
+                $consulta->whereRaw("{$stock} {$op} ?", [(int) $request->input($campo)]);
+            }
+        }
 
         $almacenId = $request->filled('almacen_id') ? (int) $request->almacen_id : null;
         if ($almacenId) {

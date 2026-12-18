@@ -144,42 +144,17 @@
                         </select>
                     </div>
 
-                    <!-- Rango de precio de venta -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Precio de venta (S/ con IGV)</label>
-                        <div class="flex gap-2" data-filtro-precio>
-                            <input type="number" name="precio_min" value="{{ request('precio_min') }}" min="0" step="0.01" placeholder="Mín." class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                            <input type="number" name="precio_max" value="{{ request('precio_max') }}" min="0" step="0.01" placeholder="Máx." class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <p class="mt-1 text-xs text-gray-500">{{ request()->filled('precio_min') || request()->filled('precio_max') ? 'Solo productos con precio vigente en ese rango.' : 'Vacío = cualquier precio.' }}</p>
-                    </div>
-
-                    <!-- Estado de Stock -->
+                    <!-- Rango de stock -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Stock</label>
-                        <select name="stock_estado" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                            <option value="">Todos</option>
-                            @foreach($cantidadesStock as $n)
-                                <option value="n:{{ $n }}" {{ request('stock_estado') === 'n:'.$n ? 'selected' : '' }}>{{ $n }}</option>
-                            @endforeach
-                        </select>
-                        @if($canEdit)
-                            <details class="mt-1 text-xs" data-lista-stock>
-                                <summary class="cursor-pointer text-blue-700 hover:underline">Gestionar lista de números</summary>
-                                <div class="mt-2 p-2 border border-gray-200 rounded-lg bg-gray-50 space-y-2">
-                                    <div class="flex flex-wrap gap-1">
-                                        @foreach($cantidadesStock as $n)
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white border rounded-full">{{ $n }}
-                                                <button type="submit" form="quitar-cantidad-{{ $n }}" class="text-red-500 hover:text-red-700" title="Quitar">&times;</button>
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                    <div class="flex gap-1">
-                                        <input type="number" min="0" max="999999" name="cantidad" form="agregar-cantidad" required id="nueva-cantidad-stock" placeholder="Nueva cantidad" class="flex-1 px-2 py-1 border border-gray-300 rounded">
-                                        <button type="submit" form="agregar-cantidad" class="px-2 py-1 bg-blue-900 text-white rounded">Agregar</button>
-                                    </div>
-                                </div>
-                            </details>
+                        <div class="flex gap-2" data-filtro-stock>
+                            <input type="number" name="stock_min" value="{{ request('stock_min') }}" min="0" step="1" placeholder="Mín." class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <input type="number" name="stock_max" value="{{ request('stock_max') }}" min="0" step="1" placeholder="Máx." class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Vacío = cualquier cantidad.</p>
+                        {{-- Si se llegó por un enlace de stock bajo o sin stock, el filtro se conserva al buscar --}}
+                        @if(in_array(request('stock_estado'), ['bajo', 'sin_stock'], true))
+                            <input type="hidden" name="stock_estado" value="{{ request('stock_estado') }}">
                         @endif
                     </div>
                 </div>
@@ -272,13 +247,6 @@
                     </button>
                 </div>
             </form>
-            @if($canEdit)
-                {{-- Formularios de la lista «Stock exacto» (fuera del formulario de filtros: no se pueden anidar) --}}
-                <form id="agregar-cantidad" method="POST" action="{{ route('inventario.productos.cantidades-stock.store') }}" class="hidden">@csrf</form>
-                @foreach($cantidadesStock as $n)
-                    <form id="quitar-cantidad-{{ $n }}" method="POST" action="{{ route('inventario.productos.cantidades-stock.destroy', $n) }}" class="hidden">@csrf @method('DELETE')</form>
-                @endforeach
-            @endif
         </div>
 
         <!-- Tabla de Productos -->
