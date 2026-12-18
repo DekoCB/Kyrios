@@ -161,7 +161,7 @@ class ProductoFichaEstilosCalendarioTest extends TestCase
         $this->assertSame(['residencial' => ['Sala', 'Dormitorio'], 'oficina' => ['Recepción']], $this->producto->fresh()->ambientes, 'solo sectores y ambientes del catálogo');
         $this->get(route('inventario.productos.show', $this->producto))->assertOk()->assertSee('data-sectores-ambientes', false)
             ->assertSee('Sectores y ambientes')->assertSee('Residencial')->assertSee('Dormitorio')->assertSee('Recepción');
-        $this->get(route('inventario.productos.edit', $this->producto))->assertOk()->assertSee('Ambientes por sector')->assertSee('ambientes[residencial][]', false);
+        $this->get(route('inventario.productos.edit', $this->producto))->assertOk()->assertSee('según el tipo de proyecto marcado')->assertSee('ambientes[residencial][]', false);
     }
 
     // ── 1. Ficha técnica del producto ──────────────────────────────────────

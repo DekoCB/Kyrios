@@ -446,7 +446,7 @@ class ProductoController extends Controller
             }
         }
         if (array_key_exists('ambientes', $datos)) {
-            $validos = (array) config('kyrios.ambientes');
+            $validos = \App\Models\Catalogo\OpcionProducto::ambientes(soloActivos: false);
             $limpios = [];
             foreach ((array) $datos['ambientes'] as $sector => $lugares) {
                 $permitidos = $validos[$sector] ?? null;
@@ -484,6 +484,16 @@ class ProductoController extends Controller
         ];
     }
 
+    /** La cantidad de lámparas solo se guarda cuando la variante las incluye. */
+    private function ajustarLamparas(array $attrs): array
+    {
+        if (array_key_exists('incluye_lampara', $attrs) && !preg_match('/^\s*s/i', (string) $attrs['incluye_lampara'])) {
+            $attrs['lamparas_incluidas'] = null;
+        }
+
+        return $attrs;
+    }
+
     /** Reglas de los atributos de variante (prefijo vacío al editar, 'variante_inicial.' al crear producto). */
     private function reglasVarianteKyrios(string $prefijo = ''): array
     {
@@ -501,7 +511,7 @@ class ProductoController extends Controller
             'diametro_agujero' => 'nullable|numeric|min:0', 'potencia_w' => 'nullable|numeric|min:0', 'lumenes' => 'nullable|numeric|min:0',
             'temperatura_color' => 'nullable|integer|min:0',
             'estado_dano' => 'nullable|in:ninguno,leve,moderado,grave', 'observacion_dano' => 'nullable|string',
-            'largo' => 'nullable|numeric|min:0', 'salida' => 'nullable|numeric|min:0', 'incluye_lampara' => 'nullable|string|max:40',
+            'largo' => 'nullable|numeric|min:0', 'salida' => 'nullable|numeric|min:0', 'incluye_lampara' => 'nullable|string|max:40', 'lamparas_incluidas' => 'nullable|string|max:10',
             'lumenes_nominal' => 'nullable|string|max:60', 'estado_registro' => 'nullable|string|max:60', 'estado_imagen' => 'nullable|string|max:60',
             'caja_lado_cm' => 'nullable|numeric|min:0', 'caja_ancho_cm' => 'nullable|numeric|min:0', 'caja_alto_cm' => 'nullable|numeric|min:0',
         ];
@@ -589,7 +599,7 @@ public function create()
     // Codificación KYRIOS: el producto toma el código de su primera variante
     $correlativoPrimera = null;
     $codigoPrimeraVariante = null;
-    $varianteInicial = (array) ($validated['variante_inicial'] ?? []);
+    $varianteInicial = $this->ajustarLamparas((array) ($validated['variante_inicial'] ?? []));
     unset($validated['variante_inicial']);
     // Sin tipo elegido: el producto queda como «Sin tipo» (código ST)
     if (empty($validated['tipo_producto_id'])) {
@@ -1127,7 +1137,7 @@ public function storeVariante(Request $request, Producto $producto, VarianteServ
     // Productos con codificación Kyrios: la variante recibe su código KY-... automáticamente
     if ($producto->tipo_producto_id) {
         try {
-            $attrs = array_intersect_key($validated, $this->reglasVarianteKyrios());
+            $attrs = $this->ajustarLamparas(array_intersect_key($validated, $this->reglasVarianteKyrios()));
             $variante = $varianteService->crearVarianteKyrios($producto, $attrs);
 
             if (!empty($validated['stock_inicial']) && $validated['stock_inicial'] > 0) {
@@ -1196,7 +1206,7 @@ public function updateVariante(Request $request, ProductoVariante $variante)
 
     // Variante con código Kyrios: se editan los atributos y, si se quiere, el código
     if ($variante->codigo_kyrios) {
-        $attrs = array_intersect_key($validated, $this->reglasVarianteKyrios());
+        $attrs = $this->ajustarLamparas(array_intersect_key($validated, $this->reglasVarianteKyrios()));
         $variante->update($attrs + ['stock_minimo' => $validated['stock_minimo'] ?? $variante->stock_minimo]);
 
         $nuevo = trim((string) ($validated['codigo_kyrios'] ?? ''));

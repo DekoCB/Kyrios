@@ -198,6 +198,8 @@ class ImportarListaPreciosTest extends TestCase
 
     public function test_revertir_devuelve_todo_como_estaba(): void
     {
+        // La marca debe nacer con la importación para comprobar que al revertir se quita
+        Marca::where('nombre', 'ILUMITEC')->delete();
         $this->correr([$this->fila(), $this->fila(['hoja' => 'ILUMITEC', 'marca' => 'ILUMITEC', 'klu' => 'KLU34-00003', 'cod_fab' => '8948BRO-T', 'desc' => 'LAMP.MESA'])])->assertSuccessful();
         $respaldo = collect(glob(storage_path('app/importacion_lista_precios_*.json')))->sort()->last();
         $this->assertNotEmpty($respaldo);

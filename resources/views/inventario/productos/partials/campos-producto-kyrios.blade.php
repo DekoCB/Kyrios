@@ -10,14 +10,16 @@
     $p = $producto ?? null;
     $v = fn (string $c) => old($c, $p?->{$c});
     $clase = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500';
-    $textos = [
-        ['nombre_fabrica', 'Nombre de fábrica'], ['nombre_kyrios', 'Nombre Kyrios'], ['linea', 'Línea'],
-        ['procedencia', 'Procedencia'], ['fuente_luz', 'Fuente de luz'], ['uso', 'Uso (interior / exterior…)'],
-        ['aplicacion_2', 'Aplicación 2'], ['material_1', 'Material 1'], ['material_2', 'Material 2'],
-        ['nivel_potencia', 'Nivel de potencia'], ['voltaje', 'Voltaje'], ['angulo_apertura', 'Ángulo de apertura'],
-        ['ip', 'IP'], ['ik', 'IK'], ['cri', 'CRI'], ['ugr', 'UGR'], ['driver', 'Driver (incluido / no incluido)'],
-        ['protocolo_regulacion', 'Protocolo de regulación'], ['ficha_tecnica', 'Ficha técnica (SI / URL)'],
+    // [campo, etiqueta, lista desplegable o null si se escribe]
+    $campos = [
+        ['nombre_fabrica', 'Nombre de fábrica', null], ['nombre_kyrios', 'Nombre Kyrios', null], ['linea', 'Línea', 'linea'],
+        ['procedencia', 'Procedencia', 'procedencia'], ['fuente_luz', 'Fuente de luz', 'fuente_luz'], ['uso', 'Uso', 'uso'],
+        ['aplicacion_2', 'Aplicación 2', 'aplicacion'], ['material_1', 'Material 1', 'material'], ['material_2', 'Material 2', 'material'],
+        ['nivel_potencia', 'Nivel de potencia', 'nivel_potencia'], ['voltaje', 'Voltaje', 'voltaje'], ['angulo_apertura', 'Ángulo de apertura', null],
+        ['ip', 'IP', 'ip'], ['ik', 'IK', 'ik'], ['cri', 'CRI', null], ['ugr', 'UGR', null], ['driver', 'Driver', 'driver'],
+        ['protocolo_regulacion', 'Protocolo de regulación', 'protocolo'], ['ficha_tecnica', 'Ficha técnica (SI / NO / URL)', null],
     ];
+    $opcionesLista = \App\Models\Catalogo\OpcionProducto::activas();
     $listas = [
         'estilos' => 'Estilo', 'tipos_instalacion' => 'Tipo de instalación', 'tipos_proyecto' => 'Tipo de proyecto',
     ];
@@ -34,12 +36,18 @@
 
     <div class="p-5 border-t border-gray-200 space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            @foreach($textos as [$c, $etiqueta])
-                <div>
+            @foreach($campos as [$c, $etiqueta, $lista])
+                <div data-campo="{{ $c }}">
                     <label class="block text-xs font-medium text-gray-600 mb-1">{{ $etiqueta }}</label>
-                    <input type="text" name="{{ $c }}" value="{{ $v($c) }}" class="{{ $clase }}">
+                    @if($lista)
+                        @include('inventario.productos.partials.select-lista', ['name' => $c, 'actual' => $v($c), 'modelo' => null,
+                            'pares' => \App\Models\Catalogo\OpcionProducto::paraSelect($opcionesLista[$lista] ?? [], [$v($c)])])
+                    @else
+                        <input type="text" name="{{ $c }}" value="{{ $v($c) }}" class="{{ $clase }}" @if($c === 'ficha_tecnica') list="fichas-kyrios" @endif>
+                    @endif
                 </div>
             @endforeach
+            <datalist id="fichas-kyrios">@foreach($opcionesLista['ficha_tecnica'] ?? [] as $op)<option value="{{ $op }}">@endforeach</datalist>
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Posibilidad de regulación</label>
                 <select name="regulable" class="{{ $clase }}">
@@ -52,6 +60,12 @@
         </div>
 
         <input type="hidden" name="listas_enviadas" value="1">
+        @php
+            $ambMarcados = (array) old('ambientes', $p?->ambientes ?? []);
+            $proyectos = array_values(array_unique(array_merge((array) old('tipos_proyecto', $p?->tipos_proyecto ?? []), array_keys(array_filter($ambMarcados)))));
+            $ambientesActivos = \App\Models\Catalogo\OpcionProducto::ambientes();
+        @endphp
+        <div class="space-y-5" x-data="{ proyectos: @js($proyectos) }">
         @foreach($listas as $campo => $titulo)
             @php
                 $marcados = (array) old($campo, $p?->{$campo} ?? []);
@@ -63,7 +77,8 @@
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1.5">
                     @foreach($opciones as $slug => $etiquetaOpcion)
                         <label class="flex items-center gap-2 text-sm text-gray-700">
-                            <input type="checkbox" name="{{ $campo }}[]" value="{{ $slug }}" @checked(in_array($slug, $marcados, true))
+                            <input type="checkbox" name="{{ $campo }}[]" value="{{ $slug }}" @checked(in_array($slug, $campo === 'tipos_proyecto' ? $proyectos : $marcados, true))
+                                   @if($campo === 'tipos_proyecto') x-model="proyectos" @endif
                                    class="rounded border-gray-300 text-blue-900 focus:ring-blue-500">
                             {{ $etiquetaOpcion }}
                         </label>
@@ -72,18 +87,19 @@
             </fieldset>
         @endforeach
 
-        {{-- Ambientes donde se usa el producto, por sector (columnas de ambientes del Excel) --}}
-        @php $ambMarcados = (array) old('ambientes', $p?->ambientes ?? []); @endphp
-        <details id="ambientes" class="border border-gray-200 rounded-lg p-3" @if($ambMarcados) open @endif>
-            <summary class="px-2 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none">Ambientes por sector <span class="normal-case font-normal text-gray-400">(dónde se puede usar: sala, fachada, recepción…)</span></summary>
-            <div class="mt-3 space-y-3">
-                @foreach(config('kyrios.ambientes') as $sector => $lugares)
-                    <div>
+        {{-- Ambientes: solo los de los tipos de proyecto marcados --}}
+        <fieldset id="ambientes" class="border border-gray-200 rounded-lg p-3">
+            <legend class="px-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Ambientes <span class="normal-case font-normal text-gray-400">(según el tipo de proyecto marcado)</span></legend>
+            <p class="text-sm text-gray-400" x-show="!proyectos.length">Marque un tipo de proyecto para ver sus ambientes.</p>
+            <div class="space-y-3">
+                @foreach($ambientesActivos as $sector => $lugares)
+                    @php $lugares = array_values(array_unique(array_merge($lugares, (array) ($ambMarcados[$sector] ?? [])))); @endphp
+                    <div x-show="proyectos.includes('{{ $sector }}')" x-cloak data-sector="{{ $sector }}">
                         <p class="text-xs font-semibold text-gray-700 mb-1">{{ config('kyrios.tipos_proyecto.' . $sector, ucfirst($sector)) }}</p>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1">
                             @foreach($lugares as $lugar)
                                 <label class="flex items-center gap-2 text-sm text-gray-700">
-                                    <input type="checkbox" name="ambientes[{{ $sector }}][]" value="{{ $lugar }}" @checked(in_array($lugar, (array) ($ambMarcados[$sector] ?? []), true)) class="rounded border-gray-300 text-blue-900 focus:ring-blue-500">
+                                    <input type="checkbox" name="ambientes[{{ $sector }}][]" value="{{ $lugar }}" :disabled="!proyectos.includes('{{ $sector }}')" @checked(in_array($lugar, (array) ($ambMarcados[$sector] ?? []), true)) class="rounded border-gray-300 text-blue-900 focus:ring-blue-500">
                                     {{ $lugar }}
                                 </label>
                             @endforeach
@@ -91,7 +107,8 @@
                     </div>
                 @endforeach
             </div>
-        </details>
+        </fieldset>
+        </div>
 
         <div>
             <label class="block text-xs font-medium text-orange-700 mb-1"><i class="fas fa-comment-dots mr-1"></i>Observaciones (se ven en anaranjado en el detalle)</label>

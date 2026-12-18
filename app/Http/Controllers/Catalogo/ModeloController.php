@@ -47,7 +47,7 @@ class ModeloController extends Controller
     {
         $validated = $request->validate([
             'nombre' => 'required|string|max:100',
-            'marca_id' => 'required|exists:marcas,id',
+            'marca_id' => 'required|integer|exists:marcas,id',
             'categoria_id' => 'nullable|exists:categorias,id',
             'codigo_modelo' => 'nullable|string|max:50',
             'especificaciones_tecnicas' => 'nullable|string',
@@ -88,7 +88,7 @@ class ModeloController extends Controller
     {
         $validated = $request->validate([
             'nombre' => 'required|string|max:100',
-            'marca_id' => 'required|exists:marcas,id',
+            'marca_id' => 'required|integer|exists:marcas,id',
             'categoria_id' => 'nullable|exists:categorias,id',
             'codigo_modelo' => 'nullable|string|max:50',
             'especificaciones_tecnicas' => 'nullable|string',
@@ -143,7 +143,7 @@ class ModeloController extends Controller
     {
         $validated = $request->validate([
             'nombre'   => 'required|string|max:100',
-            'marca_id' => 'required|exists:marcas,id',
+            'marca_id' => 'required|integer|exists:marcas,id',
         ]);
 
         $exists = Modelo::where('marca_id', $validated['marca_id'])

@@ -1030,6 +1030,16 @@ Route::middleware('auth')->group(function () {
         Route::post('colores/rapida', [App\Http\Controllers\Catalogo\ColorController::class,  'storeRapida'])->name('colores.rapida');
         Route::post('unidades/rapida', [App\Http\Controllers\Catalogo\UnidadMedidaController::class,  'storeRapida'])->name('unidades.rapida');
 
+        // Opciones de las listas desplegables del producto (solo Administración)
+        Route::prefix('listas')->name('listas.')->middleware('role:Administración')->group(function () {
+            $c = App\Http\Controllers\Catalogo\ListaProductoController::class;
+            Route::get('/', [$c, 'index'])->name('index');
+            Route::post('/', [$c, 'store'])->name('store');
+            Route::put('/{opcion}', [$c, 'update'])->whereNumber('opcion')->name('update');
+            Route::delete('/{opcion}', [$c, 'destroy'])->whereNumber('opcion')->name('destroy');
+            Route::post('/tipos/{catalogo}', [$c, 'storeTipo'])->name('tipos.store');
+            Route::put('/tipos/{catalogo}/{id}', [$c, 'updateTipo'])->whereNumber('id')->name('tipos.update');
+        });
         Route::resource('estilos', App\Http\Controllers\Catalogo\EstiloController::class)->parameters(['estilos' => 'estilo'])->only(['index', 'store', 'update', 'destroy']);
         Route::resource('colores', App\Http\Controllers\Catalogo\ColorController::class)->parameters(['colores' => 'color'])->except(['show']);
         Route::resource('motivos', App\Http\Controllers\Catalogo\MotivoMovimientoController::class)->parameters(['motivos' => 'motivo'])->except(['show']);
