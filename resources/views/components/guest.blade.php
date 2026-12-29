@@ -8,8 +8,7 @@
         <title>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet" />
+        <link rel="preload" href="{{ asset('fonts/landing/figtree.woff2') }}" as="font" type="font/woff2" crossorigin>
 
         <!-- Font Awesome -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -19,290 +18,83 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
         <style>
+            @font-face{font-family:'Figtree';src:url('{{ asset('fonts/landing/figtree.woff2') }}') format('woff2');font-weight:300 900;font-display:swap}
+            :root{--ink:#44413A;--y:#FAD000}
             *, *::before, *::after { box-sizing: border-box; }
-            body { font-family: 'Inter', sans-serif; margin: 0; }
+            body { font-family: 'Figtree', system-ui, sans-serif; margin: 0; background:#fff; color:var(--ink); }
 
-            .login-page {
-                min-height: 100vh;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                overflow: hidden;
-            }
+            .login-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
 
-            /* ── Left Panel: Branding ──────────────────────────────── */
-            .login-brand {
-                position: relative;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                padding: 3rem;
-                background: linear-gradient(135deg, #1f1d18, #44413A, #6b5a00, #2b2924);
-                background-size: 400% 400%;
-                animation: gradientFlow 10s ease infinite;
-                color: #fff;
-                overflow: hidden;
-            }
-            @keyframes gradientFlow {
-                0%   { background-position: 0% 50%; }
-                25%  { background-position: 100% 0%; }
-                50%  { background-position: 100% 100%; }
-                75%  { background-position: 0% 100%; }
-                100% { background-position: 0% 50%; }
-            }
-            /* Animated mesh overlay with glowing orbs */
-            .login-brand::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background:
-                    radial-gradient(circle 320px at 15% 85%, rgba(250, 208, 0, 0.25) 0%, transparent 70%),
-                    radial-gradient(circle 280px at 85% 15%, rgba(68, 65, 58, 0.35) 0%, transparent 70%),
-                    radial-gradient(circle 220px at 50% 50%, rgba(250, 208, 0, 0.2) 0%, transparent 65%),
-                    radial-gradient(circle 180px at 75% 70%, rgba(250, 208, 0, 0.15) 0%, transparent 60%);
-                animation: meshPulse 8s ease-in-out infinite alternate;
-                z-index: 1;
-            }
-            @keyframes meshPulse {
-                0%   { opacity: .5; transform: scale(1) rotate(0deg); }
-                50%  { opacity: .8; transform: scale(1.05) rotate(1deg); }
-                100% { opacity: 1;  transform: scale(1.1) rotate(-1deg); }
-            }
-            /* Spinning ring decoration */
-            .login-brand::after {
-                content: '';
-                position: absolute;
-                width: 600px; height: 600px;
-                border-radius: 50%;
-                border: 1px solid rgba(255,255,255,0.06);
-                top: -200px; right: -200px;
-                animation: spinSlow 50s linear infinite;
-                z-index: 1;
-            }
-            @keyframes spinSlow { to { transform: rotate(360deg); } }
+            /* ── Panel izquierdo: marca (igual que la página de inicio) ── */
+            .login-brand { position: relative; overflow: hidden; background:#fff; min-height:100vh; }
+            .brand-logo { position:absolute; left:clamp(24px,4vw,56px); top:clamp(16px,2.4vw,30px); display:block; }
+            .brand-logo img { width:clamp(96px,9vw,130px); height:auto; display:block; }
+            .lamp { position:absolute; width:var(--w); height:calc(var(--w)*849/872);
+                background:url('{{ asset('img/landing/a.webp') }}') no-repeat;
+                background-size:calc(var(--w)*2048/872) auto;
+                background-position:calc(var(--w)*-1100/872) calc(var(--w)*-4/872);
+                animation:caer .95s cubic-bezier(.33,1,.68,1) backwards; }
+            .lamp::before { content:''; position:absolute; bottom:calc(100% - 2px); height:3000px; left:50.1%; width:2.98%; transform:translateX(-50%); background:var(--c); }
+            .lamp.l1 { --w:clamp(150px,17vw,250px); --c:#ccbcaa; left:calc(50% - 50px); top:calc(var(--top,0px)); background-position:calc(var(--w)*-1100/872) calc(var(--w)*-1028/872); animation-delay:.2s; }
+            .lamp.l2 { --w:clamp(170px,19vw,280px); --c:#d58767; right:6%; top:calc(var(--top,0px)); animation-delay:.4s; }
+            .lamp.l3 { --w:clamp(190px,21vw,310px); --c:#c88f6f; left:6%; top:calc(var(--top,0px)); background-position:calc(var(--w)*-76/872) calc(var(--w)*-4/872); animation-delay:.6s; }
+            .lamp.l1 { top:2%; } .lamp.l2 { top:18%; } .lamp.l3 { top:6%; }
+            @keyframes caer { from { transform:translateY(-110%); } to { transform:none; } }
+            .brand-word { position:absolute; left:clamp(16px,2.6vw,40px); bottom:clamp(8px,2vh,28px); overflow:hidden; line-height:1.06; padding-bottom:.12em; }
+            .brand-word span { display:block; font-weight:800; letter-spacing:-.04em; color:var(--y); font-size:clamp(80px,13.2vw,230px);
+                animation:subir .9s cubic-bezier(.22,.8,.3,1) .15s backwards; }
+            @keyframes subir { from { transform:translateY(105%); } to { transform:none; } }
+            .brand-tag { position:absolute; left:clamp(24px,4vw,56px); bottom:calc(clamp(80px,13.2vw,230px)*1.06 + 28px); font-size:.95rem; color:var(--ink); max-width:300px; line-height:1.5; }
+            @media (prefers-reduced-motion: reduce){ .lamp, .brand-word span { animation:none; } }
 
-            .brand-content {
-                position: relative;
-                z-index: 2;
-                text-align: center;
-                max-width: 420px;
-            }
-            .brand-logo-wrap {
-                width: 110px; height: 110px;
-                margin: 0 auto 2rem;
-                border-radius: 24px;
-                background: rgba(255,255,255,0.1);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
-                border: 1px solid rgba(255,255,255,0.15);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                box-shadow: 0 8px 32px rgba(0,0,0,0.25);
-                transition: transform .3s ease;
-            }
-            .brand-logo-wrap:hover { transform: translateY(-4px) scale(1.03); }
-            .brand-logo-wrap img { width: 80px; height: 80px; object-fit: contain; }
-            /* Logo oficial: es apaisado, así que la caja se adapta a su forma */
-            .brand-logo-wrap.con-logo { width: auto; height: auto; padding: 22px 32px; }
-            .brand-logo-wrap.con-logo img { width: 240px; height: auto; max-width: 100%; }
-            .brand-logo-wrap i { font-size: 3rem; }
-            .brand-title {
-                font-size: 1.75rem;
-                font-weight: 800;
-                letter-spacing: -.02em;
-                line-height: 1.2;
-                margin-bottom: .5rem;
-                text-shadow: 0 2px 12px rgba(0,0,0,.3);
-            }
-            .brand-subtitle {
-                font-size: .9rem;
-                font-weight: 400;
-                color: rgba(255,255,255,.6);
-                margin-bottom: 3rem;
-            }
-            /* Feature pills */
-            .feature-list {
-                display: flex;
-                flex-direction: column;
-                gap: .75rem;
-                text-align: left;
-            }
-            .feature-item {
-                display: flex;
-                align-items: center;
-                gap: .75rem;
-                padding: .65rem 1rem;
-                border-radius: 12px;
-                background: rgba(255,255,255,0.06);
-                backdrop-filter: blur(6px);
-                border: 1px solid rgba(255,255,255,0.08);
-                font-size: .82rem;
-                color: rgba(255,255,255,.85);
-                transition: background .25s, transform .25s;
-            }
-            .feature-item:hover { background: rgba(255,255,255,0.1); transform: translateX(4px); }
-            .feature-icon {
-                width: 32px; height: 32px;
-                border-radius: 8px;
-                display: flex; align-items: center; justify-content: center;
-                font-size: .8rem;
-                flex-shrink: 0;
-            }
+            /* ── Panel derecho: formulario ── */
+            .login-form-panel { display:flex; flex-direction:column; justify-content:center; align-items:center; padding:3rem 2rem; background:#fff; position:relative; border-left:1.5px solid var(--ink); }
+            .form-wrapper { width:100%; max-width:420px; }
+            .form-card { background:transparent; border:0; box-shadow:none; padding:0; }
+            .form-footer { margin-top:2.5rem; font-size:.78rem; color:#8a8576; }
+            .mobile-brand { display:none; }
 
-            /* Floating geometric shapes */
-            .geo-shape {
-                position: absolute;
-                border-radius: 50%;
-                z-index: 1;
-            }
-            .geo-1 {
-                width: 350px; height: 350px;
-                bottom: -100px; left: -100px;
-                background: radial-gradient(circle, rgba(250,208,0,0.12) 0%, transparent 70%);
-                border: 1px solid rgba(255,255,255,0.06);
-                animation: float1 8s ease-in-out infinite;
-            }
-            .geo-2 {
-                width: 220px; height: 220px;
-                top: 8%; right: 3%;
-                background: radial-gradient(circle, rgba(250,208,0,0.15) 0%, transparent 70%);
-                border: 1px solid rgba(255,255,255,0.05);
-                animation: float2 11s ease-in-out infinite;
-            }
-            .geo-3 {
-                width: 140px; height: 140px;
-                bottom: 18%; right: 12%;
-                background: radial-gradient(circle, rgba(250,208,0,0.1) 0%, transparent 70%);
-                animation: float3 7s ease-in-out infinite;
-            }
-            .geo-4 {
-                width: 80px; height: 80px;
-                top: 30%; left: 10%;
-                background: radial-gradient(circle, rgba(250,208,0,0.18) 0%, transparent 70%);
-                animation: float4 9s ease-in-out infinite;
-            }
-            .geo-5 {
-                width: 60px; height: 60px;
-                top: 60%; right: 25%;
-                background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%);
-                animation: float5 6s ease-in-out infinite;
-            }
-            @keyframes float1 { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-25px) scale(1.05); } }
-            @keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-15px, 20px); } }
-            @keyframes float3 { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
-            @keyframes float4 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(10px,-15px) scale(1.1); } }
-            @keyframes float5 { 0%,100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
+            /* Estilo común de formularios de acceso (gana a los estilos de cada vista) */
+            .form-card .login-form-header { text-align:left; margin-bottom:2rem; }
+            .form-card .login-form-header .welcome-icon { display:none; }
+            .form-card .login-form-header h2 { font-size:2.1rem; font-weight:800; letter-spacing:-.035em; color:var(--ink); line-height:1.1; }
+            .form-card .login-form-header p { color:#6b675b; font-size:.95rem; }
+            .form-card .input-group label { color:var(--ink); font-weight:700; letter-spacing:0; }
+            .form-card .input-group .input-wrap input { font-family:inherit; border:1.5px solid var(--ink); border-radius:0; background:#fff; color:var(--ink); }
+            .form-card .input-group .input-wrap input:focus { border-color:var(--ink); background:#fffbe0; box-shadow:0 0 0 3px rgba(250,208,0,.45); }
+            .form-card .input-group .input-wrap input:focus ~ .input-icon { color:var(--ink); }
+            .form-card .input-group .input-wrap input::placeholder { color:#b9b5a8; }
+            .form-card .login-btn { border:1.5px solid var(--ink); border-radius:0; background:transparent; color:var(--ink); box-shadow:none; font-family:inherit; font-weight:700; transition:background .25s,color .25s; }
+            .form-card .login-btn::after { display:none; }
+            .form-card .login-btn:hover { background:var(--y); border-color:var(--y); color:var(--ink); transform:none; box-shadow:none; }
+            .form-card .forgot-link, .form-card .register-row a { color:var(--ink); font-weight:700; text-decoration:underline; text-decoration-color:var(--y); text-decoration-thickness:2px; text-underline-offset:3px; }
+            .form-card .remember-check input[type="checkbox"] { accent-color:var(--ink); border-radius:0; }
+            .form-card .login-divider::before, .form-card .login-divider::after { background:#e3dfd2; }
+            .form-card .login-alert { border-radius:0; }
 
-            /* ── Right Panel: Form ─────────────────────────────────── */
-            .login-form-panel {
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                padding: 3rem 2rem;
-                background: #f8fafc;
-                position: relative;
-            }
-            /* Subtle grid pattern */
-            .login-form-panel::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background-image:
-                    linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
-                background-size: 40px 40px;
-                pointer-events: none;
-            }
-            .form-wrapper {
-                position: relative;
-                z-index: 2;
-                width: 100%;
-                max-width: 440px;
-            }
-            .form-card {
-                background: #fff;
-                border-radius: 20px;
-                padding: 2.5rem;
-                box-shadow:
-                    0 1px 3px rgba(0,0,0,0.04),
-                    0 8px 24px rgba(0,0,0,0.06),
-                    0 24px 48px rgba(0,0,0,0.04);
-                border: 1px solid rgba(0,0,0,0.04);
-            }
-            .form-header {
-                text-align: center;
-                margin-bottom: 2rem;
-            }
-            .form-header h2 {
-                font-size: 1.5rem;
-                font-weight: 700;
-                color: #0f172a;
-                margin: 0 0 .35rem;
-            }
-            .form-header p {
-                font-size: .85rem;
-                color: #64748b;
-                margin: 0;
-            }
-            .form-footer {
-                text-align: center;
-                margin-top: 1.5rem;
-                font-size: .78rem;
-                color: #94a3b8;
-            }
-
-            /* ── Responsive ────────────────────────────────────────── */
+            /* ── Móvil ── */
             @media (max-width: 900px) {
-                .login-page { grid-template-columns: 1fr; }
-                .login-brand { display: none; }
-                .login-form-panel {
-                    background: linear-gradient(160deg, #44413A, #8a8576, #FAD000, #44413A);
-                    background-size: 400% 400%;
-                    animation: gradientFlow 10s ease infinite;
-                    min-height: 100vh;
-                }
-                .login-form-panel::before { display: none; }
-                .form-card {
-                    background: rgba(255,255,255,0.97);
-                    backdrop-filter: blur(20px);
-                }
-                .form-footer { color: rgba(255,255,255,.6); }
-                .mobile-brand {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    margin-bottom: 2rem;
-                }
-                .mobile-brand .brand-logo-wrap { width: 80px; height: 80px; margin-bottom: 1rem; }
-                .mobile-brand .brand-logo-wrap img { width: 60px; height: 60px; }
-                .mobile-brand .brand-logo-wrap.con-logo { width: auto; height: auto; padding: 14px 22px; }
-                .mobile-brand .brand-logo-wrap.con-logo img { width: 170px; height: auto; }
-                .mobile-brand h1 { font-size: 1.25rem; font-weight: 700; color: #fff; margin: 0 0 .25rem; }
-                .mobile-brand p { font-size: .8rem; color: rgba(255,255,255,.6); margin: 0; }
+                .login-page { grid-template-columns:1fr; }
+                .login-brand { display:none; }
+                .login-form-panel { border-left:0; justify-content:flex-start; padding-top:2rem; min-height:100vh; }
+                .mobile-brand { display:block; position:relative; height:190px; margin:-2rem -2rem 1.5rem; overflow:hidden; }
+                .mobile-brand img.logo { position:absolute; left:2rem; top:1.1rem; width:96px; z-index:2; }
+                .mobile-brand .lamp { --w:130px; right:12%; top:14%; left:auto; background-position:calc(var(--w)*-1100/872) calc(var(--w)*-4/872); --c:#d58767; }
+                .mobile-brand .lamp.m2 { --w:90px; --c:#ccbcaa; right:48%; top:-2%; background-position:calc(var(--w)*-1100/872) calc(var(--w)*-1028/872); animation-delay:.3s; }
             }
-            @media (min-width: 901px) {
-                .mobile-brand { display: none; }
-            }
-            .dark .login-form-panel { background: #14130f; }
-            .dark .form-card { background: #1e1c17; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-            .dark .form-header h2 { color: #f3f0e6; }
-            .dark .form-header p { color: #a8a292; }
-            .dark .form-footer { color: #8a8576; }
-            .dark .form-card label, .dark .form-card .text-gray-700, .dark .form-card .text-gray-600 { color: #d4cfbf; }
-            .dark .login-form-header h2 { color: #f3f0e6; }
-            .dark .login-form-header p, .dark .remember-check span, .dark .register-row { color: #a8a292; }
-            .dark .welcome-icon { background: #FAD000; }
-            .dark .welcome-icon i { color: #26241f; }
-            .dark .input-group label { color: #d4cfbf; }
-            .dark .input-group .input-wrap input { background: #27251f; border-color: #44413A; color: #ece8dc; }
-            .dark .input-group .input-wrap input:focus { border-color: #FAD000; background: #2a2822; box-shadow: 0 0 0 3px rgba(250,208,0,.15); }
-            .dark .input-group .input-wrap input::placeholder { color: #6b675b; }
-            .dark .input-group .input-wrap .input-icon, .dark .forgot-link, .dark .register-row a { color: #FAD000; }
-            .dark .login-btn { background: #FAD000; color: #26241f; box-shadow: 0 4px 12px rgba(250,208,0,.2); }
-            .dark .login-divider span, .dark .login-divider { color: #8a8576; }
-            .dark .login-divider::before, .dark .login-divider::after { background: #44413A; }
+            @media (min-width: 901px) { .mobile-brand { display:none; } }
+
+            /* ── Modo oscuro ── */
+            .dark body, .dark .login-form-panel, .dark .login-brand { background:#14130f; }
+            .dark .login-form-panel { border-left-color:#44413A; }
+            .dark .brand-logo img, .dark .mobile-brand img.logo { filter:brightness(0) invert(1); }
+            .dark .brand-tag, .dark .form-card .login-form-header h2, .dark .form-card .input-group label { color:#f3f0e6; }
+            .dark .form-card .login-form-header p, .dark .remember-check span, .dark .register-row, .dark .form-footer { color:#a8a292; }
+            .dark .form-card .input-group .input-wrap input { background:#27251f; border-color:#6b675b; color:#ece8dc; }
+            .dark .form-card .input-group .input-wrap input:focus { border-color:var(--y); background:#2a2822; box-shadow:0 0 0 3px rgba(250,208,0,.2); }
+            .dark .form-card .login-btn { border-color:var(--y); color:var(--y); background:transparent; }
+            .dark .form-card .login-btn:hover { background:var(--y); color:#26241f; }
+            .dark .form-card .forgot-link, .dark .form-card .register-row a { color:var(--y); }
             .tema-flotante { position: fixed; top: 14px; right: 14px; z-index: 60; }
         </style>
     </head>
@@ -311,60 +103,22 @@
 
         @include('partials.tema-toggle', ['clase' => 'tema-flotante'])
         <div class="login-page">
-            {{-- ── LEFT: Branding Panel ─────────────────────── --}}
+            {{-- ── Izquierda: marca, como la página de inicio ── --}}
             <div class="login-brand">
-                <div class="geo-shape geo-1"></div>
-                <div class="geo-shape geo-2"></div>
-                <div class="geo-shape geo-3"></div>
-                <div class="geo-shape geo-4"></div>
-                <div class="geo-shape geo-5"></div>
-
-                <div class="brand-content">
-                    <a href="/" class="brand-logo-wrap con-logo">
-                        <img src="{{ \App\Models\Empresa::logoUrlPara('oscuro') }}" alt="{{ $empresa?->nombre_display ?? config('app.name') }}">
-                    </a>
-                    <h1 class="brand-title">{{ $empresa?->nombre_display ?? config('app.name') }}</h1>
-                    <p class="brand-subtitle">Sistema de gestión de ventas e inventario</p>
-
-                    <div class="feature-list">
-                        <div class="feature-item">
-                            <span class="feature-icon" style="background:rgba(250,208,0,.2); color:#FAD000;">
-                                <i class="fas fa-chart-pie"></i>
-                            </span>
-                            Control total de ventas, compras e inventario
-                        </div>
-                        <div class="feature-item">
-                            <span class="feature-icon" style="background:rgba(16,185,129,.2); color:#34d399;">
-                                <i class="fas fa-file-invoice-dollar"></i>
-                            </span>
-                            Facturación electrónica SUNAT integrada
-                        </div>
-                        <div class="feature-item">
-                            <span class="feature-icon" style="background:rgba(250,208,0,.2); color:#FFE04D;">
-                                <i class="fas fa-boxes-stacked"></i>
-                            </span>
-                            Gestión multi-almacén con stock por variante
-                        </div>
-                        <div class="feature-item">
-                            <span class="feature-icon" style="background:rgba(251,191,36,.2); color:#fbbf24;">
-                                <i class="fas fa-shield-halved"></i>
-                            </span>
-                            Seguridad avanzada con roles y permisos
-                        </div>
-                    </div>
-                </div>
+                <a href="/" class="brand-logo"><img src="{{ asset('img/landing/logo.png') }}" alt="{{ $empresa?->nombre_display ?? config('app.name') }}"></a>
+                <div class="lamp l1"></div>
+                <div class="lamp l2"></div>
+                <div class="lamp l3"></div>
+                <div class="brand-word"><span>kyrios</span></div>
             </div>
 
-            {{-- ── RIGHT: Form Panel ────────────────────────── --}}
+            {{-- ── Derecha: formulario ── --}}
             <div class="login-form-panel">
                 <div class="form-wrapper">
-                    {{-- Mobile brand (visible < 900px) --}}
                     <div class="mobile-brand">
-                        <div class="brand-logo-wrap con-logo">
-                            <img src="{{ \App\Models\Empresa::logoUrlPara('oscuro') }}" alt="{{ $empresa?->nombre_display ?? config('app.name') }}">
-                        </div>
-                        <h1>{{ $empresa?->nombre_display ?? config('app.name') }}</h1>
-                        <p>Sistema de gestión de ventas e inventario</p>
+                        <a href="/"><img class="logo" src="{{ asset('img/landing/logo.png') }}" alt="{{ $empresa?->nombre_display ?? config('app.name') }}"></a>
+                        <div class="lamp m2"></div>
+                        <div class="lamp"></div>
                     </div>
 
                     <div class="form-card">
