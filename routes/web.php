@@ -48,9 +48,10 @@ use App\Http\Controllers\DevolucionController;
 // ===================== MIDDLEWARE =====================
 use App\Http\Middleware\VerifyMasterPassword;
 
+// Página de inicio pública; quien ya inició sesión sigue yendo al flujo de siempre
 Route::get('/', function () {
-    return redirect()->route('login');
-});
+    return auth()->check() ? redirect()->route('login') : view('landing');
+})->name('landing');
 
 // Página de bloqueo por falta de pago
 Route::get('/sistema-suspendido', function () {
