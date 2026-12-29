@@ -6,13 +6,12 @@
 <title>Kyrios — Iluminación</title>
 <meta name="description" content="Kyrios: luminarias de diseño para proyectos residenciales y comerciales.">
 <link rel="icon" href="{{ asset('img/favicon-kyrios.png') }}">
-<link rel="preload" href="{{ asset('fonts/landing/inter-tight.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ asset('fonts/landing/figtree.woff2') }}" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:'Inter';src:url('{{ asset('fonts/landing/inter.woff2') }}') format('woff2');font-weight:100 900;font-display:block}
-@font-face{font-family:'Inter Tight';src:url('{{ asset('fonts/landing/inter-tight.woff2') }}') format('woff2');font-weight:800;font-display:block}
-:root{--bg:#F6F1EC;--ink:#21170F}
+@font-face{font-family:'Figtree';src:url('{{ asset('fonts/landing/figtree.woff2') }}') format('woff2');font-weight:300 900;font-display:block}
+:root{--bg:#FFFFFF;--ink:#44413A;--y:#FAD000}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Figtree',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 #stage{position:fixed;inset:0;overflow:hidden}
 #track{position:absolute;left:0;top:0;width:100%;will-change:transform}
 .sec{position:relative;width:100%;height:100vh;height:100lvh;overflow:hidden}
@@ -21,14 +20,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 .nav a{position:absolute;color:var(--ink);text-decoration:none;font-weight:450;white-space:nowrap}
 .soc{position:absolute;display:flex}
 .soc svg{display:block}
-.giant{position:absolute;white-space:nowrap;font-family:'Inter Tight',sans-serif;font-weight:800;letter-spacing:-.045em;line-height:1.16;color:var(--ink);pointer-events:none}
+.giant{position:absolute;white-space:nowrap;font-family:'Figtree',sans-serif;font-weight:800;letter-spacing:-.04em;line-height:1.16;color:var(--y);pointer-events:none}
 .giant .strip{position:absolute;top:0;height:100%;overflow:hidden}
 .giant .strip span{position:absolute;top:0;display:block;will-change:transform}
 .giant .ghost{visibility:hidden;display:inline-block}
 .price{font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .copy p{font-weight:400}
 .btn{position:absolute;display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:700;letter-spacing:-.01em;background:transparent;cursor:pointer;transition:background .25s,color .25s}
-.btn:hover{background:var(--ink);color:var(--bg)}
+.btn:hover{background:var(--y);border-color:var(--y);color:var(--ink)}
 .btn svg{display:block}
 .lamp{position:absolute;background-repeat:no-repeat}
 .lamp::before{content:'';position:absolute;bottom:calc(100% - 2px);height:3000px;left:var(--cx);width:var(--cw);transform:translateX(-50%);background:var(--cc)}
@@ -36,7 +35,7 @@ html.port .soc{display:none}
 html.port .lamp::before,html.port .line-art::before{-webkit-mask-image:linear-gradient(to bottom,transparent var(--ft),#000 calc(var(--ft) + 50px));mask-image:linear-gradient(to bottom,transparent var(--ft),#000 calc(var(--ft) + 50px))}
 .specs-l{font-weight:700;white-space:nowrap}
 .bul{position:absolute}
-.bul::before{content:'';position:absolute;border-radius:50%;background:var(--ink)}
+.bul::before{content:'';position:absolute;border-radius:50%;background:var(--y)}
 .head{font-weight:600;letter-spacing:-.025em;white-space:nowrap}
 .line-art{position:absolute}
 .line-art svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -51,14 +50,14 @@ html:not(.ready) .intro-hide{opacity:0}
 <div id="track">
 
 @php
-    $logo = '<svg class="abs logo" data-k="logo" viewBox="0 0 24 22"><path d="M12 0 24 10H0Z M12 9 24 19H0Z" fill="#21170F"/></svg>';
+    $logo = '<img class="abs logo" data-k="logo" src="'.asset('img/landing/logo.png').'" alt="Kyrios">';
     $nav = '<nav class="nav"><a href="'.route('login').'" data-k="n1">Catálogo</a><a href="#" data-k="n2">Nosotros</a><a href="'.route('login').'" data-k="n3">Ingresar</a></nav>';
     $arrow = '<svg viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 @endphp
 
 <!-- 1 inicio -->
 <section class="sec" id="s0" data-sec="0">
-  <svg class="abs logo intro-hide ui0" data-k="logo" viewBox="0 0 24 22"><path d="M12 0 24 10H0Z M12 9 24 19H0Z" fill="#21170F"/></svg>
+  <img class="abs logo intro-hide ui0" data-k="logo" src="{{ asset('img/landing/logo.png') }}" alt="Kyrios">
   <nav class="nav intro-hide ui0"><a href="{{ route('login') }}" data-k="n1">Catálogo</a><a href="#" data-k="n2">Nosotros</a><a href="{{ route('login') }}" data-k="n3">Ingresar</a></nav>
   <div class="soc intro-hide ui0" data-k="soc"></div>
   <div class="lamp intro-hide" data-k="L1" data-q="3"></div>
@@ -94,7 +93,7 @@ html:not(.ready) .intro-hide{opacity:0}
   <div class="bul" data-k="b1">Luminarias LED<br>de bajo consumo</div>
   <div class="bul" data-k="b2">Variantes de<br>acabado y tamaño</div>
   <div class="bul" data-k="b3">Catálogos por<br>temporada</div>
-  <div class="bul" data-k="b4">Proyectos residenciales<br>y comerciales</div>
+  <div class="bul" data-k="b4">Obras residenciales<br>y comerciales</div>
   <div class="bul" data-k="b5">Ficha técnica<br>de cada producto</div>
   <div class="bul" data-k="b6">Atención<br>personalizada</div>
   <div class="lamp" data-k="X" data-img="c"></div>
@@ -135,7 +134,7 @@ const CROP = {
 // Marcos de diseño: horizontal 1440x810, vertical 390x844
 const L = {
   land:{ W:1440, H:810,
-    logo:[60,36,24], nav:[[144,34],[240,34],[342,34],17], soc:[1288,38,20,26],
+    logo:[50,8,112], nav:[[200,34],[300,34],[405,34],17], soc:[1288,38,20,26],
     s0:{ w0:[48,424,640], L1:[1076,259,302], L2:[877,443,314], L4:[1220,620,320], L3:[768,783,375],
          price:[58,505,0,28], copy0:[190,508,330,17,26], btn0:[190,662,178,48,18] },
     s1:{ C:[455,576,550], B1:[1175,190,330,14], B2:[1425,905,470,18], copy1:[822,199,372,17,27], w1:[36,756,1022] },
@@ -145,7 +144,7 @@ const L = {
     s3:{ head:[108,128,0,46], btn3:[109,222,172,48,18], LA:[909,330,306,52], LB:[1202,234,228,52], w3:[44,700,1024] }
   },
   port:{ W:390, H:844,
-    logo:[20,22,20], nav:[[64,22],[130,22],[196,22],13], soc:[300,24,16,22],
+    logo:[16,12,76], nav:[[112,22],[178,22],[244,22],13], soc:[300,24,16,22],
     s0:{ w0:[16,530,358], L1:[318,150,104], L2:[200,240,128], L4:[332,322,112], L3:[218,424,172],
          price:[20,570,0,22], copy0:[20,610,350,15,22], btn0:[20,722,156,44,16] },
     s1:{ C:[225,372,300], B1:[338,110,150,10], B2:[392,800,210,12], copy1:[20,410,350,14,21], w1:[12,790,366] },
@@ -160,9 +159,9 @@ const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>[...r.querySe
 const secs = $$('.sec'), track = $('#track');
 let LY, X=1, Y=1, S=1, VH = innerHeight;
 
-const SOC = '<svg viewBox="0 0 20 20"><rect x="1.5" y="1.5" width="17" height="17" rx="5" fill="#21170F"/><rect x="5.5" y="5.5" width="9" height="9" rx="4.5" fill="none" stroke="#F6F1EC" stroke-width="1.7"/><circle cx="14.6" cy="5.4" r="1" fill="#F6F1EC"/></svg>'
- + '<svg viewBox="0 0 20 20"><path d="M19 4.4c-.7.3-1.4.5-2.1.6.8-.5 1.3-1.2 1.6-2-.7.4-1.5.7-2.3.9a3.7 3.7 0 0 0-6.3 3.3C6.8 7.1 4.1 5.7 2.3 3.5c-1 1.7-.5 3.8 1.1 4.9-.6 0-1.2-.2-1.7-.5 0 1.8 1.3 3.3 3 3.6-.5.2-1.1.2-1.7.1.5 1.5 1.9 2.5 3.5 2.6A7.4 7.4 0 0 1 1 15.7 10.4 10.4 0 0 0 17 6.4v-.5c.8-.4 1.5-1 2-1.5Z" fill="#21170F"/></svg>'
- + '<svg viewBox="0 0 20 20"><rect x="1.5" y="1.5" width="17" height="17" rx="4" fill="#21170F"/><path d="M13.4 18.5v-6.1h2l.3-2.4h-2.3V8.6c0-.7.2-1.1 1.2-1.1h1.2V5.3a16 16 0 0 0-1.8-.1c-1.8 0-3 1.1-3 3.1V10h-2v2.4h2v6.1Z" fill="#F6F1EC"/></svg>';
+const SOC = '<svg viewBox="0 0 20 20"><rect x="1.5" y="1.5" width="17" height="17" rx="5" fill="#44413A"/><rect x="5.5" y="5.5" width="9" height="9" rx="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><circle cx="14.6" cy="5.4" r="1" fill="#FFFFFF"/></svg>'
+ + '<svg viewBox="0 0 20 20"><path d="M19 4.4c-.7.3-1.4.5-2.1.6.8-.5 1.3-1.2 1.6-2-.7.4-1.5.7-2.3.9a3.7 3.7 0 0 0-6.3 3.3C6.8 7.1 4.1 5.7 2.3 3.5c-1 1.7-.5 3.8 1.1 4.9-.6 0-1.2-.2-1.7-.5 0 1.8 1.3 3.3 3 3.6-.5.2-1.1.2-1.7.1.5 1.5 1.9 2.5 3.5 2.6A7.4 7.4 0 0 1 1 15.7 10.4 10.4 0 0 0 17 6.4v-.5c.8-.4 1.5-1 2-1.5Z" fill="#44413A"/></svg>'
+ + '<svg viewBox="0 0 20 20"><rect x="1.5" y="1.5" width="17" height="17" rx="4" fill="#44413A"/><path d="M13.4 18.5v-6.1h2l.3-2.4h-2.3V8.6c0-.7.2-1.1 1.2-1.1h1.2V5.3a16 16 0 0 0-1.8-.1c-1.8 0-3 1.1-3 3.1V10h-2v2.4h2v6.1Z" fill="#FFFFFF"/></svg>';
 $$('.soc').forEach(e=>e.innerHTML = SOC);
 
 function drawLine(svg){
@@ -367,7 +366,7 @@ function intro(){
 }
 
 let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz = setTimeout(layout, 80); });
-Promise.all([document.fonts.load('800 100px "Inter Tight"'), document.fonts.load('400 16px Inter'), document.fonts.load('700 16px Inter')]).then(()=>{
+Promise.all([document.fonts.load('800 100px "Figtree"'), document.fonts.load('400 16px Figtree'), document.fonts.load('700 16px Figtree')]).then(()=>{
   layout();
   ['w1','w3'].forEach(k=>setWord(words[k], 'outDown'));
   setWord(words.w0, 'in');
